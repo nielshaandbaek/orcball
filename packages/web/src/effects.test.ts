@@ -1,4 +1,4 @@
-import { apply, type Command, createMatch, forcedRng, fromColRow, type GameState, rulesV16, seededRng } from '@orcball/engine'
+import { apply, type Command, createMatch, forcedRng, fromColRow, type GameState, onPitch, rulesV16, seededRng } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
 import { type EventIconAt, eventIconsOf } from './effects'
 
@@ -158,6 +158,13 @@ describe('eventIconsOf', () => {
       expect(icons[0]!.hex).toEqual(fromColRow({ col: 10, row: 5 }))
     })
 
+    it('keeps a player taken off the pitch where he fell, for his fall and icon (#303)', () => {
+      const out = play(block([9, 10, 8, 1]), [...blocking, tackle])
+      expect(out[0]).toMatchObject({ icon: 'knocked-out', leaving: out[0]!.hex })
+      const stunned = play(block([9, 10, 3, 1]), [...blocking, tackle])
+      expect(stunned[0]!.leaving).toBeUndefined()
+    })
+
     it('gives each player his own icon in a Both Down', () => {
       // Tackle 3 misses; both down. One player's armour breaks (red 10, white 8), the other's holds (red 1).
       const icons = play(block([3, 10, 8, 1, 1, 1]), [...blocking, tackle, { type: 'decide', choice: 'bothDown' }])
@@ -173,7 +180,9 @@ describe('eventIconsOf', () => {
       [10, 'injured'],
     ])('shows a crowd push at the hex he was pushed from: white %i is %s', (white, icon) => {
       const icons = play(edge([9, white]), [...[blocking[0]!, { type: 'block', targetId: ELF } as Command], tackle])
-      expect(icons).toEqual([{ playerId: ELF, icon, hex: fromColRow({ col: 18, row: 5 }) }])
+      expect(icons).toEqual([{ playerId: ELF, icon, hex: fromColRow({ col: 18, row: 5 }), leaving: expect.anything() }])
+      // He stays where he waited, just off the pitch, until his icon is over (#303).
+      expect(onPitch(icons[0]!.leaving!)).toBe(false)
     })
 
     it('shows the injury over a fouled player', () => {
@@ -184,7 +193,7 @@ describe('eventIconsOf', () => {
         { type: 'activate', playerId: BLITZER, action: 'foul' },
         { type: 'foul', targetId: ELF },
       ])
-      expect(icons).toEqual([{ playerId: ELF, icon: 'knocked-out', hex: fromColRow({ col: 9, row: 5 }) }])
+      expect(icons).toEqual([{ playerId: ELF, icon: 'knocked-out', hex: fromColRow({ col: 9, row: 5 }), leaving: fromColRow({ col: 9, row: 5 }) }])
     })
   })
 })

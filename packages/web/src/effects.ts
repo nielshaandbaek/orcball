@@ -1,4 +1,4 @@
-import { type Command, type GameEvent, type GameState, type Hex, hexEquals, type InjuryResult } from '@orcball/engine'
+import { type Command, type GameEvent, type GameState, type Hex, hexEquals, type InjuryResult, onPitch } from '@orcball/engine'
 
 // Event icons (art/icons/events): a symbol shown over a player for a moment
 // when something happens to him: POW! over a tackled defender, a skull over an
@@ -9,8 +9,12 @@ import { type Command, type GameEvent, type GameState, type Hex, hexEquals, type
 // Out or Casualty) shows in place of the knock-down (#147).
 
 export type EventIcon = 'pow' | 'skull' | 'both-down' | 'fumble' | 'shove' | 'stumble' | 'stunned' | 'knocked-out' | 'injured'
-/** `hex` is where it happened: a player hurt badly enough leaves the pitch in the same command. */
-export type EventIconAt = { playerId: string; icon: EventIcon; hex: Hex }
+/**
+ * `hex` is where it happened: a player hurt badly enough leaves the pitch in
+ * the same command. Then `leaving` is where he was shown before it, where the
+ * board keeps him until his fall and icon are over (#303).
+ */
+export type EventIconAt = { playerId: string; icon: EventIcon; hex: Hex; leaving?: Hex }
 
 /** How long an event icon shows. */
 export const EVENT_ICON_MS = 1_500
@@ -88,6 +92,9 @@ export function eventIconsOf(before: GameState, command: Command, events: readon
   }
   return [...found].flatMap(([playerId, icon]) => {
     const hex = hexOf(playerId)
-    return hex ? [{ playerId, icon, hex }] : []
+    // Where he lay; one waiting in the crowd, just off the pitch where he was shown.
+    const was = before.players[playerId]?.hex ?? null
+    const leaving = after.players[playerId]?.hex === null ? (was && !onPitch(was) ? was : hex) : null
+    return hex ? [{ playerId, icon, hex, ...(leaving ? { leaving } : {}) }] : []
   })
 }

@@ -233,21 +233,33 @@ const EVENT_ICONS: Record<string, string> = Object.fromEntries(
 /** Size of an event icon over a player. */
 const EVENT_ICON = HEX_SIZE * 1.2
 
-/** The event icons showing: each for EVENT_ICON_MS after the command that set it off. */
-function useEventIcons(found: readonly EventIconAt[]): Record<string, EventIconAt> {
-  const [showing, setShowing] = useState<Record<string, EventIconAt>>({})
+/** How long a player taken off the pitch fades out for, once his icon is over (#303). */
+const LEAVE_FADE_MS = 500
+
+/** An event icon showing, `delay` ms after its command: a player leaving the pitch falls first (#303). */
+type ShownIcon = EventIconAt & { delay: number }
+
+/**
+ * The event icons showing: each for EVENT_ICON_MS after the command that set
+ * it off. A player it takes off the pitch first finishes his fall, and fades
+ * out after his icon (#303).
+ */
+function useEventIcons(found: readonly EventIconAt[]): Record<string, ShownIcon> {
+  const [showing, setShowing] = useState<Record<string, ShownIcon>>({})
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
   useEffect(() => {
     for (const at of found) {
       const { playerId } = at
-      setShowing((s) => ({ ...s, [playerId]: at }))
+      const cue = useMatch.getState().cues[playerId]
+      const delay = at.leaving && cue ? Math.max(0, cue.start + cue.ms - Date.now()) : 0
+      setShowing((s) => ({ ...s, [playerId]: { ...at, delay } }))
       clearTimeout(timers.current.get(playerId))
       timers.current.set(
         playerId,
         setTimeout(() => {
           timers.current.delete(playerId)
           setShowing(({ [playerId]: _, ...rest }) => rest)
-        }, EVENT_ICON_MS),
+        }, delay + EVENT_ICON_MS + (at.leaving ? LEAVE_FADE_MS : 0)),
       )
     }
   }, [found])
@@ -385,8 +397,10 @@ export function Board() {
   const players = Object.values(game.players)
     .filter((p) => p.hex)
     .sort((a, b) => tokenCenter(a.hex!).y - tokenCenter(b.hex!).y || tokenCenter(a.hex!).x - tokenCenter(b.hex!).x)
+  // Players just taken off the pitch, still shown where they fell until their icon is over (#303).
+  const leavers = Object.values(eventIcons).filter((s) => s.leaving && game.players[s.playerId] && !game.players[s.playerId]!.hex)
   // The sprite sheets on the board, for their frame patterns (#286).
-  const sheets = icons ? [...new Set(players.flatMap((p) => sheetFor(file, p) ?? []))] : []
+  const sheets = icons ? [...new Set([...players, ...leavers.map((s) => game.players[s.playerId]!)].flatMap((p) => sheetFor(file, p) ?? []))] : []
   // Where the ball rests; while it's on its way the flight draws it instead (#171).
   const ballHex = game.ball.hex
   const ball = ballHex ? tokenCenter(ballHex) : null
@@ -561,6 +575,24 @@ export function Board() {
             </g>
           )
         })}
+        {leavers.map(({ playerId, leaving, delay }) => {
+          const p = game.players[playerId]!
+          const { x, y } = tokenCenter(leaving!)
+          const icon = icons ? sheetFor(file, p) : null
+          // His fall plays out, his icon shows over him, then he fades (#303).
+          return (
+            <g key={`leaving-${playerId}`} className={`token ${p.team} leaving${icon ? ' with-icon icon-down' : ''}`} data-leaving={playerId} style={{ animationDelay: `${delay + EVENT_ICON_MS}ms` }}>
+              <circle cx={x} cy={y} r={icon ? HEX_SIZE * 0.85 : HEX_SIZE * 0.72} />
+              {icon ? (
+                <PlayerSprite player={p} href={icon} x={x} y={y} />
+              ) : (
+                <text x={x} y={y + 5} textAnchor="middle">
+                  {tokenLabel(file, p)}
+                </text>
+              )}
+            </g>
+          )
+        })}
         {ballFlight && <BallInFlight flight={ballFlight} />}
         {/* Not while it's on its way, nor once the scorer celebrates his touchdown with it: it would cover him. */}
         {ball && !ballFlight && !held && (
@@ -577,7 +609,7 @@ export function Board() {
             height={BALL}
           />
         )}
-        {Object.values(eventIcons).map(({ playerId, icon, hex }) => {
+        {Object.values(eventIcons).map(({ playerId, icon, hex, delay }) => {
           const href = EVENT_ICONS[icon]
           if (!href) return null
           // Over the player's head, in front of everything.
@@ -589,6 +621,7 @@ export function Board() {
               className="event-icon"
               data-event-icon={icon}
               data-for={playerId}
+              style={delay ? { animationDelay: `${delay}ms` } : undefined}
               x={x - EVENT_ICON / 2}
               y={y - HEX_SIZE * 0.55 - EVENT_ICON / 2}
               width={EVENT_ICON}
