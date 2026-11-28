@@ -177,7 +177,7 @@ function attemptCatch(ctx: RuleContext, player: Player, chain: Chain, { accurate
   ctx.ask({
     kind: 'ball.catchOrLeave',
     team: player.team,
-    prompt: 'The ball comes down on your player. Try to catch it?',
+    prompt: 'Catch ball?',
     choices: [
       { id: 'catch', label: `Catch (${chance}%)`, hex: player.hex! },
       { id: 'leave', label: 'Let it bounce' },
