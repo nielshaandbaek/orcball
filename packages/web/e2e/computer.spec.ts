@@ -118,3 +118,55 @@ test('the computer waits while the match log is open (#127)', async ({ page }) =
   await page.locator('#log-close').click()
   await expect(placed).not.toHaveCount(held, { timeout: 15_000 })
 })
+
+test('the computer’s Wait that ends a round fades before the new round’s banner shows (#305)', async ({ page }) => {
+  test.setTimeout(180_000)
+  await page.goto('/')
+  await page.selectOption('#config', 'rules-v12')
+  await page.selectOption('#opponent', 'novice')
+  await page.selectOption('#computer-team', 'home')
+  await page.fill('#seed', '1')
+  await page.getByRole('button', { name: 'Start match' }).click()
+  // Note each time a Wait notice and a round banner are up at once, and each round banner shown just after a Wait.
+  await page.evaluate(() => {
+    const w = window as unknown as { overlaps: number; waitThenRound: number }
+    w.overlaps = 0
+    w.waitThenRound = 0
+    let lastWait = 0
+    let banner = false
+    new MutationObserver(() => {
+      const wait = [...document.querySelectorAll('[data-centre-banner]')].some((b) => / wait$/.test(b.querySelector('.title')?.textContent ?? ''))
+      const round = document.querySelector('[data-round-banner]') !== null
+      if (wait) lastWait = Date.now()
+      if (wait && round) w.overlaps++
+      if (round && !banner && Date.now() - lastWait < 1_000) w.waitThenRound++
+      banner = round
+    }).observe(document.body, { childList: true, subtree: true })
+  })
+  const seen = () =>
+    page.evaluate(() => {
+      const { overlaps, waitThenRound } = window as unknown as { overlaps: number; waitThenRound: number }
+      return { overlaps, waitThenRound }
+    })
+  for (let i = 0; i < 400 && (await seen()).waitThenRound === 0; i++) {
+    if (await page.locator('[data-computer-turn]').isVisible()) {
+      await page.waitForTimeout(200)
+      continue
+    }
+    const onBoard = page.locator('.board-prompt button').first()
+    const inPanel = page.locator('.decision button').first()
+    if (await page.locator('.setup h2').isVisible()) {
+      await setUp(page, [
+        ['Lineman 1', 12, 5],
+        ['Catcher 1', 14, 3],
+      ])
+    } else if (await page.getByText('Tap a highlighted hex in the receiving team’s half').isVisible()) await hex(page, 5, 5).click()
+    else if (await page.getByRole('button', { name: 'Wait', exact: true }).isVisible()) await page.getByRole('button', { name: 'Wait', exact: true }).click()
+    else if (await onBoard.isVisible()) await onBoard.click()
+    else if (await inPanel.isVisible()) await inPanel.click()
+    else await page.waitForTimeout(200)
+  }
+  const { overlaps, waitThenRound } = await seen()
+  expect(waitThenRound).toBeGreaterThan(0)
+  expect(overlaps).toBe(0)
+})

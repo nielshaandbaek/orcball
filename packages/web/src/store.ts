@@ -337,6 +337,8 @@ let ballRun = 0
 let lastSent = 0
 /** The type of the last command sent: after the computer's `activate` it holds longer. */
 let lastSentType: Command['type'] | null = null
+/** Counts loads of a match (new, import, undo, replay): a round banner waiting for a notice to fade is dropped by one. */
+let loads = 0
 /** Numbers flashes and banners, so a new one replaces an old one with the same text. */
 let shown = 0
 const withId = <T extends object>(item: T | null): (T & { id: number }) | null => (item ? { ...item, id: ++shown } : null)
@@ -356,6 +358,7 @@ function configFor(file: MatchFile): RuleConfig {
 function loaded(config: RuleConfig, file: MatchFile, game: GameState, computer: Computer | null = null, reasons: Record<number, Reason> = {}) {
   // A ball still stepping in the match before (undo, import, a new match) stops.
   ballRun++
+  loads++
   const options = availableCommands(game)
   return {
     screen: 'match' as const,
@@ -790,8 +793,15 @@ function showAfterHold(before: GameState, events: GameEvent[], notice: Notice | 
   if (!held) {
     // A banner (a new round, a touchback...) waits for the ball to land (#171), as everything else does.
     const show = () => {
-      if (notice) useMatch.setState({ notice: withId(notice) })
-      if (banner) useMatch.setState({ banner })
+      const shown = withId(notice)
+      if (shown) useMatch.setState({ notice: shown })
+      if (!banner) return
+      if (!shown) return useMatch.setState({ banner })
+      // With a notice too (the computer's Wait ending a round, #305), the round's banner shows once the notice has faded.
+      const load = loads
+      void settled((s) => s.notice?.id !== shown.id).then(() => {
+        if (loads === load) useMatch.setState({ banner })
+      })
     }
     if (!useMatch.getState().ballMoving) show()
     else void settled((s) => !s.ballMoving).then(show)
