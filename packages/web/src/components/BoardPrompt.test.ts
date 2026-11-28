@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BOARD_WIDTH } from '../geometry'
-import { opensLeft, shiftInto } from './BoardPrompt'
+import { opensLeft, shiftInto, shownEnd } from './BoardPrompt'
 
 describe('opensLeft', () => {
   it('with nothing on the board to keep clear, opens towards the wider side', () => {
@@ -28,5 +28,18 @@ describe('shiftInto', () => {
   it('keeps the start in view when the span is larger than the space', () => {
     expect(shiftInto(-10, 500, 400)).toBe(14)
     expect(shiftInto(100, 600, 400)).toBe(-96)
+  })
+})
+
+describe('shownEnd (#298)', () => {
+  const greyed = { available: false }
+  const open = { available: true }
+  it('hides a greyed End activation while Cancel is offered', () => {
+    expect(shownEnd(greyed, {})).toBeUndefined()
+  })
+  it('shows it greyed when there is no Cancel, and whenever it is available', () => {
+    expect(shownEnd(greyed, undefined)).toBe(greyed)
+    expect(shownEnd(open, {})).toBe(open)
+    expect(shownEnd(undefined, {})).toBeUndefined()
   })
 })

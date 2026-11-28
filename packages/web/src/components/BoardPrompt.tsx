@@ -400,17 +400,19 @@ function PlayerPrompt({ hex, kind }: { hex: Hex; kind: 'actions' | 'activation' 
   const standUp = find('standUp')
   // Jump Up (#236): on a Block action he stands with an Agility roll.
   const jumpUp = standUp ? previewRolls(game, standUp.command)[0] : undefined
-  // End activation shows greyed out too, with the reason as a tooltip, as in the bar.
-  const end = options.find((o) => o.command.type === 'endActivation')
   const cancel = find('cancelActivation')
+  // End activation shows greyed out too, with the reason as a tooltip, as in the bar, unless Cancel is the way out (#298).
+  const end = shownEnd(options.find((o) => o.command.type === 'endActivation'), cancel)
   const canPass = options.some((o) => o.command.type === 'pass')
   const canLeap = options.some((o) => o.available && o.command.type === 'leap')
   if (!standUp && !end && !cancel && !canPass && !canLeap) return null
   // Clear of the players he can block, foul or hand off to.
   const targets = options.flatMap((o) => ('targetId' in o.command ? [game.players[o.command.targetId]?.hex ?? null] : [])).filter((h): h is Hex => h !== null)
   const { style, flip } = placeBehind(hex, game.players[activation.playerId]!.team, targets)
+  // Two buttons, such as Stand up and Cancel, fit on one row (#298).
+  const buttons = [standUp, canPass, canLeap, end, cancel].filter(Boolean).length
   return (
-    <div ref={(el) => keepOnScreen(el)} className={`board-prompt player-prompt${flip}`} style={style} role="dialog" aria-label="Activation" data-player-prompt="activation">
+    <div ref={(el) => keepOnScreen(el)} className={`board-prompt player-prompt${flip}`} style={style} role="dialog" aria-label="Activation" data-player-prompt="activation" data-one-row={buttons <= 2 ? '' : undefined}>
       <PlayerLine playerId={activation.playerId} />
       <div className="choices">
         {standUp && (
@@ -441,6 +443,16 @@ function PlayerPrompt({ hex, kind }: { hex: Hex; kind: 'actions' | 'activation' 
       </div>
     </div>
   )
+}
+
+/**
+ * The End activation button to show: greyed out with its reason as in the
+ * bar, but not while Cancel is offered. Before he has done anything (a prone
+ * player starting a Move) Cancel is the way out, and a greyed End only
+ * clutters the pop-up (#298).
+ */
+export function shownEnd<T extends { available: boolean }>(end: T | undefined, cancel: unknown): T | undefined {
+  return end && (end.available || !cancel) ? end : undefined
 }
 
 /** The hexes the prompt is about, which it must not cover: decision choices, or the confirmed move or pass target. */
