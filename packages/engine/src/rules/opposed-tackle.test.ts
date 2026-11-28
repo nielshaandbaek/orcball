@@ -98,4 +98,14 @@ describe('the opposed Tackle (#297)', () => {
     expect(branches.reduce((s, b) => s + b.p, 0)).toBeCloseTo(1)
     expect(Object.fromEntries(branches.map((b) => [b.outcome, Number(b.p.toFixed(2))]))).toEqual({ attackerDown: 0.18, success: 0.54, defenderWins: 0.28 })
   })
+
+  it('with opposedNatural10 only a natural 10 counts: Brace on a 9 no longer does it, and Block on a 9 no longer escapes it', () => {
+    const nat10 = (state: GameState) => ({ ...state, config: { ...state.config, blocking: { ...state.config.blocking, opposedNatural10: true } } })
+    const braced = run(engine, nat10(opposed([9, 9], { elfSkills: ['Brace'] })), { type: 'block', targetId: ELF }, decide('brace'), decide('tackle'))
+    expect(rolled(braced.events)[0]).toMatchObject({ opposed: { outcome: 'defenderWins' } })
+    const block = tackle(nat10(opposed([9, 10, 2, 2], { skills: ['Block'] })))
+    expect(rolled(block.events)[0]).toMatchObject({ opposed: { outcome: 'attackerDown' } })
+    const odds = previewBlock(nat10(opposed([], { skills: ['Block'] })), ELF)!.tackle
+    expect(odds.chance).toBeCloseTo(0.61)
+  })
 })

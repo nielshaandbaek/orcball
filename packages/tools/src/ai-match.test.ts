@@ -197,15 +197,20 @@ describe.skipIf(!process.env.AI_MATCH)('ai-match', () => {
     }
     // Several rules versions, comma-separated, play the same run under each and compare them.
     const configs = (env.AI_RULES ?? '').split(',').map((id) => {
-      // TRIAL (#297), not to merge: rules-vNN[-opposed]-TEAMN, the team with N Momentum a drive.
-      const tokens = /^(rules-v\d+(?:-opposed)?)-([a-z]+?)(\d+)$/.exec(id)
-      const base = tokens ? tokens[1] : id
+      // TRIAL (#297), not to merge: rules-vNN[-opposed[-nat10]][-TEAMN]. -nat10: the defender's 10 on the natural dice; TEAMN: the team with N Momentum a drive.
+      const trial = /^(rules-v\d+(?:-opposed)?)(-nat10)?(?:-([a-z]+?)(\d+))?$/.exec(id)
+      const base = trial ? trial[1] : id
       const found = [rulesV10, rulesV11, rulesV12, rulesV13, rulesV14, rulesV15, rulesV16, rulesV17, rulesV18, rulesV19, rulesV20, rulesV21, rulesV22, rulesV23, rulesV24, rulesV25, rulesV26, rulesV27, rulesV28, rulesV29, rulesV30, rulesV31, rulesV32, rulesV32Opposed].find((c) => c.id === base)
       if (!found) throw new Error(`Unknown rules '${id}'`)
-      if (!tokens) return found
-      const team = tokens[2]!
-      if (!found.rosters[team]) throw new Error(`Unknown team in '${id}'`)
-      return { ...found, id, rosters: { ...found.rosters, [team]: { ...found.rosters[team]!, momentum: Number(tokens[3]) } } }
+      if (!trial || (!trial[2] && !trial[3])) return found
+      let config: RuleConfig = { ...found, id }
+      if (trial[2]) config = { ...config, blocking: { ...config.blocking, opposedNatural10: true } }
+      const team = trial[3]
+      if (team) {
+        if (!found.rosters[team]) throw new Error(`Unknown team in '${id}'`)
+        config = { ...config, rosters: { ...config.rosters, [team]: { ...config.rosters[team]!, momentum: Number(trial[4]) } } }
+      }
+      return config
     })
     const optionsFor = (config: RuleConfig): RunOptions => ({
       contenders: [contender(env.AI_HOME), contender(env.AI_AWAY)],

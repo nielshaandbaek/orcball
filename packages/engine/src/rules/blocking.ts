@@ -103,19 +103,19 @@ type BlockSkills = { attackerBlock?: boolean; defenderBlock?: boolean; braced?: 
 // nothing happens.
 
 type OpposedOutcome = 'success' | 'defenderWins' | 'attackerDown'
-type OpposedSides = { attackDice: number; defenceDice: number; block: number; brace: number }
+type OpposedSides = { attackDice: number; defenceDice: number; block: number; brace: number; natural10?: boolean }
 
-function opposedSides(attack: number, defence: number, skills: BlockSkills): OpposedSides {
+function opposedSides(state: GameState, attack: number, defence: number, skills: BlockSkills): OpposedSides {
   const strength = skills.braced ? defence - 1 : defence
   const dice = (mine: number, theirs: number) => (mine > 2 * theirs ? 3 : mine > theirs ? 2 : 1)
-  return { attackDice: dice(attack, strength), defenceDice: dice(strength, attack), block: skills.attackerBlock ? 1 : 0, brace: skills.braced ? 1 : 0 }
+  return { attackDice: dice(attack, strength), defenceDice: dice(strength, attack), block: skills.attackerBlock ? 1 : 0, brace: skills.braced ? 1 : 0, natural10: state.config.blocking.opposedNatural10 === true }
 }
 
 function opposedOutcome(sides: OpposedSides, attacker: number, defender: number): OpposedOutcome {
   if (attacker === 1) return 'attackerDown'
   const a = attacker + sides.block
   const d = defender + sides.brace
-  if (d >= 10 && a < 10) return 'attackerDown'
+  if (sides.natural10 ? defender === 10 && attacker < 10 : d >= 10 && a < 10) return 'attackerDown'
   return a >= d ? 'success' : 'defenderWins'
 }
 
@@ -123,7 +123,7 @@ const opposedMemo = new Map<string, { p: number; outcome: OpposedOutcome; faces:
 
 /** Every outcome's exact chance, with the first faces (attacker's dice, then the defender's) that give it. */
 function opposedBranches(sides: OpposedSides): { p: number; outcome: OpposedOutcome; faces: number[] }[] {
-  const key = `${sides.attackDice}/${sides.defenceDice}/${sides.block}/${sides.brace}`
+  const key = `${sides.attackDice}/${sides.defenceDice}/${sides.block}/${sides.brace}/${sides.natural10}`
   const known = opposedMemo.get(key)
   if (known) return known
   const n = sides.attackDice + sides.defenceDice
@@ -142,8 +142,8 @@ function opposedBranches(sides: OpposedSides): { p: number; outcome: OpposedOutc
   return branches
 }
 
-function opposedPreview(attack: number, defence: number, skills: BlockSkills): RollPreview {
-  const sides = opposedSides(attack, defence, skills)
+function opposedPreview(state: GameState, attack: number, defence: number, skills: BlockSkills): RollPreview {
+  const sides = opposedSides(state, attack, defence, skills)
   const branches = opposedBranches(sides)
   const modifiers: Modifier[] = sides.block ? [{ name: 'Block', value: 1 }] : []
   const chance = branches.find((b) => b.outcome === 'success')?.p ?? 0
@@ -152,7 +152,7 @@ function opposedPreview(attack: number, defence: number, skills: BlockSkills): R
 
 /** Roll the opposed Tackle; `mayReroll` is false for the re-roll itself. */
 function rollOpposed(ctx: RuleContext, block: BlockData, mayReroll: boolean): void {
-  const sides = opposedSides(block.attack, block.defence, block)
+  const sides = opposedSides(ctx.state, block.attack, block.defence, block)
   const attacker = ctx.rollD10s(sides.attackDice)
   const defender = ctx.rollD10s(sides.defenceDice)
   const natural = Math.max(...attacker)
@@ -183,7 +183,7 @@ function tackleModifiers(state: GameState, attack: number, defence: number, skil
 }
 
 export function tacklePreview(state: GameState, attack: number, defence: number, skills: BlockSkills = {}): RollPreview {
-  if (state.config.blocking.opposedTackle) return opposedPreview(attack, defence, skills)
+  if (state.config.blocking.opposedTackle) return opposedPreview(state, attack, defence, skills)
   const target = state.config.blocking.tackleTarget
   const modifiers = tackleModifiers(state, attack, defence, skills)
   return { test: 'Tackle', target, modifiers, chance: successChance(target, modifiers) }

@@ -202,6 +202,8 @@ export const RuleConfigSchema = z
        * Strength). See blocking.ts.
        */
       opposedTackle: z.boolean().optional(),
+      /** TRIAL (#297): the defender's 10 is a natural 10 against an attacker's natural roll under 10, no modifiers. Left out, the totals count. */
+      opposedNatural10: z.boolean().optional(),
       /**
        * Ask about the follow-up straight after the push, before the knock-down,
        * injuries and the ball are dealt with (v11). Left out, the follow-up
