@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { needed } from './momentum'
 import { loadRuleConfig, rulesV32 } from '../config'
 import { createMatch } from '../match'
 
@@ -24,5 +25,15 @@ describe("a team's own Momentum (#278)", () => {
   it("leaves the team state of a roster without its own Momentum as before, so older matches don't change", () => {
     const state = createMatch(rulesV32, [drow!, humans!], 1)
     expect(state.teams.home).toEqual({ name: 'Drow', score: 0, momentum: 2, momentumUsedThisRound: false, usedThisRound: { blitz: 0, pass: 0, handOff: 0, foul: 0 } })
+  })
+})
+
+describe('the re-roll offer says what was needed (#302)', () => {
+  const failed = (target: number, ...values: number[]) => ({ type: 'rolled' as const, test: 'Catch', target, modifiers: values.map((value) => ({ name: 'm', value })), natural: 3, success: false })
+  it('the natural roll that passes, from 2+ to 10', () => {
+    expect(needed(failed(6))).toBe('6+')
+    expect(needed(failed(6, -2, 1))).toBe('7+')
+    expect(needed(failed(6, 6))).toBe('2+')
+    expect(needed(failed(9, -3))).toBe('10')
   })
 })
