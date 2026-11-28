@@ -137,13 +137,8 @@ test('rules v16: Cancel a Move before doing anything, then Block instead (#121, 
   await activationControl(page, 'Cancel')
   const actions = page.locator('[data-player-prompt="activation"]')
 
-  // Nothing done yet: End activation is greyed out, with the reason as its tooltip, and Cancel is offered.
-  const end = actions.getByRole('button', { name: 'End activation' })
-  await expect(end).toHaveAttribute('aria-disabled', 'true')
-  await expect(end).toHaveAttribute('title', 'The player hasn’t done anything yet: act, or Cancel')
-  // Tapped anyway (a touch screen has no tooltips), it says why in the message line.
-  await end.click({ force: true }) // Playwright holds back from aria-disabled buttons; browsers do send the click
-  await expect(page.locator('.message')).toHaveText('The player hasn’t done anything yet: act, or Cancel')
+  // Nothing done yet: Cancel is offered, and End activation, which he can't use, isn't shown (#298).
+  await expect(actions.getByRole('button', { name: 'End activation' })).toHaveCount(0)
   await actions.getByRole('button', { name: 'Cancel' }).click()
   await expectLog(page, "Orcs Black Orc 1's activation is cancelled")
 
