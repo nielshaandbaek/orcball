@@ -170,6 +170,10 @@ h2 { font-size: 1.1rem; }
 @keyframes event-pop { 0% { opacity: 0; transform: scale(0.4); } 12% { opacity: 1; transform: scale(1.15); } 22% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
 .event-icon { transform-box: fill-box; transform-origin: center; }
 @media (prefers-reduced-motion: reduce) { .event-icon { animation: none; } }
+/* A player taken off the pitch fades out where he fell, once his icon is over (#303); the delay is set inline. */
+.token.leaving { pointer-events: none; animation: leave-fade 0.5s linear forwards; }
+@keyframes leave-fade { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .token.leaving { animation: none; } }
 .token text.number { font-size: 11px; font-weight: 700; paint-order: stroke; stroke: #10140d; stroke-width: 3px; }
 .token.done .icon { opacity: 0.5; }
 .token.prone .icon, .token.stunned .icon { opacity: 0.6; }
