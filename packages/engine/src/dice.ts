@@ -14,6 +14,8 @@ export type RolledEvent = {
   modifiers: Modifier[]
   natural: number
   success: boolean
+  /** Whose roll it is (#307), so the board can show the die by him; absent in events from before. */
+  playerId?: string
 }
 
 export function rollD10(rng: RngState): { value: number; rng: RngState } {
@@ -41,11 +43,12 @@ export function resolveTest(
   test: string,
   target: number,
   modifiers: readonly Modifier[],
+  playerId?: string,
 ): { event: RolledEvent; rng: RngState } {
   const roll = rollD10(rng)
   const success = succeeds(roll.value, target, modifierTotal(modifiers))
   return {
-    event: { type: 'rolled', test, target, modifiers: [...modifiers], natural: roll.value, success },
+    event: { type: 'rolled', test, target, modifiers: [...modifiers], natural: roll.value, success, ...(playerId ? { playerId } : {}) },
     rng: roll.rng,
   }
 }

@@ -77,6 +77,7 @@ describe('bounce', () => {
       modifiers: [{ name: '1 tackle zone', value: -1 }],
       natural: 5,
       success: true,
+      playerId: ELF,
     })
     expect(events.at(-1)).toEqual({ type: 'ballCaught', playerId: ELF })
     expect(state.ball).toEqual({ hex: h(10, 5), carrier: ELF })

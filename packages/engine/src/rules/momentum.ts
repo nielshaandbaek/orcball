@@ -82,7 +82,7 @@ export function resolveReroll(
   const { failed, data } = pending.data as RerollData
   if (choice.id !== 'reroll') return { event: failed, data }
   spend(ctx, pending.team, 'reroll')
-  return { event: ctx.test(failed.test, failed.target, failed.modifiers), data }
+  return { event: ctx.test(failed.test, failed.target, failed.modifiers, failed.playerId!), data }
 }
 
 export const momentum: RuleModule = {

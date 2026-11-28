@@ -189,7 +189,7 @@ function attemptCatch(ctx: RuleContext, player: Player, chain: Chain, { accurate
 /** The catch roll. An accurate pass or hand-off to an unmarked player is automatic. */
 function rollCatch(ctx: RuleContext, player: Player, chain: Chain, { accurate }: { accurate: boolean }): void {
   if (accurate && catchZoneModifiers(ctx.state, player).length === 0) return caught(ctx, player, chain)
-  const event = ctx.test('Catch', player.ag, catchModifiers(ctx.state, player))
+  const event = ctx.test('Catch', player.ag, catchModifiers(ctx.state, player), player.id)
   if (event.success) return caught(ctx, player, chain)
   if (!offerReroll(ctx, { kind: 'ball.catch', team: player.team, failed: event, data: { playerId: player.id, chain } })) {
     dropped(ctx, player, chain)

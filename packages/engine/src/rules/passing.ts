@@ -55,7 +55,7 @@ export function pickUp(ctx: RuleContext, playerId: string): void {
   const zones = tackleZoneModifier(state, player, state.config.ball.pickUpModifierPerTackleZone)
   // Unmarked, the pick-up is automatic; marked, it's a roll, with Sure Hands' +1 (v25).
   if (zones.length > 0) {
-    const event = ctx.test('Pick-up', player.ag, [...zones, ...skillModifier(player, 'Sure Hands')])
+    const event = ctx.test('Pick-up', player.ag, [...zones, ...skillModifier(player, 'Sure Hands')], player.id)
     if (!event.success) {
       if (!offerReroll(ctx, { kind: 'passing.pickUp', team: player.team, failed: event, data: { playerId } })) {
         pickUpFailed(ctx, player)
@@ -124,7 +124,7 @@ function carrierWithAction(state: GameState, action: 'pass' | 'handOff'): Player
 
 function intercept(ctx: RuleContext, data: PassData, interceptorId: string): void {
   const interceptor = ctx.state.players[interceptorId]!
-  const event = ctx.test('Interception', interceptor.ag, interceptModifiers(ctx.state, interceptor))
+  const event = ctx.test('Interception', interceptor.ag, interceptModifiers(ctx.state, interceptor), interceptor.id)
   if (event.success) return intercepted(ctx, interceptor, data)
   if (!offerReroll(ctx, { kind: 'passing.intercept', team: interceptor.team, failed: event, data: { ...data, interceptorId } })) {
     throwBall(ctx, data)
@@ -146,7 +146,7 @@ function isFumble(state: GameState, event: RolledEvent): boolean {
 
 function throwBall(ctx: RuleContext, data: PassData): void {
   const thrower = ctx.state.players[data.throwerId]!
-  const event = ctx.test('Pass', thrower.ag, throwModifiers(ctx.state, thrower, data.target))
+  const event = ctx.test('Pass', thrower.ag, throwModifiers(ctx.state, thrower, data.target), thrower.id)
   const fumble = isFumble(ctx.state, event)
   if (event.success && !fumble) return landPass(ctx, data, event)
   // Before v15 a natural 10 passes, but with enough against it the modified result can still be

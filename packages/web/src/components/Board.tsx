@@ -29,6 +29,7 @@ import { usePrefs } from '../prefs'
 import { computerToAct, useMatch } from '../store'
 import { Captions } from './Captions'
 import { CentreBanner } from './CentreBanner'
+import { Dice } from './Dice'
 import { BoardPrompt } from './BoardPrompt'
 import { RoundBanner } from './RoundBanner'
 
@@ -629,6 +630,7 @@ export function Board() {
             />
           )
         })}
+        <Dice />
       </svg>
       <Captions />
       <BoardPrompt />

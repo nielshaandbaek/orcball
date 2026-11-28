@@ -4,6 +4,8 @@ import { create } from 'zustand'
 // match, so the app works the same without them.
 
 const ICONS_KEY = 'orcball.icons'
+/** The dice tumbling by the players who roll them (#307), on unless switched off. */
+const DICE_KEY = 'orcball.dice'
 /** The grass on the pitch (#163), on unless switched off. */
 const GRASS_KEY = 'orcball.grass'
 /** Whether the coach has opened the pop-up on an empty hex (#258): the hint saying so stops then. */
@@ -33,7 +35,7 @@ function save(key: string, on: boolean): void {
   }
 }
 
-type Prefs = { icons: boolean; toggleIcons(): void; grass: boolean; toggleGrass(): void; goMenuSeen: boolean; markGoMenuSeen(): void }
+type Prefs = { icons: boolean; toggleIcons(): void; dice: boolean; toggleDice(): void; grass: boolean; toggleGrass(): void; goMenuSeen: boolean; markGoMenuSeen(): void }
 
 export const usePrefs = create<Prefs>((set, get) => ({
   icons: load(ICONS_KEY),
@@ -51,6 +53,12 @@ export const usePrefs = create<Prefs>((set, get) => ({
       // Storage blocked: the hint comes back after a reload.
     }
     set({ goMenuSeen: true })
+  },
+  dice: load(DICE_KEY),
+  toggleDice() {
+    const dice = !get().dice
+    save(DICE_KEY, dice)
+    set({ dice })
   },
   grass: load(GRASS_KEY),
   toggleGrass() {

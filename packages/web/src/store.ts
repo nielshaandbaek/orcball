@@ -53,6 +53,7 @@ import { ACTIVATION_HOLD_MS, type Caption, type CaptionTarget, type Flash, flash
 import { type BallSegment, ballSegments, stillSegments, totalMs } from './ballpath'
 import { scoredPosition } from './held'
 import { type Cue, RUNNING_MS, withCues as playing } from './sprites'
+import { type DieRoll, diceOf } from './dice'
 import { type EventIconAt, eventIconsOf } from './effects'
 import { askComputer } from './computer'
 import { nextStep, onlyEndLeft, type Route, routeTo, setupSelection, tapHex } from './interaction'
@@ -169,6 +170,8 @@ export type MatchStore = {
   lastEvents: GameEvent[]
   /** The event icons the last command set off (art/icons/events). */
   lastEventIcons: EventIconAt[]
+  /** The dice the last command rolled (#307). */
+  lastDice: DieRoll[]
   aiming: boolean
   /** The Leap button is on (v19): the hexes he can leap to are highlighted, and a tap on one leaps there. */
   leaping: boolean
@@ -365,7 +368,7 @@ function loaded(config: RuleConfig, file: MatchFile, game: GameState, computer: 
     options,
     undoReason: undoReasonFor(file, config, computer),
     lastEvents: [],
-    lastEventIcons: [],
+    lastEventIcons: [], lastDice: [],
     computer,
     reasons,
     thinking: false,
@@ -388,7 +391,7 @@ export const useMatch = create<MatchStore>((set, get) => ({
   game: null,
   options: [],
   lastEvents: [],
-  lastEventIcons: [],
+  lastEventIcons: [], lastDice: [],
   undoReason: null,
   computer: null,
   reasons: {},
@@ -473,7 +476,7 @@ export const useMatch = create<MatchStore>((set, get) => ({
     if (delta === -1) {
       // Back is just the position before: no animation.
       ballRun++
-      set({ ...view, ...idle, logOpen: get().logOpen, message: null, lastEvents: [], lastEventIcons: [] })
+      set({ ...view, ...idle, logOpen: get().logOpen, message: null, lastEvents: [], lastEventIcons: [], lastDice: [] })
       return
     }
     // Forward shows the command as it was played: the ball's path, captions, flashes and banners.
@@ -486,6 +489,7 @@ export const useMatch = create<MatchStore>((set, get) => ({
       message: null,
       lastEvents: events,
       lastEventIcons: eventIconsOf(before, command, events, next),
+      lastDice: diceOf(before, events, next),
       cues: withCues(get().cues, events, before),
       caption: nextCaption(get().caption, before, command, events, next, null),
       flashes: flashesOf(before, events, next).map((f) => ({ ...f, id: ++shown })),
@@ -503,7 +507,7 @@ export const useMatch = create<MatchStore>((set, get) => ({
     if (at === undefined || at === current.at) return
     replayRun++
     ballRun++
-    set({ ...replayView({ ...current, at, playing: false }), ...idle, logOpen: get().logOpen, message: null, lastEvents: [], lastEventIcons: [] })
+    set({ ...replayView({ ...current, at, playing: false }), ...idle, logOpen: get().logOpen, message: null, lastEvents: [], lastEventIcons: [], lastDice: [] })
   },
 
   replayPlay(playing) {
@@ -543,6 +547,7 @@ export const useMatch = create<MatchStore>((set, get) => ({
         undoReason: undoReasonFor(result.file, get().config, get().computer),
         lastEvents: result.events,
         lastEventIcons: eventIconsOf(game, command, result.events, next),
+        lastDice: diceOf(game, result.events, next),
         cues: withCues(get().cues, result.events, game),
         caption: nextCaption(get().caption, game, command, result.events, next, computerTarget),
         flashes: flashesOf(game, result.events, next).map((f) => ({ ...f, id: ++shown })),
@@ -734,7 +739,7 @@ export const useMatch = create<MatchStore>((set, get) => ({
     replayRun++
     // Leaving a replay leaves the saved match alone: the replay was never saved.
     if (!get().replay) void clearMatch().catch(() => {})
-    set({ screen: 'start', file: null, game: null, options: [], lastEvents: [], lastEventIcons: [], undoReason: null, computer: null, reasons: {}, thinking: false, replay: null, ...idle })
+    set({ screen: 'start', file: null, game: null, options: [], lastEvents: [], lastEventIcons: [], lastDice: [], undoReason: null, computer: null, reasons: {}, thinking: false, replay: null, ...idle })
   },
 }))
 

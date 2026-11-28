@@ -37,7 +37,7 @@ const dummy: RuleModule = {
   },
   decisions: {
     coinCall(ctx, pending, choice) {
-      const event = ctx.test(`coin-${choice.id}`, 6, [{ name: 'Lucky', value: 1 }])
+      const event = ctx.test(`coin-${choice.id}`, 6, [{ name: 'Lucky', value: 1 }], 'home-1')
       if (event.success) ctx.state.teams[pending.team].score++
     },
   },
@@ -129,7 +129,7 @@ describe('pending decisions', () => {
     expect(answered.state.pending).toBeNull()
     expect(answered.state.teams.away.score).toBe(1)
     expect(answered.events).toEqual([
-      { type: 'rolled', test: 'coin-heads', target: 6, modifiers: [{ name: 'Lucky', value: 1 }], natural: 7, success: true },
+      { type: 'rolled', test: 'coin-heads', target: 6, modifiers: [{ name: 'Lucky', value: 1 }], natural: 7, success: true, playerId: 'home-1' },
     ])
     expect(answered.state.rng).toEqual(forcedRng([]))
   })

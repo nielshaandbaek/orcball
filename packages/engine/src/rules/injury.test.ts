@@ -294,7 +294,7 @@ describe('Regeneration (#231): a Casualty is Out instead on a D10 6+', () => {
 
   it('a Casualty that rolls 6+ is Out, back for the next drive, and says why', () => {
     const { state, events } = regenDowned([10, 10, 6])
-    expect(roll(events)).toEqual([{ type: 'rolled', test: 'Regeneration', target: 6, modifiers: [], natural: 6, success: true }])
+    expect(roll(events)).toEqual([{ type: 'rolled', test: 'Regeneration', target: 6, modifiers: [], natural: 6, success: true, playerId: ORC }])
     expect(injuries(events)).toEqual([{ type: 'injured', playerId: ORC, result: 'out', regenerated: true }])
     expect(state.players[ORC]).toMatchObject({ status: 'out', hex: null })
     expect(state.players[ORC]!.offInRound).toBeDefined()

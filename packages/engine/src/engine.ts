@@ -25,8 +25,8 @@ import type {
 export type RuleContext = {
   state: GameState
   emit(event: GameEvent): void
-  /** Roll a D10 test, advance the RNG and log the rolled event. */
-  test(test: string, target: number, modifiers: readonly Modifier[]): RolledEvent
+  /** Roll a D10 test for a player, advance the RNG and log the rolled event. */
+  test(test: string, target: number, modifiers: readonly Modifier[], playerId: string): RolledEvent
   /** Pause until a coach answers. */
   ask(decision: PendingDecision): void
 }
@@ -124,8 +124,8 @@ export function createEngine(modules: readonly RuleModule[]): Engine {
     const ctx: RuleContext = {
       state: draft,
       emit: (event) => events.push(event),
-      test(test, target, modifiers) {
-        const result = resolveTest(draft.rng, test, target, modifiers)
+      test(test, target, modifiers, playerId) {
+        const result = resolveTest(draft.rng, test, target, modifiers, playerId)
         draft.rng = result.rng
         events.push(result.event)
         return result.event
