@@ -29,8 +29,12 @@ test('a pass flies once it leaves his hands, its shadow on the pitch; a failed o
   await tapPlayer(page, THROWER)
   await action(page, 'Pass').click()
   await (await activationControl(page, 'Aim pass')).click()
-  // Aimed at the Lineman: a tap on him.
+  // While aiming, only Cancel: no End activation to tap by mistake (#299).
+  const activation = page.locator('[data-player-prompt="activation"]')
+  await expect(activation.getByRole('button')).toHaveText(['Cancel'])
+  // Aimed at the Lineman: a tap on him. The pop-up just asks; the odds are on its button (#299).
   await tapPlayer(page, 'home-lineman-1')
+  await expect(page.locator('.board-prompt .odds')).toHaveText(['Pass?'])
   await page.locator('.board-prompt').getByRole('button', { name: /^Pass \(/ }).click()
   // Seed 1: the pass fails and a Momentum re-roll is offered. The ball stays in his hands meanwhile.
   await expect(page.locator('.board-prompt')).toContainText('Re-roll')

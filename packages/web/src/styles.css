@@ -250,10 +250,10 @@ h2 { font-size: 1.1rem; }
 .board-prompt { transition: opacity 0.2s; }
 .board-prompt.peeking { opacity: 0; pointer-events: none; }
 /* A block's prompts keep their buttons on one row (#189): the odds with Shove, Tackle and Cancel, Shove or Tackle after a Brace, and Both down or Nothing happens after a miss, and every Momentum re-roll offer. */
-.board-prompt:is([data-declare], [data-kind="blocking.shoveOrTackle"], [data-kind="blocking.missChoice"], [data-kind="blocking.dumpOff"], [data-reroll], [data-pushes], [data-dodge]) { max-width: none; width: max-content; }
-.board-prompt:is([data-declare], [data-kind="blocking.shoveOrTackle"], [data-kind="blocking.missChoice"], [data-kind="blocking.dumpOff"], [data-reroll], [data-pushes], [data-dodge]) > div:not(.choices) { max-width: 20rem; }
-.board-prompt:is([data-declare], [data-kind="blocking.shoveOrTackle"], [data-kind="blocking.missChoice"], [data-kind="blocking.dumpOff"], [data-reroll], [data-pushes], [data-dodge]) .choices { flex-wrap: nowrap; }
-.board-prompt:is([data-declare], [data-kind="blocking.shoveOrTackle"], [data-kind="blocking.missChoice"], [data-kind="blocking.dumpOff"], [data-reroll], [data-pushes], [data-dodge]) button { white-space: nowrap; }
+.board-prompt:is([data-declare], [data-kind="blocking.shoveOrTackle"], [data-kind="blocking.missChoice"], [data-kind="blocking.dumpOff"], [data-reroll], [data-pushes], [data-dodge], [data-one-row]) { max-width: none; width: max-content; }
+.board-prompt:is([data-declare], [data-kind="blocking.shoveOrTackle"], [data-kind="blocking.missChoice"], [data-kind="blocking.dumpOff"], [data-reroll], [data-pushes], [data-dodge], [data-one-row]) > div:not(.choices) { max-width: 20rem; }
+.board-prompt:is([data-declare], [data-kind="blocking.shoveOrTackle"], [data-kind="blocking.missChoice"], [data-kind="blocking.dumpOff"], [data-reroll], [data-pushes], [data-dodge], [data-one-row]) .choices { flex-wrap: nowrap; }
+.board-prompt:is([data-declare], [data-kind="blocking.shoveOrTackle"], [data-kind="blocking.missChoice"], [data-kind="blocking.dumpOff"], [data-reroll], [data-pushes], [data-dodge], [data-one-row]) button { white-space: nowrap; }
 /* A push's way as an arrow from the player pushed. */
 .push-arrow { display: inline-block; font-size: 1.15em; line-height: 1; }
 /* A new round, over the board for a moment (#81); taps go through to the board. */
@@ -435,7 +435,7 @@ h2 { font-size: 1.1rem; }
 .player-line .player-line-name { color: var(--ink); font-weight: 700; font-size: 0.85rem; }
 .player-line .player-line-stats { color: var(--muted); font-size: 0.75rem; }
 .player-prompt.info { width: max-content; }
-/* The stats line and the stats-only pop-up are for phones in landscape, which have no player box under the board. */
+/* The stats line (in the actions pop-up, not the activation's) and the stats-only pop-up are for phones in landscape, which have no player box under the board. */
 .player-line .player-line-stats, .player-prompt.info { display: none; }
 @media (orientation: landscape) and (max-height: 500px) {
   .player-line .player-line-stats { display: inline; }

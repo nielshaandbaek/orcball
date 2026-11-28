@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { type Hex, maxMovement, previewRolls, fromColRow, TEAM_SIDES, type TeamId, toColRow } from '@orcball/engine'
+import { type Hex, previewRolls, fromColRow, TEAM_SIDES, type TeamId, toColRow } from '@orcball/engine'
 import { BOARD_HEIGHT, BOARD_WIDTH, hexCenter } from '../geometry'
 import { playerName, skillsText } from '../labels'
 import { usePrefs } from '../prefs'
@@ -137,12 +137,14 @@ export function BoardPrompt() {
   if (confirm) {
     const dodge = confirm.command.type === 'move' && confirm.command.dodge === true
     const label = confirm.command.type === 'move' ? (dodge ? 'Dodge' : 'Go') : confirm.previews[0]!.test
-    // A Dodge just asks, its buttons on one row: the odds are on the button, the target and modifiers in its tooltip.
+    // A Dodge or a Pass just asks, its buttons on one row: the odds are on the button, the target and modifiers in its tooltip (#299).
+    const pass = confirm.command.type === 'pass'
+    const ask = dodge || pass
     const summaries = confirm.previews.map(rollSummary)
     return (
-      <div ref={(el) => keepOnScreen(el)} className={`board-prompt${flip}`} style={style} role="dialog" aria-label="Roll" data-dodge={dodge || undefined}>
-        {dodge ? (
-          <div className="odds">Dodge?</div>
+      <div ref={(el) => keepOnScreen(el)} className={`board-prompt${flip}`} style={style} role="dialog" aria-label="Roll" data-dodge={dodge || undefined} data-one-row={pass ? '' : undefined}>
+        {ask ? (
+          <div className="odds">{dodge ? 'Dodge?' : 'Pass?'}</div>
         ) : (
           summaries.map((summary, i) => (
             <div key={i} className="odds">
@@ -151,7 +153,7 @@ export function BoardPrompt() {
           ))
         )}
         <div className="choices">
-          <button type="button" className="primary" onClick={go} title={dodge ? summaries.join(' · ') : undefined}>
+          <button type="button" className="primary" onClick={go} title={ask ? summaries.join(' · ') : undefined}>
             {label} ({confirm.previews.map((p) => `${Math.round(p.chance * 100)}%`).join(', then ')})
           </button>
           {confirm.stopInstead && (
@@ -180,7 +182,7 @@ export function BoardPrompt() {
   return (
     <div ref={(el) => keepOnScreen(el)} className={`board-prompt${flip}`} style={style} role="dialog" aria-label={pending.prompt} data-kind={pending.kind} data-reroll={reroll || undefined} data-pushes={pushed !== null || undefined}>
       <div className="who">{game.teams[pending.team].name}</div>
-      <div>{pending.prompt}</div>
+      {!SELF_EVIDENT.has(pending.kind) && <div>{pending.prompt}</div>}
       {tapOnly ? (
         <div className="hint" data-tap-only>
           Tap one of the marked players.
@@ -326,31 +328,31 @@ function GoPrompt({ hex }: { hex: Hex }) {
 
 /**
  * A player's name, then his stats and skills on one line (#258), at the top of
- * his pop-ups; in his activation, the action and the MA he has used first.
+ * his pop-ups. In his activation, just his name and action: the card says the rest.
  */
-function PlayerLine({ playerId }: { playerId: string }) {
+function PlayerLine({ playerId, stats = true }: { playerId: string; stats?: boolean }) {
   const game = useMatch((s) => s.game)!
   const file = useMatch((s) => s.file)!
   const p = game.players[playerId]!
   const active = game.activation?.playerId === playerId ? game.activation : null
-  const sprint = maxMovement(game, p) - p.ma
   return (
     <div className="who player-line">
       <span className="player-line-name">
         {playerName(file, p)}
         {active && `: ${ACTION_NAMES[active.action]}`}
       </span>
-      <span className="player-line-stats">
-        {active && `MA used ${active.maUsed} of ${p.ma}${sprint > 0 ? ` (+${sprint} Sprint)` : ''} · `}
-        MA {p.ma} · ST {p.st} · AG {p.ag}+ · TO {p.to}
-        {p.status !== 'standing' && ` · ${p.status}`}
-        {p.skills.length > 0 && ` · ${skillsText(file, p)}`}
-      </span>
+      {stats && (
+        <span className="player-line-stats">
+          MA {p.ma} · ST {p.st} · AG {p.ag}+ · TO {p.to}
+          {p.status !== 'standing' && ` · ${p.status}`}
+          {p.skills.length > 0 && ` · ${skillsText(file, p)}`}
+        </span>
+      )}
     </div>
   )
 }
 
-/** The selected player's actions, or the active player's controls (Stand up, Aim pass, Leap, End activation, Cancel), or a player's stats only. */
+/** The selected player's actions, or the active player's controls (Stand up, Aim pass, Leap, End activation, Cancel; only Cancel while aiming), or a player's stats only. */
 function PlayerPrompt({ hex, kind }: { hex: Hex; kind: 'actions' | 'activation' | 'info' }) {
   const game = useMatch((s) => s.game)!
   const file = useMatch((s) => s.file)!
@@ -400,18 +402,33 @@ function PlayerPrompt({ hex, kind }: { hex: Hex; kind: 'actions' | 'activation' 
   const standUp = find('standUp')
   // Jump Up (#236): on a Block action he stands with an Agility roll.
   const jumpUp = standUp ? previewRolls(game, standUp.command)[0] : undefined
-  // End activation shows greyed out too, with the reason as a tooltip, as in the bar.
-  const end = options.find((o) => o.command.type === 'endActivation')
   const cancel = find('cancelActivation')
+  // End activation shows greyed out too, with the reason as a tooltip, as in the bar, unless Cancel is the way out (#298).
+  const end = shownEnd(options.find((o) => o.command.type === 'endActivation'), cancel)
   const canPass = options.some((o) => o.command.type === 'pass')
   const canLeap = options.some((o) => o.available && o.command.type === 'leap')
   if (!standUp && !end && !cancel && !canPass && !canLeap) return null
   // Clear of the players he can block, foul or hand off to.
   const targets = options.flatMap((o) => ('targetId' in o.command ? [game.players[o.command.targetId]?.hex ?? null] : [])).filter((h): h is Hex => h !== null)
   const { style, flip } = placeBehind(hex, game.players[activation.playerId]!.team, targets)
+  // While aiming a pass, only a way back out of aiming, so a stray tap can't end his activation (#299).
+  if (aiming) {
+    return (
+      <div ref={(el) => keepOnScreen(el)} className={`board-prompt player-prompt${flip}`} style={style} role="dialog" aria-label="Activation" data-player-prompt="activation" data-one-row="">
+        <PlayerLine playerId={activation.playerId} stats={false} />
+        <div className="choices">
+          <button type="button" onClick={() => setAiming(false)}>
+            Cancel
+          </button>
+        </div>
+      </div>
+    )
+  }
+  // Two buttons, such as Stand up and Cancel, fit on one row (#298).
+  const buttons = [standUp, canPass, canLeap, end, cancel].filter(Boolean).length
   return (
-    <div ref={(el) => keepOnScreen(el)} className={`board-prompt player-prompt${flip}`} style={style} role="dialog" aria-label="Activation" data-player-prompt="activation">
-      <PlayerLine playerId={activation.playerId} />
+    <div ref={(el) => keepOnScreen(el)} className={`board-prompt player-prompt${flip}`} style={style} role="dialog" aria-label="Activation" data-player-prompt="activation" data-one-row={buttons <= 2 ? '' : undefined}>
+      <PlayerLine playerId={activation.playerId} stats={false} />
       <div className="choices">
         {standUp && (
           <button type="button" onClick={() => dispatch(standUp.command)} title={jumpUp ? rollSummary(jumpUp) : undefined}>
@@ -419,8 +436,8 @@ function PlayerPrompt({ hex, kind }: { hex: Hex; kind: 'actions' | 'activation' 
           </button>
         )}
         {canPass && (
-          <button type="button" className={aiming ? 'selected' : ''} onClick={() => setAiming(!aiming)}>
-            {aiming ? 'Stop aiming' : 'Aim pass'}
+          <button type="button" onClick={() => setAiming(true)}>
+            Aim pass
           </button>
         )}
         {canLeap && (
@@ -441,6 +458,19 @@ function PlayerPrompt({ hex, kind }: { hex: Hex; kind: 'actions' | 'activation' 
       </div>
     </div>
   )
+}
+
+/** Decisions whose buttons say it all (#300): the push's arrows, Follow up or Stay. The question stays as the dialog's name. */
+const SELF_EVIDENT = new Set(['blocking.push', 'blocking.followUp'])
+
+/**
+ * The End activation button to show: greyed out with its reason as in the
+ * bar, but not while Cancel is offered. Before he has done anything (a prone
+ * player starting a Move) Cancel is the way out, and a greyed End only
+ * clutters the pop-up (#298).
+ */
+export function shownEnd<T extends { available: boolean }>(end: T | undefined, cancel: unknown): T | undefined {
+  return end && (end.available || !cancel) ? end : undefined
 }
 
 /** The hexes the prompt is about, which it must not cover: decision choices, or the confirmed move or pass target. */

@@ -39,6 +39,12 @@ const REROLL_CHOICES: DecisionChoice[] = [
   { id: 'accept', label: 'Accept the result' },
 ]
 
+/** The natural roll a test needed (#302): a 1 always fails and a 10 always passes, so 2+ at best and 10 at worst. */
+export function needed(event: RolledEvent): string {
+  const face = event.target - event.modifiers.reduce((sum, m) => sum + m.value, 0)
+  return face >= 10 ? '10' : `${Math.max(2, face)}+`
+}
+
 type RerollData = { failed: RolledEvent; data: Json }
 
 /**
@@ -56,7 +62,7 @@ export function offerReroll(
   ctx.ask({
     kind: offer.kind,
     team: offer.team,
-    prompt: `${offer.failed.test} failed (rolled ${offer.failed.natural}). Re-roll?`,
+    prompt: `${offer.failed.test} failed (rolled ${offer.failed.natural}, needed ${needed(offer.failed)}).`,
     choices: REROLL_CHOICES,
     data: payload,
   })
