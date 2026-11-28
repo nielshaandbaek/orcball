@@ -137,12 +137,14 @@ export function BoardPrompt() {
   if (confirm) {
     const dodge = confirm.command.type === 'move' && confirm.command.dodge === true
     const label = confirm.command.type === 'move' ? (dodge ? 'Dodge' : 'Go') : confirm.previews[0]!.test
-    // A Dodge just asks, its buttons on one row: the odds are on the button, the target and modifiers in its tooltip.
+    // A Dodge or a Pass just asks, its buttons on one row: the odds are on the button, the target and modifiers in its tooltip (#299).
+    const pass = confirm.command.type === 'pass'
+    const ask = dodge || pass
     const summaries = confirm.previews.map(rollSummary)
     return (
-      <div ref={(el) => keepOnScreen(el)} className={`board-prompt${flip}`} style={style} role="dialog" aria-label="Roll" data-dodge={dodge || undefined}>
-        {dodge ? (
-          <div className="odds">Dodge?</div>
+      <div ref={(el) => keepOnScreen(el)} className={`board-prompt${flip}`} style={style} role="dialog" aria-label="Roll" data-dodge={dodge || undefined} data-one-row={pass ? '' : undefined}>
+        {ask ? (
+          <div className="odds">{dodge ? 'Dodge?' : 'Pass?'}</div>
         ) : (
           summaries.map((summary, i) => (
             <div key={i} className="odds">
@@ -151,7 +153,7 @@ export function BoardPrompt() {
           ))
         )}
         <div className="choices">
-          <button type="button" className="primary" onClick={go} title={dodge ? summaries.join(' · ') : undefined}>
+          <button type="button" className="primary" onClick={go} title={ask ? summaries.join(' · ') : undefined}>
             {label} ({confirm.previews.map((p) => `${Math.round(p.chance * 100)}%`).join(', then ')})
           </button>
           {confirm.stopInstead && (
@@ -350,7 +352,7 @@ function PlayerLine({ playerId }: { playerId: string }) {
   )
 }
 
-/** The selected player's actions, or the active player's controls (Stand up, Aim pass, Leap, End activation, Cancel), or a player's stats only. */
+/** The selected player's actions, or the active player's controls (Stand up, Aim pass, Leap, End activation, Cancel; only Cancel while aiming), or a player's stats only. */
 function PlayerPrompt({ hex, kind }: { hex: Hex; kind: 'actions' | 'activation' | 'info' }) {
   const game = useMatch((s) => s.game)!
   const file = useMatch((s) => s.file)!
@@ -409,6 +411,19 @@ function PlayerPrompt({ hex, kind }: { hex: Hex; kind: 'actions' | 'activation' 
   // Clear of the players he can block, foul or hand off to.
   const targets = options.flatMap((o) => ('targetId' in o.command ? [game.players[o.command.targetId]?.hex ?? null] : [])).filter((h): h is Hex => h !== null)
   const { style, flip } = placeBehind(hex, game.players[activation.playerId]!.team, targets)
+  // While aiming a pass, only a way back out of aiming, so a stray tap can't end his activation (#299).
+  if (aiming) {
+    return (
+      <div ref={(el) => keepOnScreen(el)} className={`board-prompt player-prompt${flip}`} style={style} role="dialog" aria-label="Activation" data-player-prompt="activation" data-one-row="">
+        <PlayerLine playerId={activation.playerId} />
+        <div className="choices">
+          <button type="button" onClick={() => setAiming(false)}>
+            Cancel
+          </button>
+        </div>
+      </div>
+    )
+  }
   // Two buttons, such as Stand up and Cancel, fit on one row (#298).
   const buttons = [standUp, canPass, canLeap, end, cancel].filter(Boolean).length
   return (
@@ -421,8 +436,8 @@ function PlayerPrompt({ hex, kind }: { hex: Hex; kind: 'actions' | 'activation' 
           </button>
         )}
         {canPass && (
-          <button type="button" className={aiming ? 'selected' : ''} onClick={() => setAiming(!aiming)}>
-            {aiming ? 'Stop aiming' : 'Aim pass'}
+          <button type="button" onClick={() => setAiming(true)}>
+            Aim pass
           </button>
         )}
         {canLeap && (
