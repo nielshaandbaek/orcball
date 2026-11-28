@@ -431,7 +431,7 @@ h2 { font-size: 1.1rem; }
 .player-line .player-line-name { color: var(--ink); font-weight: 700; font-size: 0.85rem; }
 .player-line .player-line-stats { color: var(--muted); font-size: 0.75rem; }
 .player-prompt.info { width: max-content; }
-/* The stats line and the stats-only pop-up are for phones in landscape, which have no player box under the board. */
+/* The stats line (in the actions pop-up, not the activation's) and the stats-only pop-up are for phones in landscape, which have no player box under the board. */
 .player-line .player-line-stats, .player-prompt.info { display: none; }
 @media (orientation: landscape) and (max-height: 500px) {
   .player-line .player-line-stats { display: inline; }

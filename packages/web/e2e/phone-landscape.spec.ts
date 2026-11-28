@@ -47,7 +47,7 @@ test.describe('a phone held sideways', () => {
     expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)).toBe(true)
   })
 
-  test('a player’s pop-ups carry his stats', async ({ page }) => {
+  test('a player’s actions pop-up carries his stats; his activation’s, just his name and action', async ({ page }) => {
     await orcsToGo(page)
     await tapPlayer(page, BLITZER)
     const actions = page.locator('[data-player-prompt="actions"]')
@@ -62,7 +62,9 @@ test.describe('a phone held sideways', () => {
     await expect(page.locator('.board-frame.walking')).toHaveCount(0)
     await tapPlayer(page, BLITZER)
     const controls = page.locator('[data-player-prompt="activation"]')
-    await expect(controls.locator('.player-line')).toContainText('MA used 2 of 6')
+    // His activation's pop-up has just his name and action, no stats line.
+    await expect(controls.locator('.player-line')).toHaveText('Blitzer 1: Move')
+    await expect(controls.locator('.player-line-stats')).toHaveCount(0)
     // No Undo in the activation's pop-up: it fits, and Undo is on the pitch between goes.
     await expect(controls.getByRole('button', { name: 'Undo' })).toHaveCount(0)
     const box = (await controls.boundingBox())!

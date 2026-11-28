@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { type Hex, maxMovement, previewRolls, fromColRow, TEAM_SIDES, type TeamId, toColRow } from '@orcball/engine'
+import { type Hex, previewRolls, fromColRow, TEAM_SIDES, type TeamId, toColRow } from '@orcball/engine'
 import { BOARD_HEIGHT, BOARD_WIDTH, hexCenter } from '../geometry'
 import { playerName, skillsText } from '../labels'
 import { usePrefs } from '../prefs'
@@ -328,26 +328,26 @@ function GoPrompt({ hex }: { hex: Hex }) {
 
 /**
  * A player's name, then his stats and skills on one line (#258), at the top of
- * his pop-ups; in his activation, the action and the MA he has used first.
+ * his pop-ups. In his activation, just his name and action: the card says the rest.
  */
-function PlayerLine({ playerId }: { playerId: string }) {
+function PlayerLine({ playerId, stats = true }: { playerId: string; stats?: boolean }) {
   const game = useMatch((s) => s.game)!
   const file = useMatch((s) => s.file)!
   const p = game.players[playerId]!
   const active = game.activation?.playerId === playerId ? game.activation : null
-  const sprint = maxMovement(game, p) - p.ma
   return (
     <div className="who player-line">
       <span className="player-line-name">
         {playerName(file, p)}
         {active && `: ${ACTION_NAMES[active.action]}`}
       </span>
-      <span className="player-line-stats">
-        {active && `MA used ${active.maUsed} of ${p.ma}${sprint > 0 ? ` (+${sprint} Sprint)` : ''} · `}
-        MA {p.ma} · ST {p.st} · AG {p.ag}+ · TO {p.to}
-        {p.status !== 'standing' && ` · ${p.status}`}
-        {p.skills.length > 0 && ` · ${skillsText(file, p)}`}
-      </span>
+      {stats && (
+        <span className="player-line-stats">
+          MA {p.ma} · ST {p.st} · AG {p.ag}+ · TO {p.to}
+          {p.status !== 'standing' && ` · ${p.status}`}
+          {p.skills.length > 0 && ` · ${skillsText(file, p)}`}
+        </span>
+      )}
     </div>
   )
 }
@@ -415,7 +415,7 @@ function PlayerPrompt({ hex, kind }: { hex: Hex; kind: 'actions' | 'activation' 
   if (aiming) {
     return (
       <div ref={(el) => keepOnScreen(el)} className={`board-prompt player-prompt${flip}`} style={style} role="dialog" aria-label="Activation" data-player-prompt="activation" data-one-row="">
-        <PlayerLine playerId={activation.playerId} />
+        <PlayerLine playerId={activation.playerId} stats={false} />
         <div className="choices">
           <button type="button" onClick={() => setAiming(false)}>
             Cancel
@@ -428,7 +428,7 @@ function PlayerPrompt({ hex, kind }: { hex: Hex; kind: 'actions' | 'activation' 
   const buttons = [standUp, canPass, canLeap, end, cancel].filter(Boolean).length
   return (
     <div ref={(el) => keepOnScreen(el)} className={`board-prompt player-prompt${flip}`} style={style} role="dialog" aria-label="Activation" data-player-prompt="activation" data-one-row={buttons <= 2 ? '' : undefined}>
-      <PlayerLine playerId={activation.playerId} />
+      <PlayerLine playerId={activation.playerId} stats={false} />
       <div className="choices">
         {standUp && (
           <button type="button" onClick={() => dispatch(standUp.command)} title={jumpUp ? rollSummary(jumpUp) : undefined}>
