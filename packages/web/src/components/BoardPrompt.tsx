@@ -180,7 +180,7 @@ export function BoardPrompt() {
   return (
     <div ref={(el) => keepOnScreen(el)} className={`board-prompt${flip}`} style={style} role="dialog" aria-label={pending.prompt} data-kind={pending.kind} data-reroll={reroll || undefined} data-pushes={pushed !== null || undefined}>
       <div className="who">{game.teams[pending.team].name}</div>
-      <div>{pending.prompt}</div>
+      {!SELF_EVIDENT.has(pending.kind) && <div>{pending.prompt}</div>}
       {tapOnly ? (
         <div className="hint" data-tap-only>
           Tap one of the marked players.
@@ -444,6 +444,9 @@ function PlayerPrompt({ hex, kind }: { hex: Hex; kind: 'actions' | 'activation' 
     </div>
   )
 }
+
+/** Decisions whose buttons say it all (#300): the push's arrows, Follow up or Stay. The question stays as the dialog's name. */
+const SELF_EVIDENT = new Set(['blocking.push', 'blocking.followUp'])
 
 /**
  * The End activation button to show: greyed out with its reason as in the
