@@ -25,8 +25,8 @@ const SHEETS: Record<string, string> = Object.fromEntries(
   ]),
 )
 
-/** The die's size: large, about four hexes across. */
-const DIE = HEX_WIDTH * 4
+/** The die's size: large, three hexes across. */
+const DIE = HEX_WIDTH * 3
 
 /** Where a team's die goes: the middle of its half (home defends the left end, away the right). */
 function dieCentre(team: TeamId): { x: number; y: number } {
