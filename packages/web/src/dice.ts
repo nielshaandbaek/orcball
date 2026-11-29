@@ -1,24 +1,32 @@
-import { type GameEvent, type GameState, type Hex, type TeamId } from '@orcball/engine'
+import { type GameEvent, type GameState, type TeamId } from '@orcball/engine'
 
-// Dice (#307): each D10 a command rolls tumbles by the player it's for, in his
-// team's colour (art/dice: red for home, blue for away), then the face rolled
-// shows under him in white. Tests are the rolling player's; armour and injury
-// rolls the player hit's. Several rolls in one command show one after another.
+// Dice (#307): each D10 a command rolls tumbles, large, in the middle of the
+// rolling team's half, in its colour (art/dice: red for home, blue for away).
+// The face rolled then shows on top of it as the die fades, and fades itself
+// 1.5 s later. Tests are the rolling player's team's; armour and injury rolls
+// the player hit's. Several rolls in one command follow one another, each
+// replacing that team's die before.
 
-/** One die to show: whose, the face rolled, and where he is. */
-export type DieRoll = { playerId: string; team: TeamId; face: number; hex: Hex }
+/** One die to show: whose roll, his team, and the face rolled. */
+export type DieRoll = { playerId: string; team: TeamId; face: number }
 
 /** Frames in a sheet: a row of square frames. Only the first DIE_FRAMES play, while it's still tumbling (the rest settle on a 7). */
 export const DIE_SHEET_FRAMES = 10
 export const DIE_FRAMES = 5
 export const DIE_FRAME_MS = 90
-/** The tumble, then the die fades as the face rolled shows. */
+/** The tumble, then the die fades as the face rolled shows on top of it. */
 export const DIE_TUMBLE_MS = DIE_FRAMES * DIE_FRAME_MS
-export const DIE_FADE_MS = 250
-/** How long the face rolled shows under the player, fading at the end. */
-export const DIE_FACE_MS = 1_400
-/** Between one roll of a command and the next. */
-export const DIE_STEP_MS = 600
+export const DIE_FADE_MS = 300
+/** The face rolled shows this long, then fades over DIE_FACE_FADE_MS. */
+export const DIE_FACE_MS = 1_500
+export const DIE_FACE_FADE_MS = 400
+/** Between one roll of a command and the next: its face has shown for a moment before the next die replaces it. */
+export const DIE_STEP_MS = DIE_TUMBLE_MS + 500
+
+/** How long after a command its last face rolled is on show, which the computer waits for before its next command. */
+export function diceShownMs(count: number): number {
+  return count === 0 ? 0 : (count - 1) * DIE_STEP_MS + DIE_TUMBLE_MS + 200
+}
 
 /** The dice a command rolled, in order. */
 export function diceOf(before: GameState, events: readonly GameEvent[], after: GameState): DieRoll[] {
@@ -26,8 +34,7 @@ export function diceOf(before: GameState, events: readonly GameEvent[], after: G
   const add = (playerId: string | undefined, face: number) => {
     if (!playerId) return
     const player = after.players[playerId] ?? before.players[playerId]
-    const hex = after.players[playerId]?.hex ?? before.players[playerId]?.hex ?? null
-    if (player && hex) dice.push({ playerId, team: player.team, face, hex })
+    if (player) dice.push({ playerId, team: player.team, face })
   }
   for (const e of events) {
     if (e.type === 'rolled') add(e.playerId, e.natural)

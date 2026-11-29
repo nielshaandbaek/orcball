@@ -1,7 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
+import type { TeamId } from '@orcball/engine'
 import { useReducedMotion } from '../clock'
-import { DIE_FACE_MS, DIE_FADE_MS, DIE_FRAME_MS, DIE_FRAMES, DIE_SHEET_FRAMES, DIE_STEP_MS, DIE_TUMBLE_MS, type DieRoll } from '../dice'
-import { HEX_SIZE, tokenCenter } from '../geometry'
+import {
+  DIE_FACE_FADE_MS,
+  DIE_FACE_MS,
+  DIE_FADE_MS,
+  DIE_FRAME_MS,
+  DIE_FRAMES,
+  DIE_SHEET_FRAMES,
+  DIE_STEP_MS,
+  DIE_TUMBLE_MS,
+  type DieRoll,
+} from '../dice'
+import { HEX_WIDTH } from '../geometry'
+import { PITCH_RECT } from '../pitch'
 import { usePrefs } from '../prefs'
 import { useMatch } from '../store'
 
@@ -13,18 +25,25 @@ const SHEETS: Record<string, string> = Object.fromEntries(
   ]),
 )
 
-/** The die's size, beside the player. */
-const DIE = HEX_SIZE * 1.25
+/** The die's size: large, about four hexes across. */
+const DIE = HEX_WIDTH * 4
+
+/** Where a team's die goes: the middle of its half (home defends the left end, away the right). */
+function dieCentre(team: TeamId): { x: number; y: number } {
+  const { x, y, width, height } = PITCH_RECT
+  return { x: x + width * (team === 'home' ? 0.25 : 0.75), y: y + height / 2 }
+}
 
 type Shown = DieRoll & { key: number; start: number }
 
 let nextKey = 0
 
 /**
- * The dice the last command rolled (#307): each tumbles by its player, one
- * after another, then fades as the face rolled shows under him in white. Each
- * is drawn from the clock, frame by frame, so Safari doesn't blank it (#286).
- * With reduced motion, just the face.
+ * The dice the last command rolled (#307): each tumbles, large, in the middle
+ * of its team's half, then the face rolled shows on top of it as the die
+ * fades; the face fades 1.5 s later. A command's rolls follow one another, a
+ * team's newer die replacing the one before. Drawn frame by frame from the
+ * clock, so Safari doesn't blank it (#286). With reduced motion, just the face.
  */
 export function Dice() {
   const found = useMatch((s) => s.lastDice)
@@ -48,7 +67,7 @@ export function Dice() {
       const t = Date.now()
       setNow(t)
       setShown((s) => {
-        const left = s.filter((d) => t < d.start + DIE_TUMBLE_MS + DIE_FACE_MS)
+        const left = s.filter((d) => t < d.start + DIE_TUMBLE_MS + DIE_FACE_MS + DIE_FACE_FADE_MS)
         return left.length === s.length ? s : left
       })
       frame.current = requestAnimationFrame(tick)
@@ -60,31 +79,30 @@ export function Dice() {
   }, [busy])
 
   if (!on) return null
-  // Only a player's latest die that has started: armour then injury, or a re-roll, replace the one before.
+  // Each team's latest die that has started: a newer roll replaces the one before.
   const started = shown.filter((d) => d.start <= now)
-  const latest = started.filter((d) => !started.some((o) => o.playerId === d.playerId && o.start > d.start))
+  const latest = started.filter((d) => !started.some((o) => o.team === d.team && o.start > d.start))
   return (
     <g className="dice" pointerEvents="none">
       {latest.map((d) => {
-        const { x, y } = tokenCenter(d.hex)
+        const { x, y } = dieCentre(d.team)
         const t = now - d.start
         const tumble = reduced ? 0 : DIE_TUMBLE_MS
         const href = SHEETS[d.team === 'home' ? 'red' : 'blue']
         const dieOpacity = t < DIE_TUMBLE_MS ? 1 : Math.max(0, 1 - (t - DIE_TUMBLE_MS) / DIE_FADE_MS)
         const faceAge = t - tumble
-        const faceEnd = DIE_TUMBLE_MS + DIE_FACE_MS - tumble
-        const faceOpacity = faceAge < 0 ? 0 : Math.min(1, faceAge / 120, (faceEnd - faceAge) / 400)
+        const faceOpacity = faceAge < 0 ? 0 : Math.min(1, faceAge / 120, 1 - (faceAge - DIE_FACE_MS) / DIE_FACE_FADE_MS)
         const f = Math.min(DIE_FRAMES - 1, Math.floor(t / DIE_FRAME_MS))
         return (
-          <g key={d.key} data-die={d.playerId} data-face={d.face}>
+          <g key={d.key} data-die={d.team} data-for={d.playerId} data-face={d.face}>
             {!reduced && href && dieOpacity > 0 && (
               // One square frame of the row: the sheet slid along under a square window.
-              <svg x={x + HEX_SIZE * 0.3} y={y - HEX_SIZE * 0.55 - DIE / 2} width={DIE} height={DIE} viewBox="0 0 1 1" opacity={dieOpacity} className="die" data-frame={f}>
+              <svg x={x - DIE / 2} y={y - DIE / 2} width={DIE} height={DIE} viewBox="0 0 1 1" opacity={dieOpacity} className="die" data-frame={f}>
                 <image href={href} x={-f} y={0} width={DIE_SHEET_FRAMES} height={1} preserveAspectRatio="none" />
               </svg>
             )}
             {faceOpacity > 0 && (
-              <text className="die-face" x={x} y={y + HEX_SIZE * 0.92} opacity={faceOpacity}>
+              <text className="die-face" x={x} y={y} opacity={faceOpacity}>
                 {d.face}
               </text>
             )}

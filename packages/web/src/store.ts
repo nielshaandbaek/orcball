@@ -53,7 +53,8 @@ import { ACTIVATION_HOLD_MS, type Caption, type CaptionTarget, type Flash, flash
 import { type BallSegment, ballSegments, stillSegments, totalMs } from './ballpath'
 import { scoredPosition } from './held'
 import { type Cue, RUNNING_MS, withCues as playing } from './sprites'
-import { type DieRoll, diceOf } from './dice'
+import { type DieRoll, diceOf, diceShownMs } from './dice'
+import { usePrefs } from './prefs'
 import { type EventIconAt, eventIconsOf } from './effects'
 import { askComputer } from './computer'
 import { nextStep, onlyEndLeft, type Route, routeTo, setupSelection, tapHex } from './interaction'
@@ -338,6 +339,8 @@ let ballRun = 0
 
 /** When the last command was sent, for the pause before the computer's next one. */
 let lastSent = 0
+/** When the last command's last face rolled shows (#307): the computer doesn't act before. */
+let diceShownAt = 0
 /** The type of the last command sent: after the computer's `activate` it holds longer. */
 let lastSentType: Command['type'] | null = null
 /** Numbers flashes and banners, so a new one replaces an old one with the same text. */
@@ -571,6 +574,7 @@ export const useMatch = create<MatchStore>((set, get) => ({
       showAfterHold(game, result.events, noticeOf(result.events, next, result.file, get().computer?.team ?? null), bannerFor(result.events))
       lastSent = Date.now()
       lastSentType = command.type
+      diceShownAt = usePrefs.getState().dice ? lastSent + diceShownMs(get().lastDice.length) : 0
       if (sendBlockChoice()) return
     } catch (error) {
       set({ message: (error as Error).message, confirm: null, blockChoice: null })
@@ -876,7 +880,8 @@ function drive(): void {
   askComputer(game, computer.team, computer.level, (file.seed * 7_919 + at) >>> 0)
     .then(async (choice) => {
       // After starting an activation the computer holds a little longer, so its caption can be read (#126).
-      const wait = lastSent + (lastSentType === 'activate' ? ACTIVATION_HOLD_MS : COMPUTER_PAUSE_MS) - Date.now()
+      // And it waits until the face of the last die rolled shows (#307).
+      const wait = Math.max(lastSent + (lastSentType === 'activate' ? ACTIVATION_HOLD_MS : COMPUTER_PAUSE_MS), diceShownAt) - Date.now()
       if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait))
       await logClosed()
       await ballStopped()

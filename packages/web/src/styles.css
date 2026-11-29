@@ -170,8 +170,8 @@ h2 { font-size: 1.1rem; }
 @keyframes event-pop { 0% { opacity: 0; transform: scale(0.4); } 12% { opacity: 1; transform: scale(1.15); } 22% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
 .event-icon { transform-box: fill-box; transform-origin: center; }
 @media (prefers-reduced-motion: reduce) { .event-icon { animation: none; } }
-/* The face a die rolled, under the player (#307): white, outlined to read on grass and on flat colours. */
-.die-face { font-weight: 800; font-size: 20px; fill: #fff; stroke: #1a1a1a; stroke-width: 4px; paint-order: stroke; stroke-linejoin: round; text-anchor: middle; dominant-baseline: middle; font-variant-numeric: tabular-nums; }
+/* The face a die rolled, on top of the die in the middle of the team's half (#307): white, outlined to read on the die, grass and flat colours. */
+.die-face { font-weight: 800; font-size: 72px; fill: #fff; stroke: #1a1a1a; stroke-width: 8px; paint-order: stroke; stroke-linejoin: round; text-anchor: middle; dominant-baseline: middle; font-variant-numeric: tabular-nums; }
 /* A player taken off the pitch fades out where he fell, once his icon is over (#303); the delay is set inline. */
 .token.leaving { pointer-events: none; animation: leave-fade 0.5s linear forwards; }
 @keyframes leave-fade { to { opacity: 0; } }
