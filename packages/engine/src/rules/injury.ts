@@ -73,7 +73,7 @@ const REGENERATION_TARGET = 6
  */
 function regenerates(ctx: RuleContext, player: Player, result: InjuryResult): boolean {
   if (result !== 'casualty' || !hasSkill(player, 'Regeneration')) return false
-  const { event, rng } = resolveTest(ctx.state.rng, 'Regeneration', REGENERATION_TARGET, [])
+  const { event, rng } = resolveTest(ctx.state.rng, 'Regeneration', REGENERATION_TARGET, [], player.id)
   ctx.state.rng = rng
   ctx.emit(event)
   return event.success

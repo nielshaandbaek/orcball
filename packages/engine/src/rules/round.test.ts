@@ -15,7 +15,7 @@ const gamble: RuleModule = {
     state.phase === 'Activation' && !state.pending ? [{ command: { type: 'move', to: { q: 0, r: 0 } }, available: true }] : [],
   commands: {
     move(ctx) {
-      const event = ctx.test('gamble', 6, [])
+      const event = ctx.test('gamble', 6, [], ctx.state.activation!.playerId)
       if (event.success) return endActivation(ctx, { failed: false })
       const team = ctx.state.players[ctx.state.activation!.playerId]!.team
       if (!offerReroll(ctx, { kind: 'gamble.reroll', team, failed: event, data: { note: 'kept' } })) {

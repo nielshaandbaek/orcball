@@ -444,7 +444,7 @@ function stepOptions(state: GameState): CommandOption[] {
 
 /** Roll the Dodge from `from` into `to`, where the player now stands; a failure can be re-rolled with Momentum. */
 function dodgeRoll(ctx: RuleContext, player: Player, to: Hex, from: Hex): void {
-  const event = ctx.test('Dodge', player.ag, dodgeModifiers(ctx.state, to, player, from))
+  const event = ctx.test('Dodge', player.ag, dodgeModifiers(ctx.state, to, player, from), player.id)
   if (event.success) {
     ctx.state.activation!.freeLeave = to
     return pickUp(ctx, player.id)
@@ -475,7 +475,7 @@ export const movement: RuleModule = {
       const { state } = ctx
       const player = state.players[state.activation!.playerId]!
       if (!jumpUpBlock(state, player)) return stand(ctx, player)
-      const event = ctx.test('Jump Up', player.ag, [])
+      const event = ctx.test('Jump Up', player.ag, [], player.id)
       if (event.success) return stand(ctx, player)
       if (!offerReroll(ctx, { kind: 'movement.jumpUp', team: player.team, failed: event, data: { playerId: player.id } })) {
         endActivation(ctx, { failed: false })
@@ -535,7 +535,7 @@ export const movement: RuleModule = {
         player.winded = true
         ctx.emit({ type: 'winded', playerId: player.id })
       }
-      const event = ctx.test('Leap', player.ag, [])
+      const event = ctx.test('Leap', player.ag, [], player.id)
       if (event.success) return landed(ctx, player)
       if (!offerReroll(ctx, { kind: 'movement.leap', team: player.team, failed: event, data: { playerId: player.id } })) fall(ctx, player.id)
     },

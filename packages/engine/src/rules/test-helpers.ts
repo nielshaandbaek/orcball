@@ -62,8 +62,8 @@ export function runRule(state: GameState, fn: (ctx: RuleContext) => void): { sta
   fn({
     state: draft,
     emit: (e) => events.push(e),
-    test(test, target, modifiers) {
-      const result = resolveTest(draft.rng, test, target, modifiers)
+    test(test, target, modifiers, playerId) {
+      const result = resolveTest(draft.rng, test, target, modifiers, playerId)
       draft.rng = result.rng
       events.push(result.event)
       return result.event

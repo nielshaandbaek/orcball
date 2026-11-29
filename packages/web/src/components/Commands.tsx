@@ -45,13 +45,16 @@ export function Commands({ onAsk, inPopup = false }: { onAsk?: (question: string
   }
 
   return (
-    <div className={`commands${inPopup ? ' in-popup' : ''}`} role="toolbar" aria-label="Commands">
+    <div className={`commands${inPopup ? ' in-popup' : ''}${inPopup && wait && asking ? ' asking' : ''}`} role="toolbar" aria-label="Commands">
       {inPopup && question && <p className="ask">{question}</p>}
-      <span className="slot">
-        <ReasonButton {...(inPopup ? {} : { id: 'undo' })} className="undo" reason={undoReason} title="Undo the last action" onClick={undo}>
-          Undo
-        </ReasonButton>
-      </span>
+      {/* Asking whether to Wait with players still stunned, the pop-up has just Wait anyway and Cancel: it fits. */}
+      {!(inPopup && wait && asking) && (
+        <span className="slot">
+          <ReasonButton {...(inPopup ? {} : { id: 'undo' })} className="undo" reason={undoReason} title="Undo the last action" onClick={undo}>
+            Undo
+          </ReasonButton>
+        </span>
+      )}
       <span className="slot">
         {wait &&
           (asking ? (

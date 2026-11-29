@@ -391,7 +391,7 @@ describe('Jump Up (#236): standing up is free, and a prone player may Block afte
     const active = run(engine, jumpScene([6]), activate('block')).state
     expect(engine.previewRolls(active, { type: 'standUp' })).toEqual([{ test: 'Jump Up', target: 6, modifiers: [], chance: 0.5 }])
     const { state, events } = run(engine, active, { type: 'standUp' })
-    expect(events).toContainEqual({ type: 'rolled', test: 'Jump Up', target: 6, modifiers: [], natural: 6, success: true })
+    expect(events).toContainEqual({ type: 'rolled', test: 'Jump Up', target: 6, modifiers: [], natural: 6, success: true, playerId: JUMPER })
     expect(state.players[JUMPER]!.status).toBe('standing')
     expect(state.activation!.maUsed).toBe(0)
     expect(engine.legalCommands(state)).toContainEqual({ type: 'block', targetId: ELF })

@@ -69,6 +69,7 @@ describe('pick-up', () => {
       modifiers: [{ name: '1 tackle zone', value: -1 }],
       natural: 7,
       success: true,
+      playerId: BLITZER,
     })
     expect(after.state.ball.carrier).toBe(BLITZER)
     expect(after.state.activation!.stopped).toBe(true)
@@ -230,6 +231,7 @@ describe('interception', () => {
       modifiers: [{ name: 'Interception', value: -3 }],
       natural: 7,
       success: true,
+      playerId: ELF,
     })
     expect(after.events).toContainEqual({ type: 'intercepted', playerId: ELF })
     expect(after.state.ball).toEqual({ hex: h(5, 5), carrier: ELF })

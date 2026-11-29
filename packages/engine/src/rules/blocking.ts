@@ -585,7 +585,7 @@ function chooseBlock(ctx: RuleContext, chosen: BlockData, tackle: boolean): void
   }
 
   const { target, modifiers } = tacklePreview(ctx.state, block.attack, block.defence, block)
-  const event = ctx.test('Tackle', target, modifiers)
+  const event = ctx.test('Tackle', target, modifiers, block.attackerId)
   if (event.success) return startPush(ctx, block, true)
   const team = ctx.state.players[block.attackerId]!.team
   if (!offerReroll(ctx, { kind: 'blocking.tackle', team, failed: event, data: block })) {
