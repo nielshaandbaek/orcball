@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { rulesV15, rulesV16 } from '../config'
 import { createEngine } from '../engine'
 import { distance, fromColRow, type Hex } from '../hex'
 import type { Command, GameState, TeamId } from '../state'
@@ -8,28 +7,25 @@ import { RULE_MODULES } from '.'
 import { type Placement, run, scene } from './test-helpers'
 import { countAssists } from './zones'
 
-// Rules v16: v15 with the Dodge, Catch and Guard skills (#101, #99, #102; the
-// Elf Catchers get Dodge and Catch, nobody gets Guard yet), no empty
-// activations (#103), and Cancel before the player has done anything (#121).
+// The Dodge, Catch and Guard skills (#101, #99, #102; here the Elf Catchers
+// get Dodge and Catch), no empty activations (#103), and Cancel before the
+// player has done anything (#121).
 
 const engine = createEngine(RULE_MODULES)
 const h = (col: number, row: number): Hex => fromColRow({ col, row })
 
 const BLITZER = 'home-blitzer-1' // ST 3, Block
 const ORC = 'home-lineman-1'
-const ORC2 = 'home-lineman-2'
 const THROWER = 'home-thrower-1'
-const CATCHER = 'away-catcher-1' // AG 4+, Dodge and Catch in v16
+const CATCHER = 'away-catcher-1' // AG 4+, Dodge and Catch
 const ELF = 'away-lineman-1' // AG 4+
 const ELF2 = 'away-lineman-2'
 const ELF_THROWER = 'away-thrower-1'
 
-/** A scene under v16 (or another config), each player with his skills there; no Momentum, so misses aren't re-rolled. */
-function v16(placements: Record<string, Placement>, faces: number[] = [], { config = rulesV16, turn = 'home' as TeamId } = {}): GameState {
+/** A scene with Dodge and Catch for the Elf Catchers (unless `catcherSkills` is false); no Momentum, so misses aren't re-rolled. */
+function v16(placements: Record<string, Placement>, faces: number[] = [], { catcherSkills = true, turn = 'home' as TeamId } = {}): GameState {
   const state = scene(placements, faces)
-  state.config = config
-  const rosters = { home: config.rosters.orcs!, away: config.rosters.elves! }
-  for (const p of Object.values(state.players)) p.skills = [...(rosters[p.team].positions[p.position]?.skills ?? [])]
+  for (const p of Object.values(state.players)) p.skills = catcherSkills && p.team === 'away' && p.position === 'catcher' ? ['Dodge', 'Catch'] : []
   state.teams.home.momentum = 0
   state.teams.away.momentum = 0
   state.turnOwner = turn
@@ -40,28 +36,10 @@ function v16(placements: Record<string, Placement>, faces: number[] = [], { conf
 const activate = (playerId: string, action: 'move' | 'block' | 'blitz' | 'pass' | 'handOff' | 'foul' = 'move'): Command => ({ type: 'activate', playerId, action })
 const option = (state: GameState, type: Command['type']) => engine.availableCommands(state).find((o) => o.command.type === type)
 
-describe('rules v16 config', () => {
-  it('is v15 with the two activation switches and Dodge and Catch for the Elf Catcher', () => {
-    const { id: _a, rosters: r16, activations: a16, ...rest16 } = rulesV16
-    const { id: _b, rosters: r15, activations: a15, ...rest15 } = rulesV15
-    expect(rulesV16.id).toBe('rules-v16')
-    expect(rest16).toEqual(rest15)
-    expect(a16).toEqual({ ...a15, noEmptyActivation: true, cancelBeforeActing: true })
-    expect(r16.orcs).toEqual(r15.orcs)
-    const elves = r15.elves!
-    expect(r16.elves).toEqual({ ...elves, positions: { ...elves.positions, catcher: { ...elves.positions.catcher!, skills: ['Dodge', 'Catch'] } } })
-  })
-
-  it('gives nobody Guard yet', () => {
-    const skills = Object.values(rulesV16.rosters).flatMap((r) => Object.values(r.positions).flatMap((p) => p.skills))
-    expect(skills).not.toContain('Guard')
-  })
-})
-
 describe('Dodge (#101)', () => {
   // The Catcher at (10,5) is marked by the Orc at (9,5); (11,5) is clear.
-  const marked = (config = rulesV16) =>
-    run(engine, v16({ [CATCHER]: { col: 10, row: 5 }, [ORC]: { col: 9, row: 5 } }, [], { config, turn: 'away' }), activate(CATCHER)).state
+  const marked = (catcherSkills = true) =>
+    run(engine, v16({ [CATCHER]: { col: 10, row: 5 }, [ORC]: { col: 9, row: 5 } }, [], { catcherSkills, turn: 'away' }), activate(CATCHER)).state
   const dodge: Command = { type: 'move', to: h(11, 5), dodge: true }
 
   it('is +1 more on a Dodge, on top of the Dodge bonus: AG 4+ needs a 2', () => {
@@ -82,8 +60,8 @@ describe('Dodge (#101)', () => {
     expect(after.events.find((e) => e.type === 'rolled')).toMatchObject({ test: 'Dodge', modifiers: [{ name: 'Dodge bonus' }, { name: 'Dodge', value: 1 }] })
   })
 
-  it('isn’t there for a v15 Catcher', () => {
-    expect(engine.previewRoll(marked(rulesV15), dodge)).toMatchObject({ modifiers: [{ name: 'Dodge bonus', value: 1 }] })
+  it('isn’t there for a Catcher without it', () => {
+    expect(engine.previewRoll(marked(false), dodge)).toMatchObject({ modifiers: [{ name: 'Dodge bonus', value: 1 }] })
   })
 })
 
@@ -184,7 +162,7 @@ describe('Guard (#102)', () => {
 })
 
 describe('no empty activations (#103) and Cancel (#121)', () => {
-  const two = (config = rulesV16) => v16({ [BLITZER]: { col: 5, row: 5 }, [ORC]: { col: 5, row: 7 }, [ELF]: { col: 14, row: 5 } }, [], { config })
+  const two = () => v16({ [BLITZER]: { col: 5, row: 5 }, [ORC]: { col: 5, row: 7 }, [ELF]: { col: 14, row: 5 } })
 
   it('doesn’t offer End activation before the player has done something, but offers Cancel', () => {
     const state = run(engine, two(), activate(BLITZER)).state
@@ -244,8 +222,8 @@ describe('no empty activations (#103) and Cancel (#121)', () => {
   })
 
   /** The Orcs, on a double, activate once and then Wait; then the Elves Wait. */
-  const waitAfterFirst = (config = rulesV16) => {
-    const state = two(config)
+  const waitAfterFirst = () => {
+    const state = two()
     state.doubleActivation = { team: 'home', left: 2 }
     return run(engine, state, activate(BLITZER), { type: 'move', to: h(6, 5) }, { type: 'endActivation' }, { type: 'wait' }, { type: 'wait' })
   }
@@ -257,10 +235,4 @@ describe('no empty activations (#103) and Cancel (#121)', () => {
     expect(after.events).toContainEqual({ type: 'roundEnded', half: 1, round: 1 })
   })
 
-  it('leaves v15 as it was: End activation with nothing done, no Cancel, and the Wait after a first activation isn’t one', () => {
-    const activated = run(engine, two(rulesV15), activate(BLITZER)).state
-    expect(option(activated, 'endActivation')).toMatchObject({ available: true })
-    expect(option(activated, 'cancelActivation')).toBeUndefined()
-    expect(waitAfterFirst(rulesV15).events.some((e) => e.type === 'roundEnded')).toBe(false)
-  })
 })

@@ -1,8 +1,8 @@
-import { apply, createMatch, distance, endZoneOf, type GameState, legalCommands, rollDie, type RngState, rulesV12, rulesV16, seededRng } from '@orcball/engine'
+import { apply, createMatch, distance, endZoneOf, type GameState, legalCommands, rollDie, type RngState, seededRng } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
 import { generatePlans, nextStep, startCursor } from './plans'
 import { Search } from './search'
-import { elves, h, orcs, scene } from './test-helpers'
+import { elves, h, orcs, scene, AI_TEST_CONFIG } from './test-helpers'
 import { type AiView, simulate, simulateOutcome, viewOf } from './view'
 
 const BLITZER = 'home-blitzer-1' // MA 6
@@ -57,14 +57,14 @@ describe('generatePlans', () => {
 
   it('gives a prone Jump Up player a Block from the ground; without the skill, none (#236)', () => {
     const state = scene({ [BLITZER]: { col: 8, row: 5, status: 'prone' }, [ELF]: { col: 9, row: 5 } })
-    state.config = rulesV12
+    state.config = AI_TEST_CONFIG
     const blocks = (s: GameState) => plansOf(s, BLITZER).filter((p) => p.action === 'block')
     expect(blocks(state)).toEqual([])
     state.players[BLITZER]!.skills = ['Jump Up']
     expect(blocks(state)).toMatchObject([{ standUp: true, final: { type: 'block', targetId: ELF } }])
   })
 
-  it('mid-activation, offers only the active player, and stopping', () => {
+  it('mid-activation, offers only the active player', () => {
     const state = apply(scene({ [BLITZER]: { col: 8, row: 5 }, [THROWER]: { col: 5, row: 5 }, [ELF]: { col: 14, row: 5 } }), {
       type: 'activate',
       playerId: BLITZER,
@@ -72,7 +72,6 @@ describe('generatePlans', () => {
     }).state
     const plans = generatePlans(viewOf(state))
     expect(new Set(plans.map((p) => p.playerId))).toEqual(new Set([BLITZER]))
-    expect(plans[0]!.label).toBe(`${BLITZER} ends the activation`)
     expect(plans.every((p) => !p.activate)).toBe(true)
   })
 })
@@ -80,7 +79,7 @@ describe('generatePlans', () => {
 describe('generatePlans under v16 (#103, #121)', () => {
   const v16 = () => {
     const state = scene({ [BLITZER]: { col: 8, row: 5 }, [THROWER]: { col: 5, row: 5 }, [ELF]: { col: 14, row: 5 } })
-    state.config = rulesV16
+    state.config = AI_TEST_CONFIG
     return state
   }
 
@@ -128,7 +127,7 @@ describe('carrying out a plan', () => {
 
 /** Positions from random play, at the start of a go or mid-activation, with nothing pending. */
 function randomPositions(seed: number, every: number): AiView[] {
-  let state: GameState = createMatch(rulesV12, [orcs, elves], seed)
+  let state: GameState = createMatch(AI_TEST_CONFIG, [orcs, elves], seed)
   let rng: RngState = seededRng(seed)
   const views: AiView[] = []
   for (let n = 0; state.phase !== 'FullTime' && n < 5000; n++) {

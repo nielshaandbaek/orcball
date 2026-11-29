@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { rulesV10, rulesV11, ruleConfigHash } from '../config'
 import { createEngine } from '../engine'
 import { fromColRow, type Hex, hexKey } from '../hex'
 import type { Command, GameState } from '../state'
@@ -8,9 +7,10 @@ import { reachableHexes } from './movement'
 import { exertsTackleZone } from './zones'
 import { type Placement, run, scene } from './test-helpers'
 
-// Rules v11: a Dodge on every step out of an enemy tackle zone (entering one
-// is free and doesn't stop the player), the Strength Disengage, and no Shove
-// for a weaker attacker.
+// Tackle zones (v11): a Dodge on every step out of an enemy tackle zone
+// (entering one is free and doesn't stop the player), the Strength
+// Disengage, and no Shove for a weaker attacker; the follow-up before the
+// ball, and a loose ball's catch the coach may turn down.
 //
 //   row 4      (5,4) (6,4) (7,4)
 //   row 5   (5,5) (6,5) (7,5) (8,5)
@@ -27,7 +27,6 @@ const CATCHER = 'away-catcher-1'
 
 function v11(placements: Record<string, Placement>, faces: number[] = []): GameState {
   const state = scene(placements, faces)
-  state.config = rulesV11
   state.teams.home.momentum = 0
   state.teams.away.momentum = 0
   return state
@@ -39,15 +38,7 @@ const dodge = (col: number, row: number): Command => ({ type: 'move', to: h(col,
 const disengage = (col: number, row: number): Command => ({ type: 'move', to: h(col, row), disengage: true })
 const moves = (state: GameState) => engine.legalCommands(state).filter((c) => c.type === 'move')
 
-describe('rules v11 config', () => {
-  it('loads, and leaves the v10 config (and its hash) as it was', () => {
-    expect(rulesV11.movement).toMatchObject({ tackleZones: 'dodgeOnLeaving', strengthDisengage: true, disengageCost: 0 })
-    expect(rulesV10.movement.tackleZones).toBeUndefined()
-    expect(ruleConfigHash(rulesV11)).not.toBe(ruleConfigHash(rulesV10))
-  })
-})
-
-describe('entering a tackle zone (v11)', () => {
+describe('entering a tackle zone', () => {
   it("doesn't stop the player or roll", () => {
     const state = v11({ [BLITZER]: { col: 5, row: 5 }, [ELF]: { col: 7, row: 5 } })
     const active = run(engine, state, activate()).state
@@ -59,7 +50,7 @@ describe('entering a tackle zone (v11)', () => {
   })
 })
 
-describe('leaving a tackle zone (v11)', () => {
+describe('leaving a tackle zone', () => {
   // The Blitzer (AG 6+) has walked up next to the Elf at (7,5).
   const marked = (faces: number[]) =>
     run(engine, v11({ [BLITZER]: { col: 5, row: 5 }, [ELF]: { col: 7, row: 5 } }, faces), activate(), step(6, 5)).state
@@ -76,11 +67,14 @@ describe('leaving a tackle zone (v11)', () => {
 
   it('counts −1 for each enemy tackle zone on the hex dodged into', () => {
     const state = marked([])
-    expect(engine.previewRoll(state, dodge(5, 5))).toMatchObject({ target: 6, modifiers: [], chance: 0.5 })
+    expect(engine.previewRoll(state, dodge(5, 5))).toMatchObject({ target: 6, modifiers: [{ name: 'Dodge bonus', value: 1 }], chance: 0.6 })
     // (6,4) is next to the Elf too.
     expect(engine.previewRoll(state, dodge(6, 4))).toMatchObject({
-      modifiers: [{ name: '1 tackle zone', value: -1 }],
-      chance: 0.4,
+      modifiers: [
+        { name: 'Dodge bonus', value: 1 },
+        { name: '1 tackle zone', value: -1 },
+      ],
+      chance: 0.5,
     })
   })
 
@@ -96,7 +90,7 @@ describe('leaving a tackle zone (v11)', () => {
   })
 })
 
-describe('Strength Disengage (v11)', () => {
+describe('Strength Disengage', () => {
   it('steps 1 hex out of the tackle zones with no roll, and ends the move', () => {
     // Blitzer ST 3 against the Elf's ST 3.
     const state = run(engine, v11({ [BLITZER]: { col: 6, row: 5 }, [ELF]: { col: 7, row: 5 } }), activate()).state
@@ -142,14 +136,14 @@ describe('Strength Disengage (v11)', () => {
   })
 })
 
-describe('Tackle (v11)', () => {
+describe('Tackle', () => {
   const tackle = (faces: number[]) => {
     const state = v11({ [BLITZER]: { col: 6, row: 5 }, [ELF]: { col: 7, row: 5 } }, faces)
     return run(engine, state, activate(BLITZER, 'block'), { type: 'block', targetId: ELF }, { type: 'decide', choice: 'tackle' })
   }
 
-  it('a miss is just "nothing happens": the activation ends, but not as a failure', () => {
-    const after = tackle([3])
+  it('a miss the defending coach answers with "nothing happens": the activation ends, but not as a failure', () => {
+    const after = run(engine, tackle([3]).state, { type: 'decide', choice: 'nothing' })
     expect(after.state.players[ELF]).toMatchObject({ hex: h(7, 5), status: 'standing' })
     expect(after.events).toContainEqual({ type: 'activationEnded', playerId: BLITZER, failed: false })
     expect(after.state.doubleActivation).toBeNull()
@@ -164,6 +158,7 @@ describe('Tackle (v11)', () => {
       step(6, 5),
       { type: 'block', targetId: ELF },
       { type: 'decide', choice: 'tackle' },
+      { type: 'decide', choice: 'nothing' },
     )
     expect(after.events.some((e) => e.type === 'activationEnded')).toBe(false)
     expect(after.state.activation).toMatchObject({ playerId: BLITZER, blocked: true, stopped: false, maUsed: 2 })
@@ -180,7 +175,7 @@ describe('Tackle (v11)', () => {
   })
 })
 
-describe('kick-off scatter (v11)', () => {
+describe('kick-off scatter', () => {
   it('goes the lower of 2D6 hexes', () => {
     // Kick at (3,5); direction E, distance dice 5 and 2 → 2 hexes, onto the Orc
     // Lineman at (5,5), whose coach chooses to catch: 6, caught.
@@ -196,7 +191,7 @@ describe('kick-off scatter (v11)', () => {
   })
 })
 
-describe('blocking the ball carrier (v11)', () => {
+describe('blocking the ball carrier', () => {
   // The Blitzer at (5,5) Tackles the Elf carrying the ball at (6,5) and pushes
   // it to (7,5). Tackle 6; armour red 2, white 1 holds; then the ball bounces
   // from (7,5) in the direction of the next die (1 = E, onto the Orc at (8,5);
@@ -263,7 +258,7 @@ describe('blocking the ball carrier (v11)', () => {
   })
 })
 
-describe('Shove (v11)', () => {
+describe('Shove', () => {
   it('is only offered when the attacker is at least as strong', () => {
     // The Catcher (ST 2) blocks an Orc Lineman (ST 3): Tackle only.
     const state = v11({ [CATCHER]: { col: 6, row: 5 }, [ORC]: { col: 5, row: 5 } })
@@ -280,7 +275,7 @@ describe('Shove (v11)', () => {
   })
 })
 
-describe('chain push into the crowd (v11)', () => {
+describe('chain push into the crowd', () => {
   // The Blitzer at (16,5) Tackles the Elf at (17,5). All three push hexes are
   // taken, so the push chains into the second Elf on the touchline at (18,5),
   // who goes into the crowd. While the follow-up question is open, he waits on

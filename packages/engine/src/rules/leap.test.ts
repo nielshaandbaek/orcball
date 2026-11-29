@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type RuleConfig, rulesV18, rulesV19 } from '../config'
+import { type RuleConfig, rulesV31 } from '../config'
 import { successChance } from '../dice'
 import { createEngine } from '../engine'
 import { allPitchHexes, distance, fromColRow, type Hex, hexEquals } from '../hex'
@@ -10,21 +10,17 @@ import { RULE_MODULES } from '.'
 import { reachableHexes } from './movement'
 import { run } from './test-helpers'
 
-// Rules v19: one skill per position. The Brute gets Guard (#153); the Dancer
-// gets Leap in place of Block, and the Catchers keep Catch only (#154).
+// Leap (#154), the Elf Dancer's skill, under v31's rosters.
 
 const engine = createEngine(RULE_MODULES)
 const h = (col: number, row: number): Hex => fromColRow({ col, row })
 
-const BLITZER = 'home-blitzer-1'
-const BRUTE = 'home-brute-1'
 const ORC = 'home-lineman-1'
 const DANCER = 'away-dancer-1' // MA 7, AG 4+
 const ELF = 'away-lineman-1'
-const ELF2 = 'away-lineman-2'
 
 /** Round 1 under `config`, these players only, standing; no Momentum, so misses aren't re-rolled. */
-function v19(placements: Record<string, [number, number]>, faces: number[] = [], { config = rulesV19 as RuleConfig, turn = 'home' as TeamId } = {}): GameState {
+function v19(placements: Record<string, [number, number]>, faces: number[] = [], { config = rulesV31 as RuleConfig, turn = 'home' as TeamId } = {}): GameState {
   const state = createMatch(config, [config.rosters.orcs!, config.rosters.elves!], 1)
   for (const p of Object.values(state.players)) p.hex = null
   for (const [id, [col, row]] of Object.entries(placements)) {
@@ -41,50 +37,10 @@ function v19(placements: Record<string, [number, number]>, faces: number[] = [],
 const activate = (playerId: string, action: ActionType = 'move'): Command => ({ type: 'activate', playerId, action })
 const leapsIn = (state: GameState) => engine.availableCommands(state).flatMap((o) => (o.command.type === 'leap' ? [o.command.to] : []))
 
-describe('rules v19 config', () => {
-  it('is v18 with Guard for the Brute, Leap for the Dancer and Catch only for the Catchers', () => {
-    const { id: _a, rosters: r19, ...rest19 } = rulesV19
-    const { id: _b, rosters: r18, ...rest18 } = rulesV18
-    expect(rulesV19.id).toBe('rules-v19')
-    expect(rest19).toEqual(rest18)
-    const orcs = r18.orcs!.positions
-    expect(r19.orcs!.positions).toEqual({ ...orcs, brute: { ...orcs.brute!, skills: ['Guard'] } })
-    const elves = r18.elves!.positions
-    expect(r19.elves!.positions).toEqual({ ...elves, dancer: { ...elves.dancer!, skills: ['Leap'] }, catcher: { ...elves.catcher!, skills: ['Catch'] } })
-  })
-
-  it('gives every position exactly one skill', () => {
-    for (const roster of Object.values(rulesV19.rosters)) for (const p of Object.values(roster.positions)) expect(p.skills, p.name).toHaveLength(1)
-  })
-})
-
-describe('Guard for the Brute (#153)', () => {
-  // The Blitzer at (5,5) blocks the Elf at (6,5); the Brute at (6,4) is next to the Elf, and marked by a second Elf at (6,3).
-  const declared = (config: RuleConfig) =>
-    run(engine, v19({ [BLITZER]: [5, 5], [ELF]: [6, 5], [BRUTE]: [6, 4], [ELF2]: [6, 3] }, [], { config }), activate(BLITZER, 'block'), { type: 'block', targetId: ELF }).events.find(
-      (e) => e.type === 'blockDeclared',
-    )
-
-  it('assists the attacker while marked in v19, not in v18', () => {
-    expect(declared(rulesV19)).toMatchObject({ attack: 4, defence: 3 })
-    expect(declared(rulesV18)).toMatchObject({ attack: 3, defence: 3 })
-  })
-
-  it('assists the defender while marked in v19, not in v18', () => {
-    // The Elf blocks the Orc Lineman at (5,5); the Brute at (5,4), marked by the second Elf at (5,3), guards him.
-    const block = (config: RuleConfig) =>
-      run(engine, v19({ [ELF]: [6, 5], [ORC]: [5, 5], [BRUTE]: [5, 4], [ELF2]: [5, 3] }, [], { config, turn: 'away' }), activate(ELF, 'block'), { type: 'block', targetId: ORC }).events.find(
-        (e) => e.type === 'blockDeclared',
-      )
-    expect(block(rulesV19)).toMatchObject({ attack: 3, defence: 4 })
-    expect(block(rulesV18)).toMatchObject({ attack: 3, defence: 3 })
-  })
-})
-
 describe('Leap for the Dancer (#154)', () => {
   // The Dancer at (10,5), marked by the Orc Lineman at (9,5); (8,5) is 2 hexes on, past him.
-  const marked = (faces: number[] = [], { config = rulesV19 as RuleConfig, action = 'move' as ActionType } = {}) =>
-    run(engine, v19({ [DANCER]: [10, 5], [ORC]: [9, 5] }, faces, { config, turn: 'away' }), activate(DANCER, action)).state
+  const marked = (faces: number[] = [], { action = 'move' as ActionType } = {}) =>
+    run(engine, v19({ [DANCER]: [10, 5], [ORC]: [9, 5] }, faces, { turn: 'away' }), activate(DANCER, action)).state
   const leap: Command = { type: 'leap', to: h(8, 5) }
 
   it('is offered to every empty hex on the pitch 1 or 2 away, in any direction, over a player', () => {
@@ -99,10 +55,9 @@ describe('Leap for the Dancer (#154)', () => {
     expect(leapsIn(state)).not.toContainEqual(h(8, 5))
   })
 
-  it('is offered in a Blitz too, but not in a Block, nor in v18', () => {
+  it('is offered in a Blitz too, but not in a Block', () => {
     expect(leapsIn(marked([], { action: 'blitz' }))).toContainEqual(h(8, 5))
     expect(leapsIn(marked([], { action: 'block' }))).toEqual([])
-    expect(leapsIn(marked([], { config: rulesV18 }))).toEqual([])
   })
 
   it('previews an unmodified Agility roll', () => {

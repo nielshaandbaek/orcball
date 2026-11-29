@@ -1,4 +1,4 @@
-import { rulesV10 } from '../config'
+import { loadRuleConfig, type RuleConfig, rulesV31 } from '../config'
 import { resolveTest, rollD10 } from '../dice'
 import { type Engine, type RuleContext } from '../engine'
 import { fromColRow } from '../hex'
@@ -6,8 +6,16 @@ import { deepClone } from '../json'
 import { createMatch } from '../match'
 import { forcedRng } from '../rng'
 import type { Command, GameEvent, GameState, Player, TeamId } from '../state'
+import testRosters from './test-rosters.json' with { type: 'json' }
 
-const { orcs, elves } = rulesV10.rosters as Record<'orcs' | 'elves', (typeof rulesV10.rosters)[string]>
+/**
+ * The rules tests play by: v31's rules with plain Orcs and Elves, no skills
+ * (test-rosters.json), so a test of one rule isn't thrown by a roster's
+ * skills. Their ids are the old ones: 'black-orc', 'wardancer'.
+ */
+export const TEST_CONFIG: RuleConfig = loadRuleConfig({ ...rulesV31, id: 'rules-test', rosters: testRosters })
+
+const { orcs, elves } = TEST_CONFIG.rosters as Record<'orcs' | 'elves', (typeof TEST_CONFIG.rosters)[string]>
 
 /**
  * A match in round 1 of the first half, Orcs at home, Elves away kicking off,
@@ -15,7 +23,7 @@ const { orcs, elves } = rulesV10.rosters as Record<'orcs' | 'elves', (typeof rul
  * on the pitch; the rest are in reserve. Dice come from `faces`.
  */
 export function roundState({ home = 3, away = 3, faces = [] }: { home?: number; away?: number; faces?: number[] } = {}): GameState {
-  const state = createMatch(rulesV10, [orcs, elves], 1)
+  const state = createMatch(TEST_CONFIG, [orcs, elves], 1)
   const counts: Record<TeamId, number> = { home, away }
   for (const team of ['home', 'away'] as const) {
     Object.values(state.players)

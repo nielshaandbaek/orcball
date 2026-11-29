@@ -6,7 +6,7 @@ import { token } from './helpers'
 // his icon has shown, then fades out (#303). Command 39 of the fixture's match
 // is a follow-up after which the Elves' Dancer 1 is knocked down and injured.
 
-const FIXTURE = fileURLToPath(new URL('./fixtures/rules-v23-orcs-elves.json', import.meta.url))
+const FIXTURE = fileURLToPath(new URL('./fixtures/rules-v31-orcs-elves.json', import.meta.url))
 const DANCER = 'away-dancer-1'
 
 test('an injured player lies where he fell under his icon, then fades out (#303)', async ({ page }) => {
@@ -15,7 +15,7 @@ test('an injured player lies where he fell under his icon, then fades out (#303)
   await page.locator('#import').setInputFiles(FIXTURE)
   await expect(page.locator('[data-replay]')).toBeVisible()
   for (let i = 0; i < 38; i++) await page.keyboard.press('ArrowRight')
-  await expect(page.locator('[data-replay-at]')).toHaveText('Command 38 of 534')
+  await expect(page.locator('[data-replay-at]')).toHaveText('Command 38 of 692')
   await expect(token(page, DANCER)).toHaveCount(1)
 
   await page.keyboard.press('ArrowRight')

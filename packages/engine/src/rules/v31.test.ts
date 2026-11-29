@@ -1,22 +1,27 @@
 import { describe, expect, it } from 'vitest'
-import { rulesV30, rulesV31 } from '../config'
+import { rulesV31, rulesV32, rulesV33, traitsFor } from '../config'
+import { createMatch } from '../match'
 
-// Rules v31: v30 with no limit on Momentum per round (#265).
+// The rules versions there are: v31, v32 and v33. Each fields 7 of every team,
+// each player with his position's skill and his team's traits.
 
 describe('rules v31 config', () => {
-  it('is v30 without the one-token-a-round limit and with Amazon Guards for Blockers, and v30 is unchanged', () => {
-    const { id: _a, momentum: m31, rosters: r31, ...rest31 } = rulesV31
-    const { id: _b, momentum: m30, rosters: r30, ...rest30 } = rulesV30
-    expect(rulesV31.id).toBe('rules-v31')
-    expect(rest31).toEqual(rest30)
-    const { amazons: a31, ...others31 } = r31
-    const { amazons: a30, ...others30 } = r30
-    expect(others31).toEqual(others30)
-    const { blocker, ...rest } = a30!.positions
-    expect(a31!.positions).toEqual({ ...rest, guard: { ...blocker!, name: 'Guard' } })
-    expect(Object.keys(a31!.positions)).toEqual(['blitzer', 'guard', 'thrower', 'lineman'])
-    expect({ ...a31!, positions: null }).toEqual({ ...a30!, positions: null })
-    expect(m31).toEqual({ perHalf: 2 })
-    expect(m30).toEqual({ perHalf: 2, maxPerRound: 1 })
+  it('has no limit on Momentum per round (#265), and the Amazons field Guards', () => {
+    expect(rulesV31.momentum).toEqual({ perHalf: 2 })
+    expect(Object.keys(rulesV31.rosters.amazons!.positions)).toEqual(['blitzer', 'guard', 'thrower', 'lineman'])
+  })
+})
+
+describe('every team', () => {
+  it.each([rulesV31, rulesV32, rulesV33])('fields 7 under $id, each with his position’s skill and the team traits', (config) => {
+    const teams = Object.keys(config.rosters)
+    expect(teams).toEqual(['orcs', 'elves', 'humans', 'dwarves', 'drow', 'undead', 'lizards', 'amazons'])
+    for (const team of teams) {
+      const roster = config.rosters[team]!
+      const state = createMatch(config, [roster, config.rosters.humans!], 1)
+      const home = Object.values(state.players).filter((p) => p.team === 'home')
+      expect(home.length, team).toBeGreaterThanOrEqual(7)
+      for (const p of home) expect(p.skills, `${team} ${p.position}`).toEqual([...roster.positions[p.position]!.skills, ...traitsFor(roster, p.position)])
+    }
   })
 })

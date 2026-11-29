@@ -1,6 +1,6 @@
-# OrcBall — Rules (v12)
+# OrcBall — Rules (v31–v33)
 
-Based on the Blood Bowl Competition Rules core game, being cut down and reworked. **v1:** hex grid, smaller pitch, 7 players a side. **v2:** rounds with alternating activations, 4 rounds per half, failures end the activation instead of the turn. **v3:** all tests on a D10; AV becomes Toughness, AG becomes a target number. **v4:** every modifier source is worth ±1, so they stack in clean 10% steps and base odds are tougher. **v5:** coaches can Wait; two Waits in a row end the round. **v6:** block dice replaced by Shove (guaranteed push) or Tackle (D10 knockdown). **v7:** armour and injury rolled together on two coloured dice; injury table cut to Stunned / Out / Casualty. **v8:** roll only under pressure: zone of control, Sprint, free unmarked pick-ups and catches, double activation on failure, Momentum tokens. **v9:** no minimum on the Line of Scrimmage. **v10:** rows alternate 18 and 17 hexes so both ends of the pitch match; the 4 hexes on the halfway line are out of bounds for setup and kick-offs; a pass line that runs along a hex edge crosses the hexes on both sides; a coin toss decides who kicks off first; the details the prototype needed (push order, interception before the throw, unused double activations lapsing at the end of the round, and others) are written into their sections. **v11 (on trial; v10 can still be picked in the prototype):** tackle zones no longer stop a player; every step out of one is a Dodge instead; a marked player as strong as each marker may Strength Disengage 1 hex with no roll; a Shove needs at least equal strength; a missed Tackle is no longer a failure, only the attacker being knocked down on a natural 1 is; a kick-off scatters the lower of 2D6 hexes, for fewer touchbacks; the attacker follows up before the ball comes loose; a player a loose ball lands on may let it bounce instead of catching. **v12 (v11 and v10 can still be picked):** on a missed Tackle the defending coach chooses both down or nothing happens; the first skills: Block (+1 on an unassisted Tackle) and Brace (+1 to a defender's total, for his activation); every Dodge gets +1; only a standing player can take a Block action. **v13 (v12, v11 and v10 can still be picked):** the Block skill counts on every Tackle, assisted or not. **v14 (v13 and earlier can still be picked):** the Elves field one Wardancer and three Linemen, instead of two of each. **v15 (v14 and earlier can still be picked):** Sprint gives +1 MA instead of +2; every Elf position has 1 MA less; a natural 10 on a pass always succeeds, never a fumble. **v16 (v15 and earlier can still be picked):** three new skills, Dodge (+1 on Dodges), Catch (+1 on catches and interceptions) and Guard (assists on a block even when marked), with Dodge and Catch for the Elf Catchers; an activation can't end before the player has done something, but until then his coach may Cancel it; Waiting instead of the second activation of a double counts as a Wait. **v17 (v16 and earlier can still be picked):** the Pass skill (+1 on pass rolls) for both Throwers. **v18 (v17 and earlier can still be picked):** own names for two positions, the same players otherwise: the Black Orc is the Brute and the Wardancer the Dancer. **v19 (v18 and earlier can still be picked):** one skill per position: Guard for the Brute; the new Leap skill for the Dancer, in place of Block; the Catchers keep Catch and drop Dodge. **v20 (v19 and earlier can still be picked):** one run of 8 rounds instead of two halves of 4, with 3 Momentum for the match; a dropped catch isn't a failure if the active team ends up holding the ball. **v21 (v20 and earlier can still be picked):** a player Out (or Stunned in the crowd) comes back after two rounds, placed by his coach in his own end zone; a Strength Disengage only in a Move action. **v22 (on trial; v21 stays the default until its balance run):** the Orc Brute swaps Guard for Crushing Blow, +1 on the armour or injury die of a player his block knocks down (the Blitzer keeps Block). **v23 (on trial, #194):** v22 as two fixed drives of up to 6 rounds, one on offence for each team: the home team receives first with no coin toss, any touchdown ends the drive, 2 Momentum per drive, and Out players come back only for the next drive; the Block skill only helps the attacker (#191); the Elves field two Dancers and two Linemen (#193). **v24 (on trial, #192):** v23 with a third team, the Humans: Blitzers (Block), Catchers (Catch), a Thrower (Pass) and Linemen (Brace); the start screen picks the home and away teams. **v25 (on trial, #196):** slower Orcs: 1 MA less for the Brute (MA 3, and AG 7+), Blitzer (MA 5) and Lineman (MA 4); the Thrower becomes a Runner with the new Sure Hands skill (+1 on pick-ups) in place of Pass; every Human position has AG 5+ (#192). **v26 (#211):** a fourth team, the Dwarves: Blockers (the new Tackle skill: no Strength Disengage away from him, −1 on a Dodge out of his zone), Guards (Guard: they assist on blocks even when marked), a Runner (Sure Hands) and Troll Slayers (the new Frenzy skill: a forced follow-up and a second block), and the new Thick Skull for the whole team as a team trait (an injury that would be Out on its lowest value is Stunned); a team must field 7 players at setup, or every player it has available (#200). **v27 (#224):** a fifth team, the Drow, agile (AG 4+) and a little slower and tougher than the Elves: Linemen (Brace), Blitzers (the new Strip Ball skill: a Shove that moves the ball carrier knocks the ball loose), a Runner (the new Dump-Off skill: a quick pass before he's blocked) and Witches (Frenzy); one skill per position and no team trait. **v28 (#229):** a sixth team, the Undead: Skeletons (Brace), Ghouls (Dodge), Wights (Block) and a Mummy (Crushing Blow, ST 5 at MA 2), with the new Regeneration skill as a team trait for all but the Ghouls (a Casualty is Out instead on a D10 6+). **v29:** Dwarf Blockers have AG 7+ instead of 8+. **v30 (#237, #238):** two more teams: the Lizards, two ST 4 Warriors (the new Juggernaut skill) with two Shamans (Sure Hands) and three fast Geckoes (Dodge); and the Amazons, Blitzers (the new Jump Up skill), Blockers (Guard), a Thrower (Pass) and Linemen (Brace), with Dodge as a team trait. **v31 (#265):** no limit on Momentum per round: a team may spend as many tokens in a round as it has, on re-rolls or double activations (§9); the Amazon Blockers are renamed Guards, after their skill. **v32 (#269, #270):** the Undead Mummy at AG 10+; the Lizards field 3 Warriors and 1 Shaman, and Stunty (tackle zones don't count against their Dodge, +1 on the injury die against them) is their team trait, all but the Warriors. **v33 (#297):** the Tackle is an opposed roll: each side rolls a D10 (more if stronger) and keeps the highest; see §5. League play, inducements, special play cards, star players, building your own team and the full skill list are left out on purpose; the teams are fixed (§12).
+Based on the Blood Bowl Competition Rules core game, being cut down and reworked. These are the rules of v31, v32 and v33, the versions the prototype still plays; v1 to v30 are in git (RULES.md before #309). **v31 (#265):** no limit on Momentum per round: a team may spend as many tokens in a round as it has, on re-rolls or double activations (§9); the Amazon Blockers are renamed Guards, after their skill. **v32 (#269, #270):** the Undead Mummy at AG 10+; the Lizards field 3 Warriors and 1 Shaman, and Stunty (tackle zones don't count against their Dodge, +1 on the injury die against them) is their team trait, all but the Warriors. **v33 (#297):** the Tackle is an opposed roll: each side rolls a D10 (more if stronger) and keeps the highest; see §5. League play, inducements, special play cards, star players, building your own team and the full skill list are left out on purpose; the teams are fixed (§12).
 
 ---
 
@@ -38,14 +38,14 @@ Based on the Blood Bowl Competition Rules core game, being cut down and reworked
 
 ## 2. Setup & Kick-Off
 
-Before the match, toss a coin. The winner chooses to kick off or receive in the first half; the other team kicks off the second half. **v23:** no toss: the home team receives the first half (drive), the away team the second.
+There is no coin toss: the home team receives the first half (drive), the away team the second.
 
 - **Ends:** the home team defends the left half and scores in the right end zone; the away team the other way round. Teams don't swap ends at half time.
 
 1. Kicking team sets up first, then receiving team. Each sets up in its own half, never on a halfway hex.
-2. Max 1 player per wide zone. No players are required on the Line of Scrimmage. A team sets up 1 to 7 players. **v26 (#200):** a team sets up 7, or every player it has available if fewer (not Out, a Casualty or ejected; players in the reserves count).
-3. Kicker places the ball anywhere in the receiver's half; it scatters **D6 direction** (one per hex face) × **the lower of 2D6** hexes (v11; in v10 it was 1D6).
-4. Ball lands on a player → catch roll. Empty hex → bounces once.
+2. Max 1 player per wide zone. No players are required on the Line of Scrimmage. A team sets up 7, or every player it has available if fewer (not Out, a Casualty or ejected; players in the reserves count) (#200).
+3. Kicker places the ball anywhere in the receiver's half; it scatters **D6 direction** (one per hex face) × **the lower of 2D6** hexes.
+4. Ball lands on a player → his coach may try to catch it (a catch roll) or let it bounce. Empty hex → bounces once.
 5. Ball lands off the pitch or on a halfway hex → **touchback**: receiver gives it to any of their players. A ball that lands in the kicker's half isn't a touchback yet: it lands and bounces as usual, and is a touchback if it goes out of bounds or comes to rest in the kicker's half or on a halfway hex.
 6. (Extra rules) Roll 2D6 on the **Kick-Off table** for a random event (blitz, weather change, extra Momentum, pitch invasion, etc.).
 
@@ -54,7 +54,7 @@ Before the match, toss a coin. The winner chooses to kick off or receive in the 
 - The game is played in **rounds**. In a round, coaches **alternate activations**: one of my players, one of yours, and so on.
 - **Who goes first:** the receiving team starts round 1 of each drive. After that, first activation alternates each round.
 - Each player activates **once per round**.
-- **Doing something (v16):** an activation can't end before the active player has done something: a step, standing up, turning face up, or a block, pass, hand-off or foul. Choosing an action is not enough, so activating a player only to keep the round from ending on two Waits doesn't work. Until he has done something his coach may **Cancel** the activation instead: he hasn't activated after all, a Blitz, Pass, Hand-off or Foul he chose is free again for the team, and the coach still has the go (to choose another action, activate another player, or Wait). A double activation is left as it was. Before v16 an activation could end with nothing done, and there was no Cancel.
+- **Doing something:** an activation can't end before the active player has done something: a step, standing up, turning face up, or a block, pass, hand-off or foul. Choosing an action is not enough, so activating a player only to keep the round from ending on two Waits doesn't work. Until he has done something his coach may **Cancel** the activation instead: he hasn't activated after all, a Blitz, Pass, Hand-off or Foul he chose is free again for the team, and the coach still has the go (to choose another action, activate another player, or Wait). A double activation is left as it was.
 - **Wait:** on your go, instead of activating a player you may Wait. It doesn't use up a player, and you can Wait again on later goes.
 - **The round ends when:**
   - both coaches Wait back to back, or
@@ -63,8 +63,8 @@ Before the match, toss a coin. The winner chooses to kick off or receive in the 
 - A coach with no unactivated players left counts as Waiting on every go. So the other coach keeps activating until they choose to Wait, which ends the round.
 - **Action types:**
   - **Move** – up to MA hexes.
-  - **Block** – hit one adjacent standing opponent. No moving. Only a standing player can Block (v12); a player who is down can Blitz instead, standing up first. A prone player with Jump Up may Block: he stands up with an unmodified Agility roll (Momentum re-roll allowed); on a miss he stays down and his activation ends, not a failure.
-  - **Blitz** – move + one block (block costs 1 hex). After a successful Shove or Tackle, or a missed Tackle that isn't a natural 1 (v11), he may keep moving with his remaining MA, whether or not he follows up (stepping out of a TZ is a Dodge as usual). A Shove that moves nobody, whether too weak or with nowhere to push, ends the Blitz. **Once per round per team.**
+  - **Block** – hit one adjacent standing opponent. No moving. Only a standing player can Block; a player who is down can Blitz instead, standing up first. A prone player with Jump Up may Block: he stands up with an unmodified Agility roll (Momentum re-roll allowed); on a miss he stays down and his activation ends, not a failure.
+  - **Blitz** – move + one block (block costs 1 hex). After a successful Shove or Tackle, or a missed Tackle that isn't a natural 1, he may keep moving with his remaining MA, whether or not he follows up (stepping out of a TZ is a Dodge as usual). A Shove that moves nobody, whether too weak or with nowhere to push, ends the Blitz. **Once per round per team.**
   - **Pass** – move, then throw. **Once per round per team.**
   - **Hand-off** – move, then hand the ball to an adjacent teammate. **Once per round per team.**
   - **Foul** – move, then kick a prone/stunned opponent. **Once per round per team.**
@@ -73,13 +73,12 @@ Before the match, toss a coin. The winner chooses to kick off or receive in the 
 
 ### Activation ends immediately if the active player:
 
-1. Is Knocked Down (fails a Dodge or rolls a natural 1 on a Tackle).
-2. Misses a Tackle (v10 only; in v11 a miss isn't a failure, and a Blitzer may keep moving).
-3. Throws or hands off a ball that isn't caught by his team before it stops.
-4. Fails a pick-up.
-5. Fumbles a pass or has it intercepted.
-6. Scores a touchdown.
-7. Is ejected for fouling.
+1. Is Knocked Down (fails a Dodge or rolls a natural 1 on a Tackle, or the defending coach chooses Both down).
+2. Throws or hands off a ball that isn't caught by his team before it stops.
+3. Fails a pick-up.
+4. Fumbles a pass or has it intercepted.
+5. Scores a touchdown.
+6. Is ejected for fouling.
 
 The rest of your team can still activate this round.
 
@@ -87,57 +86,53 @@ The rest of your team can still activate this round.
 
 If your activation ends because of a **failed roll, a fumble or an interception**, the opponent gets a **double activation** on their next go: they activate up to two players, one after the other.
 
-- **Waiting** at the start of the go forfeits the double and counts as a Wait. Waiting after the first of the two ends the go and counts as a Wait too (v16; before, it didn't count, since the team did activate someone).
+- **Waiting** at the start of the go forfeits the double and counts as a Wait. Waiting after the first of the two ends the go and counts as a Wait too.
 - **A failure during your own double** ends the go, forfeiting the second activation, and the opponent gets a double.
 - **When the round ends**, an unused double is lost. It doesn't carry over to the next round.
-- **Not failures:** an ejection for fouling, a player letting a loose ball bounce instead of catching it (a Blitz carries on), an accurate pass to an empty hex, and a missed Tackle that isn't a natural 1 (v11; in v10 it was a failure). They end the activation without giving the opponent a double.
+- **Not failures:** an ejection for fouling, a player letting a loose ball bounce instead of catching it (a Blitz carries on), an accurate pass to an empty hex, and a missed Tackle the defending coach lets go ("nothing happens"). They end the activation without giving the opponent a double.
 
 ### Touchdowns
 
-A touchdown ends the drive and the round immediately. Then both teams set up and the scoring team kicks off. The next round is a new round of the same half (the count keeps going).
+A touchdown ends the round and the half at once: each half is one drive (#194). The second half starts with a new setup and kick-off; a touchdown in the second half ends the match.
 
 ## 4. Movement
 
 - Move 1 hex per point of MA, in any of the 6 directions. Can't enter occupied hexes.
 - **Tackle zones:** a standing player exerts a TZ on all 6 adjacent hexes. Prone/stunned players have none. A player in an enemy TZ is **marked**.
 - **Entering** an enemy TZ is free: no roll, and the player may keep moving.
-- **Dodge (the gamble):** every step out of a hex in an enemy TZ is a Dodge. Roll AG **+1** (v12; so AG 6+ dodges on 5+), **−1 per enemy TZ on the hex he steps into** (not for a Stunty player, v32).
+- **Dodge (the gamble):** every step out of a hex in an enemy TZ is a Dodge. Roll AG **+1** (so AG 6+ dodges on 5+), **−1 per enemy TZ on the hex he steps into** (not for a Stunty player, v32).
   - Success: he keeps moving.
   - Fail: Knocked Down in the hex he stepped into, activation ends.
-- **Strength Disengage (the safe way out):** a marked player who hasn't moved yet this activation may instead step **1 hex** to a hex in no enemy TZ, with no roll. His ST + assists must be **at least** the ST + assists of **each** player marking him (assists as for blocks). That step is his whole move; the rest of his action (pass, hand-off, foul) still follows. **v21:** only in a Move action; in a Blitz, Pass, Hand-off or Foul a marked player has to Dodge away.
-- **Tackle (v26, skill):** a player marked by a standing, un-Winded opponent with Tackle can't Strength Disengage, and gets **−1 on a Dodge out of that hex for each Tackle player marking it**, on top of the other Dodge modifiers. A Leap is untouched (no Dodge, an unmodified roll).
-- **v10, for comparison:** entering an enemy TZ ended the move unless the player Dodged into it (−1 per enemy TZ beyond the first), and leaving a TZ cost +1 MA with no roll.
-- **Sprint:** a player may move up to **+1 MA** (v14 and earlier: +2), no roll. He becomes **Winded** (place a marker): until his next activation he has **no tackle zone and can't assist**. A blitzer can Sprint to reach the block.
+- **Strength Disengage (the safe way out):** a marked player who hasn't moved yet this activation may instead step **1 hex** to a hex in no enemy TZ, with no roll. His ST + assists must be **at least** the ST + assists of **each** player marking him (assists as for blocks). That step is his whole move. Only in a Move action (#181); in a Blitz, Pass, Hand-off or Foul a marked player has to Dodge away.
+- **Tackle (skill):** a player marked by a standing, un-Winded opponent with Tackle can't Strength Disengage, and gets **−1 on a Dodge out of that hex for each Tackle player marking it**, on top of the other Dodge modifiers. A Leap is untouched (no Dodge, an unmodified roll).
+- **Sprint:** a player may move up to **+1 MA**, no roll. He becomes **Winded** (place a marker): until his next activation he has **no tackle zone and can't assist**. A blitzer can Sprint to reach the block.
 - **Standing up:** costs half his MA (rounded up); nothing with Jump Up. No roll.
-- **Leap (v19, the Leap skill):** once in a Move or Blitz, instead of a step, the player jumps to **any empty hex on the pitch 1 or 2 hexes away**, in any direction, over whatever is in between, players of either team or nothing. It costs **2 MA** (Sprint MA counts, leaving him Winded as usual). Leaving his hex needs no Dodge, and any hex he jumps over isn't entered; to a hex next to him, it's a way out of a tackle zone with an unmodified roll instead of a Dodge. He rolls **AG, unmodified**, on landing.
+- **Leap (the Leap skill):** once in a Move or Blitz, instead of a step, the player jumps to **any empty hex on the pitch 1 or 2 hexes away**, in any direction, over whatever is in between, players of either team or nothing. It costs **2 MA** (Sprint MA counts, leaving him Winded as usual). Leaving his hex needs no Dodge, and any hex he jumps over isn't entered; to a hex next to him, it's a way out of a tackle zone with an unmodified roll instead of a Dodge. He rolls **AG, unmodified**, on landing.
   - Success: he keeps moving (a step out of a tackle zone from the landing hex is a Dodge as usual).
   - Fail (after any Momentum re-roll): Knocked Down in the landing hex, activation ends; a ball he carries bounces.
 
 ## 5. Blocking
 
-- **Strength totals:** each side adds ST + assists, and +1 for a defender who Braces (v12).
-- **Brace (skill, v12):** when a player with Brace is blocked and hasn't activated yet this round, his coach may Brace before the attacker chooses Shove or Tackle: +1 to his total, and he then counts as activated this round.
-- **Assists:** each teammate adjacent to the enemy in the block, standing, and *not* in any other enemy TZ adds +1. A player with **Guard** (v16) assists even when he is in other enemy TZs, on either side of a block (not for fouls or the Strength Disengage check). Attacker declares assists first, then defender. Assisting is free and unlimited.
+- **Strength totals:** each side adds ST + assists, and +1 for a defender who Braces.
+- **Brace (skill):** when a player with Brace is blocked and hasn't activated yet this round, his coach may Brace before the attacker chooses Shove or Tackle: +1 to his total, and he then counts as activated this round.
+- **Assists:** each teammate adjacent to the enemy in the block, standing, and *not* in any other enemy TZ adds +1. A player with **Guard** assists even when he is in other enemy TZs, on either side of a block (not for fouls or the Strength Disengage check). Attacker declares assists first, then defender. Assisting is free and unlimited.
 - The attacker then chooses **Shove** or **Tackle**:
 
 ### Shove (no roll)
 
-- Only allowed when the attacker's total is **≥** the defender's (in v10 a weaker Shove could be chosen and did nothing).
+- Only allowed when the attacker's total is **≥** the defender's.
 - Defender is pushed 1 hex. Attacker may follow up.
 - **Into the crowd:** a Shove can only push a player off the pitch if the attacker's total is **at least 2 higher**.
 
-### Tackle (D10)
+### Tackle (D10, v31 and v32)
 
 - Roll **6+**, **+1 per point** the attacker's total beats the defender's, **−1 per point** it falls short.
 - **Success:** defender is pushed 1 hex and Knocked Down (armour & injury roll). Attacker may follow up.
-- **Miss:** the defending coach chooses (v12):
+- **Miss:** the defending coach chooses:
   - **Both down:** both players are Knocked Down where they stand (armour & injury rolls; whoever has the ball drops it). It's a failure for the attacker: his activation ends and the opponent gets a double activation.
   - **Nothing happens:** the defender stays put. It isn't a failure, so the opponent gets no double activation; a Blitzer may keep moving with his remaining MA, and a Block action is over.
-  - In v11 a miss was always "nothing happens"; in v10 it was a failure that ended the activation.
-- **Natural 1:** the attacker is Knocked Down instead. Block doesn't prevent this (v12).
-- **Block (skill, v12):** +1 to its side's Tackle roll (for the attacker) or −1 (for a defender with Block), but only when that side has no assists. It does nothing for a Shove.
-  - **v13:** Block counts whatever the assists, so it stacks with them.
-  - **v23:** Block only helps the attacker: a blocked player with Block gives no −1 (#191).
+- **Natural 1:** the attacker is Knocked Down instead. Block doesn't prevent this.
+- **Block (skill):** +1 to the attacker's Tackle roll, assisted or not. A blocked player's Block does nothing (#191), and it does nothing for a Shove.
 
 | Strength difference | −2 | −1 | 0 | +1 | +2 | +3 |
 |---|---|---|---|---|---|---|
@@ -159,13 +154,13 @@ From v33 the Tackle above is replaced by an opposed roll. The Shove, the assists
 ### Blocking skills (examples)
 
 - **Dodge:** −1 to Tackles against him.
-- **Crushing Blow (v22):** now in the game, see §6 and the skills table.
+- **Crushing Blow:** see §6 and the skills table.
 
 - **Push-back:** of the defender's 6 neighbours, the 3 not touching the attacker are the push hexes; attacker picks one. Order of choice: an empty push hex if there is one; otherwise off the pitch into the crowd (white die only, see Injuries) if a push hex is off the pitch; otherwise chain-push a player in a push hex.
 - **Shove without the crowd margin:** if the only way to push is into the crowd and the Shove isn't 2 higher, and there's nobody to chain-push, nobody moves.
 - **Loose ball:** a player pushed onto the ball makes it bounce.
-- **Follow up:** attacker may step into the vacated hex for free, ignoring TZs. He decides straight after the push, before the knock-down, the armour roll and any loose ball are dealt with (v11; in v10 the follow-up came last).
-- **Frenzy (v26, skill):** when he blocks (a Block or a Blitz) he **must follow up** after every push, so he isn't asked. If the defender is **still standing next to him** after the block (a Shove, a missed Tackle the defending coach lets go, a push that moved nobody), he **blocks him again**, once, with the **same choice** (Shove or Tackle), the totals worked out afresh for where they stand; a Shove he's now too weak for is a Tackle. No Brace on the second block. In a Blitz it costs 1 more MA (Sprint allowed); without it the Blitz carries on as after one block. A successful Tackle, a natural 1 or Both down means no second block.
+- **Follow up:** attacker may step into the vacated hex for free, ignoring TZs. He decides straight after the push, before the knock-down, the armour roll and any loose ball are dealt with.
+- **Frenzy (skill):** when he blocks (a Block or a Blitz) he **must follow up** after every push, so he isn't asked. If the defender is **still standing next to him** after the block (a Shove, a missed Tackle the defending coach lets go, a push that moved nobody), he **blocks him again**, once, with the **same choice** (Shove or Tackle), the totals worked out afresh for where they stand; a Shove he's now too weak for is a Tackle. No Brace on the second block. In a Blitz it costs 1 more MA (Sprint allowed); without it the Blitz carries on as after one block. A successful Tackle, a natural 1 or Both down means no second block.
 - **Strip Ball (skill, #198):** when his **Shove** moves the **ball carrier he blocked**, the carrier **drops the ball in the hex he's pushed to**: after the follow-up, it bounces from there. A carrier with **Sure Hands** keeps it. A Tackle, a Shove that moves nobody and a player chain-pushed along strip nothing; a carrier pushed into the crowd loses the ball to a throw-in as always. It isn't a failure for either side, so a Blitz carries on. Log: "Strip Ball: Elves Catcher 1 drops the ball".
 - **Dump-Off (skill, #225):** when a player with Dump-Off **holds the ball and is blocked** (a Block, a Blitz's block, or a Frenzy's second block), his coach may first make a **quick pass** to a team-mate within the **Quick band** (1–3 hexes), before Brace and the Shove or Tackle. It's an ordinary pass roll (−1 per enemy tackle zone on him), it can be intercepted, and a fumble or an inaccurate pass bounces or scatters as usual. His team may re-roll it with Momentum as usual. It isn't his activation and doesn't use the team's Pass for the round; a fumble or interception is **no failure** for either side. Then the block goes on against him, now without the ball. A catch in the end zone scores once the block is over.
 
@@ -177,13 +172,13 @@ From v33 the Tackle above is replaced by an opposed roll. The Shove, the assists
   - Natural 1 / 10 on the red die always fails / breaks.
 - **Injury (white die):**
   - 1–7 **Stunned** – face down. His next activation is spent turning face up (prone). He can stand up on the one after that. If a round ends before he activates, he stays face down.
-  - 8–9 **Out** – off the pitch for the rest of the drive. Comes back automatically at the next kick-off. **v21 and v22:** or sooner, after two rounds (below). **v23:** only at the next drive.
+  - 8–9 **Out** – off the pitch for the rest of the drive. Comes back for the next drive.
   - 10 **Casualty** – out for the match.
 - Modifiers from skills say which die they apply to. A natural 1 on the white die is always Stunned, a natural 10 always a Casualty.
-- **Thick Skull (v26):** an injury that would put him Out on the lowest Out value (one above the Stunned band, after any modifier) leaves him Stunned instead: in today's bands an 8 is Stunned, a 9 still Out, a 10 still a Casualty. On every injury roll, fouls and crowd pushes too (Stunned in the crowd: to the reserves). Against Crushing Blow it looks at the final value: a natural 7 made 8 is Stunned again.
+- **Thick Skull:** an injury that would put him Out on the lowest Out value (one above the Stunned band, after any modifier) leaves him Stunned instead: in today's bands an 8 is Stunned, a 9 still Out, a 10 still a Casualty. On every injury roll, fouls and crowd pushes too (Stunned in the crowd: to the reserves). Against Crushing Blow it looks at the final value: a natural 7 made 8 is Stunned again.
 - **Stunty (v32, #270):** +1 on the white die against him, after the armour breaks and in the crowd, on top of Crushing Blow. A natural 1 is still Stunned. At TO 7: Stunned 1–6, Out 7–8, Casualty 9–10.
 - **Regeneration (skill, #231):** an injury that would make him a **Casualty** (after any modifier, Crushing Blow included) makes him roll a **D10**: on **6+** he's **Out** instead, back for the next drive. On every injury roll, fouls and crowd pushes too. It's part of the injury, so it can't be re-rolled with Momentum.
-- **Crushing Blow (v22):** when the attacker who knocked him down has it, +1 goes where it helps: on the red die if the armour held by exactly 1 (a natural 1 still holds), otherwise on the white die if the armour is broken (Stunned 7 becomes Out, Out 9 a Casualty). Only for his own Block or Blitz: on a successful Tackle, or the defender's fall in Both down.
+- **Crushing Blow:** when the attacker who knocked him down has it, +1 goes where it helps: on the red die if the armour held by exactly 1 (a natural 1 still holds), otherwise on the white die if the armour is broken (Stunned 7 becomes Out, Out 9 a Casualty). Only for his own Block or Blitz: on a successful Tackle, or the defender's fall in Both down.
 - **Pushed into the crowd:** roll only the white die (armour counts as broken). A Stunned result sends him to the reserves; he comes back at the next kick-off.
 - **Stunned player's activation:** it can only be a Move (to turn face up), so it never uses the team's Blitz or Foul.
 
@@ -194,7 +189,6 @@ From v33 the Tackle above is replaced by an opposed roll. The Shove, the assists
 | TO 9 | 80% | 14% | 4% | 2% |
 
 - No substitutions mid-drive; reserves come on only after a TD or at half time.
-- **Back after two rounds (v21):** a player Out, or Stunned in the crowd, comes back at the start of the second round after the one he went off in (Out in round 3: back at the start of round 5), unless a kick-off brings him back first. Before the first go his coach places him standing on an empty hex of his own end zone (the team with the first go places first); with none empty he waits another round. He can be activated that round.
 
 ## 7. Ball Handling
 
@@ -204,14 +198,14 @@ From v33 the Tackle above is replaced by an opposed roll. The Shove, the assists
 - **Pass:** range is counted in hexes from thrower to target (no ruler needed):
   - Quick (1–3) **0**, Short (4–6) **−1**, Long (7–9) **−2**, Long Bomb (10–12) **−3**; **−1 per enemy TZ on thrower**.
   - Success = lands on target. Fail = scatters 3 times.
-  - Natural 1 (or modified ≤1) = **fumble** (10% base, was 17%): ball bounces from thrower, activation ends. A natural 10 always succeeds and is never a fumble (v15; before, a natural 10 modified to 1 or less was a fumble).
+  - Natural 1 (or modified ≤1) = **fumble** (10% base, was 17%): ball bounces from thrower, activation ends. A natural 10 always succeeds and is never a fumble.
 - **Interception:** comes **before the throw roll**. One opponent standing in a hex crossed by a straight line between thrower and target centres may try; with several, the defending coach picks one. Where the line runs exactly along the edge between two hexes, both count as crossed. Agility roll at **−3**, −1 per enemy TZ. Success = he has the ball, the pass is never thrown, thrower's activation ends. Failure = the throw goes ahead.
 - **Catch:**
   - **Accurate pass or hand-off to an unmarked player:** automatic.
   - **Marked receiver:** roll AG, **−1 per enemy TZ**.
-  - **Scatter, bounce, kick or throw-in:** the coach of the player it lands on chooses: try to catch (roll AG, **−1 per enemy TZ**), or let it bounce on from there. Letting it bounce is never a failure (v11; in v10 the player always tried).
+  - **Scatter, bounce, kick or throw-in:** the coach of the player it lands on chooses: try to catch (roll AG, **−1 per enemy TZ**), or let it bounce on from there. Letting it bounce is never a failure.
   - Fail = bounce. A dropped catch is a failure only for the active team: it ends the activation and the opponent gets a double activation. An opponent who drops it just lets it bounce.
-  - **v20:** a drop by the active team isn't a failure if a player of the active team (the same one or a team-mate) ends the ball's bounces holding it; a Blitz then carries on. It's still a failure if the opponent ends up with it or it comes to rest on the ground. A failed pick-up or a fumbled pass is a failure whoever catches the ball afterwards.
+  - A drop by the active team isn't a failure if a player of the active team (the same one or a team-mate) ends the ball's bounces holding it; a Blitz then carries on. It's still a failure if the opponent ends up with it or it comes to rest on the ground. A failed pick-up or a fumbled pass is a failure whoever catches the ball afterwards.
 - **Hand-off:** no throw roll; catch as above.
 - **Bounce:** ball moves 1 hex in a random D6 direction. Lands on a standing player → catch or let it bounce, as above; lands on a prone or stunned player → bounces on; repeats until caught or settles.
 - **Scatter and throw-in:** a ball that ends on an empty hex bounces once, as on a kick-off.
@@ -224,7 +218,7 @@ From v33 the Tackle above is replaced by an opposed roll. The Shove, the assists
 
 ## 9. Momentum & Re-rolls
 
-- **Momentum tokens:** each team gets **2 per half** (unused ones don't carry over); in v20, **3 for the match**; in v23, **2 per drive**. Up to v30, max one per round; from v31 (#265), no limit: spend as many as you have in a round, in any order. A team may have its own number of tokens per drive instead (#278); its section in §12 says so. No team does yet. Spend one to either:
+- **Momentum tokens:** each team gets **2 per drive** (unused ones don't carry over). No limit per round (#265): spend as many as you have in a round, in any order. A team may have its own number of tokens per drive instead (#278); its section in §12 says so. No team does yet. Spend one to either:
   - **re-roll** one of your player's rolls (not armour/injury/scatter), or
   - take a **double activation** on your go (not while you already have one coming or under way).
 - **Player re-rolls:** none. Skills give +1 on a roll or a new ability instead (see §10).
@@ -238,38 +232,35 @@ In the game so far:
 
 | Skill | Effect | Who has it |
 |---|---|---|
-| Block (v12) | +1 on his side's Tackle roll when his side has no assists (from v13, assisted or not). Not for a Shove; no protection against a natural 1. | Orc Blitzers; Elf Dancers (Wardancers before v18) up to v18; Human Blitzers (v24); Undead Wights (v28) |
-| Brace (v12) | When blocked before he has activated this round: +1 to his total, then he counts as activated. | Orc Linemen, Elf Linemen, Human Linemen (v24), Drow Linemen (v27), Undead Skeletons (v28); Amazon Linemen (v30) |
-| Dodge (v16) | +1 on every Dodge roll, on top of the +1 every Dodge gets. | Elf Catchers, v16 to v18; Undead Ghouls (v28); Lizard Geckoes (v30); the Amazons' team trait (v30) |
-| Catch (v16) | +1 on every catch roll (passes, hand-offs, and a loose ball he chooses to catch) and on interceptions. An accurate pass or hand-off to him unmarked still needs no roll. | Elf Catchers, Human Catchers (v24) |
-| Pass (v17) | +1 on every pass roll, so a fumble is less likely too. Not on hand-offs. | Orc Throwers up to v24, Elf Throwers, Human Throwers (v24); the Amazon Thrower (v30) |
-| Sure Hands (v25) | +1 on pick-ups. An unmarked pick-up needs no roll, so it only counts in an enemy tackle zone. Also keeps the ball against Strip Ball. | Orc Runners (v25); Lizard Shamans (v30) |
-| Guard (v16) | Assists on a block, attacking or defending, even when he is in other enemy tackle zones. Still not while Winded, prone or stunned. Not for fouls or the Strength Disengage check. | Orc Brutes (v19 to v21; nobody before); Dwarf Guards (v26); Amazon Guards (v30, called Blockers there) |
-| Leap (v19) | Once in a Move or Blitz, jump to any hex 1 or 2 away, over whatever is in between, for 2 MA and an unmodified AG roll (§4). | Elf Dancers |
-| Frenzy (v26) | He must follow up after every push his block makes, and if the defender is still standing next to him he blocks him again, once, the same way (a Shove he's too weak for becomes a Tackle). In a Blitz the second block costs 1 MA (§5). | Dwarf Troll Slayers (v26, #211), Drow Witches (v27, #224) |
-| Strip Ball (#198) | When his Shove moves the ball carrier he blocked, the carrier drops the ball in the hex he's pushed to and it bounces from there, after the follow-up. Not a failure for either side. Sure Hands keeps the ball (§5). | Drow Blitzers (v27, #224) |
-| Dump-Off (#225) | Blocked while holding the ball, he may first make a quick pass (1–3 hexes) to a team-mate: a normal pass roll that can be intercepted, but no failure for either side. Asked before Brace (§5). | The Drow Runner (v27, #224) |
-| Tackle (v26) | An opponent he marks can't Strength Disengage, and gets −1 on a Dodge out of his zone; −1 for each Tackle player marking the hex. Not while he's Winded, prone or stunned. A Leap is untouched (§4). | Dwarf Blockers (v26, #211) |
-| Thick Skull (v26) | An injury that would be Out on the lowest Out value (8 in today's bands) is Stunned instead, after modifiers; a natural 10 is still a Casualty. Every injury roll, fouls and crowd pushes too (§6). | The Dwarves' team trait (v26, #211) |
-| Regeneration (#231) | A Casualty is Out instead on a D10 6+, so he's back for the next drive. Every injury roll; no Momentum re-roll (§6). | The Undead's team trait, all but the Ghouls (v28, #229) |
-| Juggernaut (#235) | Only in a Blitz: his Shove can push into the crowd without the 2-point margin, and his missed Tackle (not a natural 1) pushes the defender back as a Shove would, even when he's weaker: no Both down choice, not a failure, and the follow-up is offered. Brace still counts against him (§5). | Lizard Warriors (v30, #237) |
-| Jump Up (#236) | Standing up costs no MA. A prone player with it may take a Block action: an unmodified Agility roll (no tackle zone penalty, Momentum re-roll allowed) stands him up and the block goes ahead; on a miss he stays down and his activation ends, not a failure. A stunned player still turns face up first (§5). | Amazon Blitzers (v30, #238) |
+| Block | +1 on the attacker's Tackle roll, assisted or not; nothing for a blocked player (#191). Not for a Shove; no protection against a natural 1. | Orc Blitzers, Human Blitzers, Undead Wights |
+| Brace | When blocked before he has activated this round: +1 to his total, then he counts as activated. | Orc Linemen, Elf Linemen, Human Linemen, Drow Linemen, Undead Skeletons, Amazon Linemen |
+| Dodge | +1 on every Dodge roll, on top of the +1 every Dodge gets. | Undead Ghouls, Lizard Geckoes; the Amazons' team trait |
+| Catch | +1 on every catch roll (passes, hand-offs, and a loose ball he chooses to catch) and on interceptions. An accurate pass or hand-off to him unmarked still needs no roll. | Elf Catchers, Human Catchers |
+| Pass | +1 on every pass roll, so a fumble is less likely too. Not on hand-offs. | Elf Throwers, Human Throwers, the Amazon Thrower |
+| Sure Hands | +1 on pick-ups. An unmarked pick-up needs no roll, so it only counts in an enemy tackle zone. Also keeps the ball against Strip Ball. | Orc Runners, Lizard Shamans |
+| Guard | Assists on a block, attacking or defending, even when he is in other enemy tackle zones. Still not while Winded, prone or stunned. Not for fouls or the Strength Disengage check. | Dwarf Guards, Amazon Guards |
+| Leap | Once in a Move or Blitz, jump to any hex 1 or 2 away, over whatever is in between, for 2 MA and an unmodified AG roll (§4). | Elf Dancers |
+| Frenzy | He must follow up after every push his block makes, and if the defender is still standing next to him he blocks him again, once, the same way (a Shove he's too weak for becomes a Tackle). In a Blitz the second block costs 1 MA (§5). | Dwarf Troll Slayers (#211), Drow Witches (#224) |
+| Strip Ball (#198) | When his Shove moves the ball carrier he blocked, the carrier drops the ball in the hex he's pushed to and it bounces from there, after the follow-up. Not a failure for either side. Sure Hands keeps the ball (§5). | Drow Blitzers (#224) |
+| Dump-Off (#225) | Blocked while holding the ball, he may first make a quick pass (1–3 hexes) to a team-mate: a normal pass roll that can be intercepted, but no failure for either side. Asked before Brace (§5). | The Drow Runner (#224) |
+| Tackle | An opponent he marks can't Strength Disengage, and gets −1 on a Dodge out of his zone; −1 for each Tackle player marking the hex. Not while he's Winded, prone or stunned. A Leap is untouched (§4). | Dwarf Blockers (#211) |
+| Thick Skull | An injury that would be Out on the lowest Out value (8 in today's bands) is Stunned instead, after modifiers; a natural 10 is still a Casualty. Every injury roll, fouls and crowd pushes too (§6). | The Dwarves' team trait (#211) |
+| Regeneration (#231) | A Casualty is Out instead on a D10 6+, so he's back for the next drive. Every injury roll; no Momentum re-roll (§6). | The Undead's team trait, all but the Ghouls (#229) |
+| Juggernaut (#235) | Only in a Blitz: his Shove can push into the crowd without the 2-point margin, and his missed Tackle (not a natural 1) pushes the defender back as a Shove would, even when he's weaker: no Both down choice, not a failure, and the follow-up is offered. Brace still counts against him (§5). | Lizard Warriors (#237) |
+| Jump Up (#236) | Standing up costs no MA. A prone player with it may take a Block action: an unmodified Agility roll (no tackle zone penalty, Momentum re-roll allowed) stands him up and the block goes ahead; on a miss he stays down and his activation ends, not a failure. A stunned player still turns face up first (§5). | Amazon Blitzers (#238) |
 | Stunty (#270) | Enemy tackle zones on the hex he steps into don't count against his Dodge; he still rolls, and the Tackle skill still gives −1 and still stops his Strength Disengage (§4). +1 on the white die against him on every injury roll, fouls and crowd pushes too (§6). | The Lizards' team trait, all but the Warriors (v32, #270) |
-| Crushing Blow (v22) | When his Block or Blitz knocks the defender down (a Tackle, or Both down): +1 on the red die if that breaks the armour, otherwise +1 on the white die once the armour is broken. Natural 1s and 10s stand. Not for fouls, crowd pushes, or when he is the one blocked (§6). | Orc Brutes (v22); the Undead Mummy (v28) |
+| Crushing Blow | When his Block or Blitz knocks the defender down (a Tackle, or Both down): +1 on the red die if that breaks the armour, otherwise +1 on the white die once the armour is broken. Natural 1s and 10s stand. Not for fouls, crowd pushes, or when he is the one blocked (§6). | Orc Brutes, the Undead Mummy |
 
 ## 11. Ending the Match
 
-- After round 4, half time. Teams reset, Out players return, other team kicks off.
-- **v20:** no halves: the match is **one run of 8 rounds**, with no half time. Out players come back at the next kick-off (after a touchdown), as before; from **v21** after two rounds (§6).
-- **v23:** two fixed drives, the halves: each lasts up to **6 rounds** and ends at once on any touchdown, by either team. The home team receives the first, the away team the second, so each team has one drive on offence. Out players come back for the second drive. A match ends 0–0, 1–0, 0–1 or 1–1; a draw stays a draw.
-- After a TD, both teams set up again, the scoring team kicks.
+- **Two fixed drives, the halves:** each lasts up to **6 rounds** and ends at once on any touchdown, by either team. The home team receives the first, the away team the second, so each team has one drive on offence. Out players come back for the second drive. A match ends 0–0, 1–0, 0–1 or 1–1; a draw stays a draw.
 - Most TDs at full time wins. Draws can go to overtime in tournaments.
 
 ---
 
 ## 12. Teams
 
-The teams in today's default rules (v30). Each team fields 7 players: the Count of each position. Every position has one skill (§10); a team trait goes to every player of the team, unless it says otherwise. Earlier rules versions differ in places (see the version history at the top).
+The teams in v31–v33. Each team fields 7 players: the Count of each position. Every position has one skill (§10); a team trait goes to every player of the team, unless it says otherwise.
 
 ### Orcs
 
@@ -351,7 +342,7 @@ Two very different halves: big, slow-witted Warriors (ST 4, AG 10+) to flatten w
 | Shaman | 1 | 6 | 2 | 5+ | 7 | Sure Hands |
 | Gecko | 3 | 7 | 2 | 5+ | 7 | Dodge |
 
-**Team trait (v32):** Stunty, for every player but the Warriors. **v30 and v31:** 2 Warriors and 2 Shamans, no team trait.
+**Team trait (v32):** Stunty, for every player but the Warriors. **v31:** 2 Warriors and 2 Shamans, no team trait.
 
 ### Amazons
 
@@ -366,7 +357,6 @@ All as quick and agile as Human Linemen, and all hard to pin down (Dodge for all
 
 **Team trait:** Dodge, for every player.
 
-In v30 the Guards are called Blockers.
 
 ## Design Notes — Where the Randomness and Time Go
 

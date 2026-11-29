@@ -1,4 +1,4 @@
-import { apply, type Command, createMatch, forcedRng, fromColRow, type GameState, type MatchFile, rulesV16, seededRng } from '@orcball/engine'
+import { apply, type Command, createMatch, forcedRng, fromColRow, type GameState, type MatchFile, rulesV31, seededRng } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
 import { type Caption, type CaptionTarget, captionText, flashesOf, nextCaption, noticeOf } from './captions'
 
@@ -6,11 +6,11 @@ const BLITZER = 'home-blitzer-1'
 const THROWER = 'home-thrower-1'
 const ELF = 'away-thrower-1'
 const CATCHER = 'away-catcher-1'
-const file = { rosters: [rulesV16.rosters.orcs!, rulesV16.rosters.elves!] } as unknown as MatchFile
+const file = { rosters: [rulesV31.rosters.orcs!, rulesV31.rosters.elves!] } as unknown as MatchFile
 
 /** Round 1 of a v16 match, Orcs to go, no Momentum, these players only, the dice forced. */
 function scene(placements: Record<string, [number, number]>, faces: number[], carrier?: string): GameState {
-  const state = createMatch(rulesV16, [rulesV16.rosters.orcs!, rulesV16.rosters.elves!], 1)
+  const state = createMatch(rulesV31, [rulesV31.rosters.orcs!, rulesV31.rosters.elves!], 1)
   for (const [id, [col, row]] of Object.entries(placements)) {
     state.players[id]!.hex = fromColRow({ col, row })
     state.players[id]!.status = 'standing'

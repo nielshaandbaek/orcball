@@ -45,15 +45,11 @@ export function placementBlocked(state: GameState, player: Player, hex: Hex): st
   return null
 }
 
-/**
- * End setup: once at least one player is on the pitch, or from v26 (#200)
- * once 7 are, or every available player if the team has fewer.
- */
+/** End setup: once 7 players are on the pitch, or every available player if the team has fewer (#200). */
 function endSetupOption(state: GameState, onPitch: number, availableCount: number): CommandOption {
   const command = { type: 'endSetup' } as const
-  const needed = state.config.setup.fieldAllAvailable === true ? Math.min(state.config.match.playersOnPitch, availableCount) : 1
+  const needed = Math.min(state.config.match.playersOnPitch, availableCount)
   if (onPitch >= needed && onPitch > 0) return { command, available: true }
-  if (state.config.setup.fieldAllAvailable !== true) return { command, available: false, reason: 'Set up at least one player' }
   const more = needed - onPitch
   return { command, available: false, reason: `Set up ${more} more player${more === 1 ? '' : 's'}` }
 }
@@ -125,15 +121,6 @@ export const setup: RuleModule = {
   },
 
   decisions: {
-    'setup.coinToss'(ctx, pending, choice) {
-      const { state } = ctx
-      const kicker = choice.id === 'kick' ? pending.team : otherTeam(pending.team)
-      state.kickingTeam = kicker
-      state.openingKicker = kicker
-      state.turnOwner = kicker
-      ctx.emit({ type: 'coinTossChoice', team: pending.team, choice: choice.id === 'kick' ? 'kick' : 'receive' })
-    },
-
     'kickOff.touchback'(ctx, _pending, choice) {
       const player = ctx.state.players[choice.id]!
       ctx.state.ball = { hex: player.hex, carrier: player.id }

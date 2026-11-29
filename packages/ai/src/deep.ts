@@ -54,17 +54,18 @@ export function moveKey(view: AiView, plan: Plan): string | null {
   const ball = view.ball.carrier ? null : view.ball.hex
   if (ball && plan.path.some((h) => h.q === ball.q && h.r === ball.r)) return null
   if (plan.move!.dodges === 0) return end
-  // Where the last Dodge is depends on the rules version: on leaving a tackle zone (v11 on) or entering one.
+  // The last Dodge: on the last step out of a tackle zone.
   const state = stateOf(view)
-  const onLeaving = view.config.movement.tackleZones === 'dodgeOnLeaving'
   let lastDodge = 0
-  plan.path.forEach((hex, i) => {
+  plan.path.forEach((_, i) => {
     const from = i === 0 ? player.hex! : plan.path[i - 1]!
-    const zonesAt = enemyTackleZones(state, onLeaving ? from : hex, player.team)
-    if (zonesAt > 0 && (onLeaving || i < plan.path.length - 1)) lastDodge = i + 1
+    if (enemyTackleZones(state, from, player.team) > 0) lastDodge = i + 1
     // A Leap (v19) is a roll too.
     if (i === plan.leapStep) lastDodge = i + 1
   })
+  // A move that ends on its roll leaves a failure's re-roll question open where
+  // the plan ends, scored as it stands; one that goes on answers it. They don't match.
+  if (lastDodge === plan.path.length) return null
   return `${plan.path
     .slice(0, lastDodge)
     .map((h) => `${h.q},${h.r}`)

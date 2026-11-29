@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import rulesV10Json from '../rules/rules-v10.json' with { type: 'json' }
-import { loadRuleConfig, RuleConfigError, ruleConfigHash, rulesV10 } from './config'
+import rulesV33Json from '../rules/rules-v33.json' with { type: 'json' }
+import { loadRuleConfig, RuleConfigError, ruleConfigHash, rulesV33 } from './config'
 
 // A fresh, mutable copy of the shipped JSON for each test.
-const raw = (): Record<string, any> => JSON.parse(JSON.stringify(rulesV10Json))
+const raw = (): Record<string, any> => JSON.parse(JSON.stringify(rulesV33Json))
 
 function problemsOf(input: unknown): string[] {
   try {
@@ -15,31 +15,28 @@ function problemsOf(input: unknown): string[] {
   throw new Error('expected the config to be rejected')
 }
 
-describe('rules-v10.json', () => {
+describe('rules-v33.json', () => {
   it('is a valid config', () => {
-    expect(rulesV10.id).toBe('rules-v10')
+    expect(rulesV33.id).toBe('rules-v33')
   })
 
   it('matches the numbers in RULES.md', () => {
-    const c = rulesV10
+    const c = rulesV33
     // §1 Basics and §3 Rounds & Activations
-    expect(c.match).toEqual({ halves: 2, roundsPerHalf: 4, playersOnPitch: 7, doubleActivationPlayers: 2 })
+    expect(c.match).toEqual({ halves: 2, roundsPerHalf: 6, playersOnPitch: 7, doubleActivationPlayers: 2 })
     expect(c.activations.perRoundPerTeam).toEqual({ blitz: 1, pass: 1, handOff: 1, foul: 1 })
-    // §2 Setup & Kick-Off
+    // §2 Setup & Kick-Off: the lower of 2D6 for the scatter
     expect(c.setup.maxPlayersPerWideZone).toBe(1)
-    expect(c.kickOff.scatterDistanceDice).toBe(1)
+    expect(c.kickOff.scatterDistanceDice).toBe(2)
     // §4 Movement
-    expect(c.movement).toEqual({
-      disengageCost: 1,
-      sprintBonus: 2,
-      standUpMaDivisor: 2,
-      dodgeModifierPerExtraTackleZone: -1,
-    })
-    // §5 Blocking
+    expect(c.movement).toEqual({ sprintBonus: 1, standUpMaDivisor: 2, dodgeModifierPerExtraTackleZone: -1, dodgeBonus: 1 })
+    // §5 Blocking, with the opposed Tackle
     expect(c.blocking).toEqual({
       assistValue: 1,
       blitzBlockCost: 1,
       shoveCrowdPushMargin: 2,
+      opposedTackle: true,
+      opposedNatural10: true,
       tackleTarget: 6,
       tackleModifierPerStrengthPoint: 1,
     })
@@ -65,31 +62,7 @@ describe('rules-v10.json', () => {
     // §8 Fouls
     expect(c.fouls).toEqual({ assistValue: 1, ejectOnNaturals: [1, 10] })
     // §9 Momentum
-    expect(c.momentum).toEqual({ perHalf: 2, maxPerRound: 1 })
-  })
-
-  it('has the agreed Orc and Elf starter rosters, 7 players each', () => {
-    const table = (rosterId: string) =>
-      Object.entries(rulesV10.rosters[rosterId]!.positions).map(([id, p]) => [id, p.max, p.ma, p.st, p.ag, p.to])
-    // [position, fielded, MA, ST, AG, TO]
-    expect(table('orcs')).toEqual([
-      ['black-orc', 2, 4, 4, 8, 9],
-      ['blitzer', 2, 6, 3, 6, 9],
-      ['thrower', 1, 5, 3, 6, 8],
-      ['lineman', 2, 5, 3, 6, 9],
-    ])
-    expect(table('elves')).toEqual([
-      ['wardancer', 2, 8, 3, 4, 7],
-      ['catcher', 2, 8, 2, 4, 7],
-      ['thrower', 1, 7, 3, 4, 7],
-      ['lineman', 2, 7, 3, 4, 7],
-    ])
-    for (const roster of Object.values(rulesV10.rosters)) {
-      const fielded = Object.values(roster.positions).reduce((sum, p) => sum + p.max, 0)
-      expect(fielded).toBe(rulesV10.match.playersOnPitch)
-      // Skills are P1; none until the engine supports them.
-      for (const p of Object.values(roster.positions)) expect(p.skills).toEqual([])
-    }
+    expect(c.momentum).toEqual({ perHalf: 2 })
   })
 })
 
@@ -177,12 +150,19 @@ describe('ruleConfigHash', () => {
     walk(raw(), [])
     expect(leaves.length).toBeGreaterThan(40)
 
-    // Change one leaf to a value that is still valid: a string gets a suffix,
-    // a number goes up by 1, or down by 1 if up would be invalid, or is left
-    // out if it's an optional one with a single valid value (momentum.maxPerRound).
+    // Change one leaf to a value that is still valid: a skill becomes another
+    // skill, another string gets a suffix, a boolean flips, a number goes up
+    // by 1, or down by 1 if up would be invalid.
     const nudged = (path: (string | number)[]): string => {
+      const skill = path.at(-2) === 'skills' || path.at(-2) === 'traits' || path.at(-1) === 'skill'
       const candidates = (value: unknown): unknown[] =>
-        typeof value === 'string' ? [path[0] === 'id' ? `${value}-x` : `${value} x`] : [Number(value) + 1, Number(value) - 1, undefined]
+        typeof value === 'boolean'
+          ? [!value, undefined]
+          : typeof value === 'string'
+            ? skill
+              ? [value === 'Block' ? 'Dodge' : 'Block']
+              : [`${value} x`, `${value}-x`]
+            : [Number(value) + 1, Number(value) - 1, undefined]
       let original: any = raw()
       for (const key of path) original = original[key]
       for (const candidate of candidates(original)) {

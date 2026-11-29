@@ -1,4 +1,4 @@
-import { apply, createMatch, fromColRow, type GameState, rulesV21 } from '@orcball/engine'
+import { apply, createMatch, fromColRow, type GameState, rulesV31 } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
 import { declaredOdds } from './odds'
 
@@ -9,7 +9,7 @@ const ELF2 = 'away-lineman-2'
 
 /** Round 1 of a v21 match, Orcs to go: the Blitzer next to an Elf Lineman, an Orc Lineman next to a prone Elf. */
 function round(): GameState {
-  const state = createMatch(rulesV21, [rulesV21.rosters.orcs!, rulesV21.rosters.elves!], 1)
+  const state = createMatch(rulesV31, [rulesV31.rosters.orcs!, rulesV31.rosters.elves!], 1)
   state.players[BLITZER]!.hex = fromColRow({ col: 5, row: 5 })
   state.players[ELF]!.hex = fromColRow({ col: 6, row: 5 })
   state.players[ORC]!.hex = fromColRow({ col: 5, row: 9 })

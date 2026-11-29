@@ -1,7 +1,7 @@
 import type { Modifier } from '../dice'
 import { successChance } from '../dice'
 import type { RuleContext, RuleModule } from '../engine'
-import { distance, type Hex, hexEquals, hexKey, neighbours, onPitch } from '../hex'
+import { distance, type Hex, hexKey, neighbours, onPitch } from '../hex'
 import type { Activation, ActionType, Command, CommandOption, GameState, Player, RollPreview, TeamId } from '../state'
 import { knockDown } from './injury'
 import { offerReroll, resolveReroll } from './momentum'
@@ -94,11 +94,11 @@ export function standUpCost(state: GameState, player: Player): number {
 
 /**
  * Jump Up (#236): a prone player with the skill on a Block action stands up
- * with an unmodified Agility roll (only a standing player can Block from
- * v12). On a miss he stays down and the activation ends, not a failure.
+ * with an unmodified Agility roll (otherwise only a standing player can
+ * Block). On a miss he stays down and the activation ends, not a failure.
  */
 function jumpUpBlock(state: GameState, player: Player): boolean {
-  return state.activation?.action === 'block' && player.status === 'prone' && hasSkill(player, 'Jump Up') && state.config.blocking.blockNeedsStanding === true
+  return state.activation?.action === 'block' && player.status === 'prone' && hasSkill(player, 'Jump Up')
 }
 
 /** He gets up: the stand-up cost (none with Jump Up), and it counts as doing something. */
@@ -108,11 +108,6 @@ function stand(ctx: RuleContext, player: Player): void {
   activation.stoodUp = true
   player.status = 'standing'
   ctx.emit({ type: 'stoodUp', playerId: player.id })
-}
-
-/** Rules v11: Dodge on leaving a tackle zone rather than on entering one. */
-function dodgesOnLeaving(state: GameState): boolean {
-  return state.config.movement.tackleZones === 'dodgeOnLeaving'
 }
 
 /** Opponents with Tackle (v26, #214) marking a hex: standing, un-Winded, next to it. */
@@ -126,14 +121,13 @@ function dodgeModifiers(state: GameState, hex: Hex, player: Player, from: Hex): 
   const { dodgeBonus, dodgeModifierPerExtraTackleZone } = state.config.movement
   if (dodgeBonus) modifiers.push({ name: 'Dodge bonus', value: dodgeBonus })
   modifiers.push(...skillModifier(player, 'Dodge'))
-  const onLeaving = dodgesOnLeaving(state)
   // Tackle: −1 for each Tackle player marking the hex he leaves (v26, #214).
-  const tacklers = onLeaving ? tacklersOn(state, from, player.team).length : 0
+  const tacklers = tacklersOn(state, from, player.team).length
   if (tacklers > 0) modifiers.push({ name: 'Tackle', value: -tacklers })
   // Stunty (#270): tackle zones on the hex he steps into don't count.
-  const zones = hasSkill(player, 'Stunty') ? 0 : enemyTackleZones(state, hex, player.team) - (onLeaving ? 0 : 1)
+  const zones = hasSkill(player, 'Stunty') ? 0 : enemyTackleZones(state, hex, player.team)
   if (zones <= 0) return modifiers
-  const name = `${zones}${onLeaving ? '' : ' extra'} tackle zone${zones > 1 ? 's' : ''}`
+  const name = `${zones} tackle zone${zones > 1 ? 's' : ''}`
   modifiers.push({ name, value: zones * dodgeModifierPerExtraTackleZone })
   return modifiers
 }
@@ -146,16 +140,15 @@ function markers(state: GameState, player: Player): Player[] {
 }
 
 /**
- * Whether a Strength Disengage to `to` is allowed (v11): the player is marked,
+ * Whether a Strength Disengage to `to` is allowed: the player is marked,
  * hasn't stepped yet this activation, is at least as strong as each marker,
- * and `to` is in no enemy tackle zone. From v21 (#181) only in a Move action:
- * the activation's, or with none yet, the one asked about (`action`).
+ * and `to` is in no enemy tackle zone. Only in a Move action (#181): the
+ * activation's, or with none yet, the one asked about (`action`).
  */
 function canStrengthDisengage(state: GameState, player: Player, activation: Activation | null, to: Hex, action: ActionType | null = null): boolean {
-  const { strengthDisengage, strengthDisengageMoveOnly } = state.config.movement
-  if (!strengthDisengage || activation?.moved) return false
+  if (activation?.moved) return false
   const acting = activation?.action ?? action
-  if (strengthDisengageMoveOnly && acting !== null && acting !== 'move') return false
+  if (acting !== null && acting !== 'move') return false
   if (enemyTackleZones(state, to, player.team) > 0) return false
   const marking = markers(state, player)
   if (marking.length === 0) return false
@@ -167,19 +160,13 @@ function canStrengthDisengage(state: GameState, player: Player, activation: Acti
   })
 }
 
-/** What it costs to step from `from` to a neighbour, given the hex just dodged into. */
-function stepCost(state: GameState, from: Hex, team: TeamId, freeLeave: Hex | null): { cost: number; disengage: boolean } {
-  const disengage = enemyTackleZones(state, from, team) > 0 && !(freeLeave && hexEquals(freeLeave, from))
-  return { cost: 1 + (disengage ? state.config.movement.disengageCost : 0), disengage }
-}
-
 export type Reach = {
   hex: Hex
   /** Total MA the activation will have spent on arrival, standing up and any pick-up included. */
   cost: number
   /** Steps from the player's hex to this one, not including the start. */
   path: Hex[]
-  /** Steps on the way that pay the Disengage cost, or 1 for a Strength Disengage (v11). */
+  /** 1 for a Strength Disengage, else 0. */
   disengages: number
   /** Dodges on the way, including into this hex if it ends in a Dodge. */
   dodges: number
@@ -187,7 +174,7 @@ export type Reach = {
   sprint: boolean
   /** The player has to stand up first. */
   standUp: boolean
-  /** The player can't move on from this hex: stopped in an enemy tackle zone, or Strength Disengaged. */
+  /** The player can't move on from this hex: he Strength Disengaged into it. */
   stops: boolean
   /** The steps that need a Dodge: bit i is set when the step onto `path[i]` does. See stepKinds(). */
   dodgeSteps: number
@@ -208,7 +195,7 @@ export function stepKinds(reach: Reach): StepKind[] {
   }))
 }
 
-type Label = Reach & { freeLeave: Hex | null; leapt: boolean }
+type Label = Reach & { leapt: boolean }
 
 /** A binary heap of labels: cheapest first, then fewest Dodges, then in the order they were added. */
 class LabelQueue {
@@ -289,7 +276,6 @@ export function reachableHexes(state: GameState, playerId: string, { leaps = fal
     sprint: false,
     standUp,
     stops: activation?.stopped ?? false,
-    freeLeave: activation?.freeLeave ?? null,
     leapt: !leaps || !mayLeap(player, activation),
     dodgeSteps: 0,
     sprintFrom: -1,
@@ -300,8 +286,6 @@ export function reachableHexes(state: GameState, playerId: string, { leaps = fal
   for (const p of Object.values(state.players)) if (p.hex) taken.add(hexKey(p.hex))
   const zones = tackleZoneMap(state, player.team)
   const zonesOn = (hex: Hex) => zones.get(hexKey(hex)) ?? 0
-  const onLeaving = dodgesOnLeaving(state)
-  const { disengageCost } = state.config.movement
 
   const labels = new Map<string, Label[]>()
   // Cheapest first, then fewest Dodges, then first found.
@@ -316,13 +300,12 @@ export function reachableHexes(state: GameState, playerId: string, { leaps = fal
   while (queue.size > 0) {
     const label = queue.pop()
     if (label.stops) continue
+    // Every step out of a tackle zone is a Dodge.
     const marked = zonesOn(label.hex) > 0
-    const disengage = marked && !(label.freeLeave && hexEquals(label.freeLeave, label.hex))
-    const stepCostHere = 1 + (disengage ? disengageCost : 0)
     for (const next of neighbours(label.hex)) {
       const key = hexKey(next)
       if (!onPitch(next) || taken.has(key)) continue
-      const cost = label.cost + stepCostHere + pickUpCost(state, next)
+      const cost = label.cost + 1 + pickUpCost(state, next)
       if (cost > max) continue
       const step = label.path.length
       const sprint = cost > player.ma
@@ -330,7 +313,7 @@ export function reachableHexes(state: GameState, playerId: string, { leaps = fal
         hex: next,
         cost,
         path: [...label.path, next],
-        disengages: label.disengages + (disengage ? 1 : 0),
+        disengages: label.disengages,
         sprint,
         standUp,
         dodgeSteps: label.dodgeSteps,
@@ -338,28 +321,10 @@ export function reachableHexes(state: GameState, playerId: string, { leaps = fal
       }
       const dodged = label.dodgeSteps | (1 << step)
       const leapt = label.leapt
-      const candidates: Label[] = []
-      if (onLeaving) {
-        candidates.push({
-          ...base,
-          disengages: label.disengages,
-          dodges: label.dodges + (marked ? 1 : 0),
-          dodgeSteps: marked ? dodged : label.dodgeSteps,
-          stops: false,
-          freeLeave: null,
-          leapt,
-        })
-        if (marked && label === start && canStrengthDisengage(state, player, activation, next, action)) {
-          candidates.push({ ...base, disengages: 1, dodges: label.dodges, stops: true, freeLeave: null, leapt })
-        }
-      } else if (zonesOn(next) > 0) {
-        candidates.push({ ...base, dodges: label.dodges, stops: true, freeLeave: null, leapt })
-        // Dodging only helps if there's MA left to keep going.
-        if (cost < max) candidates.push({ ...base, dodges: label.dodges + 1, dodgeSteps: dodged, stops: false, freeLeave: next, leapt })
-      } else {
-        candidates.push({ ...base, dodges: label.dodges, stops: false, freeLeave: null, leapt })
+      consider(key, { ...base, dodges: label.dodges + (marked ? 1 : 0), dodgeSteps: marked ? dodged : label.dodgeSteps, stops: false, leapt })
+      if (marked && label === start && canStrengthDisengage(state, player, activation, next, action)) {
+        consider(key, { ...base, disengages: 1, dodges: label.dodges, stops: true, leapt })
       }
-      for (const candidate of candidates) consider(key, candidate)
     }
     // A Leap from here (v19, only when asked): to any hex 1 or 2 away, no Dodge or Disengage, one roll.
     if (!label.leapt) {
@@ -381,9 +346,7 @@ export function reachableHexes(state: GameState, playerId: string, { leaps = fal
           dodgeSteps: label.dodgeSteps,
           sprintFrom: label.sprintFrom >= 0 ? label.sprintFrom : sprint ? step : -1,
           leapStep: step,
-          // Landing in a tackle zone stops the move where entering one does (v10).
-          stops: !onLeaving && zonesOn(land) > 0,
-          freeLeave: null,
+          stops: false,
           leapt: true,
         })
       }
@@ -393,7 +356,7 @@ export function reachableHexes(state: GameState, playerId: string, { leaps = fal
   const best = (ls: Label[]) =>
     [...ls].sort((a, b) => a.dodges - b.dodges || a.cost - b.cost || Number(a.stops) - Number(b.stops))[0]!
   return [...labels.values()].map((ls) => {
-    const { freeLeave: _, leapt: __, ...reach } = best(ls)
+    const { leapt: _, ...reach } = best(ls)
     return reach
   })
 }
@@ -418,19 +381,12 @@ function stepOptions(state: GameState): CommandOption[] {
   const options: CommandOption[] = []
   for (const to of neighbours(player.hex)) {
     if (!onPitch(to) || occupied(state, to)) continue
-    const cost = activation.maUsed + stepCost(state, player.hex, player.team, activation.freeLeave).cost + pickUpCost(state, to)
+    const cost = activation.maUsed + 1 + pickUpCost(state, to)
     if (cost > max) continue
-    if (dodgesOnLeaving(state)) {
-      const marked = enemyTackleZones(state, player.hex, player.team) > 0
-      options.push({ command: marked ? { type: 'move', to, dodge: true } : { type: 'move', to }, available: true })
-      if (marked && canStrengthDisengage(state, player, activation, to)) {
-        options.push({ command: { type: 'move', to, disengage: true }, available: true })
-      }
-      continue
-    }
-    options.push({ command: { type: 'move', to }, available: true })
-    if (enemyTackleZones(state, to, player.team) > 0 && cost < max) {
-      options.push({ command: { type: 'move', to, dodge: true }, available: true })
+    const marked = enemyTackleZones(state, player.hex, player.team) > 0
+    options.push({ command: marked ? { type: 'move', to, dodge: true } : { type: 'move', to }, available: true })
+    if (marked && canStrengthDisengage(state, player, activation, to)) {
+      options.push({ command: { type: 'move', to, disengage: true }, available: true })
     }
   }
   if (mayLeap(player, activation)) {
@@ -445,18 +401,14 @@ function stepOptions(state: GameState): CommandOption[] {
 /** Roll the Dodge from `from` into `to`, where the player now stands; a failure can be re-rolled with Momentum. */
 function dodgeRoll(ctx: RuleContext, player: Player, to: Hex, from: Hex): void {
   const event = ctx.test('Dodge', player.ag, dodgeModifiers(ctx.state, to, player, from), player.id)
-  if (event.success) {
-    ctx.state.activation!.freeLeave = to
-    return pickUp(ctx, player.id)
-  }
+  if (event.success) return pickUp(ctx, player.id)
   if (!offerReroll(ctx, { kind: 'movement.dodge', team: player.team, failed: event, data: { playerId: player.id } })) {
     fall(ctx, player.id)
   }
 }
 
-/** After a Leap lands: entering a tackle zone stops the move where it does (v10); then any loose ball here. */
+/** After a Leap lands: any loose ball here. */
 function landed(ctx: RuleContext, player: Player): void {
-  if (!dodgesOnLeaving(ctx.state) && enemyTackleZones(ctx.state, player.hex!, player.team) > 0) ctx.state.activation!.stopped = true
   pickUp(ctx, player.id)
 }
 
@@ -482,7 +434,7 @@ export const movement: RuleModule = {
       }
     },
 
-    move(ctx, { to, dodge, disengage }) {
+    move(ctx, { to, disengage }) {
       const { state } = ctx
       const activation = state.activation!
       const player = state.players[activation.playerId]!
@@ -490,8 +442,7 @@ export const movement: RuleModule = {
       const leavingZone = enemyTackleZones(state, from, player.team) > 0
       activation.moved = true
 
-      activation.maUsed += stepCost(state, from, player.team, activation.freeLeave).cost + pickUpCost(state, to)
-      activation.freeLeave = null
+      activation.maUsed += 1 + pickUpCost(state, to)
       player.hex = to
       if (state.ball.carrier === player.id) state.ball.hex = to
       ctx.emit({ type: 'moved', playerId: player.id, path: [from, to] })
@@ -505,17 +456,8 @@ export const movement: RuleModule = {
         ctx.emit({ type: 'disengaged', playerId: player.id, to })
         return pickUp(ctx, player.id)
       }
-      if (dodgesOnLeaving(state)) {
-        if (!leavingZone) return pickUp(ctx, player.id)
-        return dodgeRoll(ctx, player, to, from)
-      }
-
-      // A loose ball in the hex is picked up after any Dodge, even if the move stops here.
-      if (enemyTackleZones(state, to, player.team) === 0) return pickUp(ctx, player.id)
-      if (!dodge) {
-        activation.stopped = true
-        return pickUp(ctx, player.id)
-      }
+      // Every step out of a tackle zone is a Dodge; a loose ball in the hex is picked up after it.
+      if (!leavingZone) return pickUp(ctx, player.id)
       dodgeRoll(ctx, player, to, from)
     },
 
@@ -527,7 +469,6 @@ export const movement: RuleModule = {
       activation.moved = true
       activation.leapt = true
       activation.maUsed += LEAP_COST + pickUpCost(state, to)
-      activation.freeLeave = null
       player.hex = to
       if (state.ball.carrier === player.id) state.ball.hex = to
       ctx.emit({ type: 'moved', playerId: player.id, path: [from, to] })
@@ -559,10 +500,8 @@ export const movement: RuleModule = {
     'movement.dodge'(ctx, pending, choice) {
       const { event, data } = resolveReroll(ctx, pending, choice)
       const playerId = (data as { playerId: string }).playerId
-      if (event.success) {
-        ctx.state.activation!.freeLeave = ctx.state.players[playerId]!.hex
-        pickUp(ctx, playerId)
-      } else fall(ctx, playerId)
+      if (event.success) pickUp(ctx, playerId)
+      else fall(ctx, playerId)
     },
   },
 

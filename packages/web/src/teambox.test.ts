@@ -1,4 +1,4 @@
-import { apply, createMatch, fromColRow, type GameState, rulesV20 } from '@orcball/engine'
+import { apply, createMatch, fromColRow, type GameState, rulesV31 } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
 import { teamBox } from './teambox'
 
@@ -7,7 +7,7 @@ const ORC = 'home-lineman-1'
 
 /** Round 1 of a v20 match, Orcs to go, two Orcs and an Elf on the pitch. */
 function round(): GameState {
-  const state = createMatch(rulesV20, [rulesV20.rosters.orcs!, rulesV20.rosters.elves!], 1)
+  const state = createMatch(rulesV31, [rulesV31.rosters.orcs!, rulesV31.rosters.elves!], 1)
   state.players[BLITZER]!.hex = fromColRow({ col: 5, row: 5 })
   state.players[ORC]!.hex = fromColRow({ col: 5, row: 7 })
   state.players['away-lineman-1']!.hex = fromColRow({ col: 14, row: 5 })
@@ -43,7 +43,7 @@ describe('teamBox (#178, #172)', () => {
   })
 
   it('is hidden outside a round', () => {
-    const state = createMatch(rulesV20, [rulesV20.rosters.orcs!, rulesV20.rosters.elves!], 1)
+    const state = createMatch(rulesV31, [rulesV31.rosters.orcs!, rulesV31.rosters.elves!], 1)
     expect(teamBox(state, 'home')).toBeNull()
   })
 })

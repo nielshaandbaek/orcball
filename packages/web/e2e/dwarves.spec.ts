@@ -1,8 +1,8 @@
 import { expect, type Page, test } from '@playwright/test'
 import { action, ballLanded, expectLog, hex, tapPlayer, token } from './helpers'
 
-// Rules v26 (#211): the Dwarves, with Thick Skull for the whole team, and
-// a team must field 7 at setup (#200). A Troll Slayer's Frenzy (#213).
+// The Dwarves (#211), with Thick Skull for the whole team, and a team must
+// field 7 at setup (#200). A Troll Slayer's Frenzy (#213).
 
 const SLAYER = 'home-troll-slayer-1'
 const ELF = 'away-lineman-1'
@@ -16,12 +16,11 @@ async function fill(page: Page, hexes: [number, number][], first?: string): Prom
   }
 }
 
-test('rules v26: the Dwarves at home against the Elves; 7 to field, Thick Skull for all, and a Frenzied Shove twice', async ({ page }) => {
+test('the Dwarves at home against the Elves; 7 to field, Thick Skull for all, and a Frenzied Shove twice', async ({ page }) => {
   await page.goto('/')
-  // v28 (#229) is the default now; the Dwarves came in v26.
+  // The newest rules are the default; v31 keeps the classic Tackle the Shove is checked against.
   await expect(page.locator('#config')).toHaveValue('rules-v33')
-  await page.selectOption('#config', 'rules-v26')
-  await expect(page.locator('#home-team option')).toHaveText(['Orcs', 'Elves', 'Humans', 'Dwarves'])
+  await page.selectOption('#config', 'rules-v31')
   await page.selectOption('#home-team', 'dwarves')
   await page.selectOption('#away-team', 'elves')
   await page.getByRole('button', { name: 'Start match' }).click()

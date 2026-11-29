@@ -1,8 +1,9 @@
-import { apply, type Command, createMatch, fromColRow, type GameState, rulesV12, rulesV26, rulesV27, rulesV28, rulesV30, rulesV32, seededRng } from '@orcball/engine'
+import { apply, type Command, createMatch, fromColRow, type GameState, rulesV31, rulesV32, seededRng } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
 import { actingTeam, chooseCommand, faceFor, LEVEL_BUDGET_MS, simulate, simulateOutcome, viewOf } from '.'
+import { AI_TEST_CONFIG } from './test-helpers'
 
-const { orcs, elves } = rulesV12.rosters as Record<'orcs' | 'elves', (typeof rulesV12.rosters)[string]>
+const { orcs, elves } = AI_TEST_CONFIG.rosters as Record<'orcs' | 'elves', (typeof AI_TEST_CONFIG.rosters)[string]>
 const h = (col: number, row: number) => fromColRow({ col, row })
 
 const BLITZER = 'home-blitzer-1' // AG 6+
@@ -10,7 +11,7 @@ const ELF = 'away-lineman-1'
 
 /** Round 1, home to go, with only these players on the pitch. */
 function scene(placements: Record<string, { col: number; row: number }>): GameState {
-  const state = createMatch(rulesV12, [orcs, elves], 1)
+  const state = createMatch(AI_TEST_CONFIG, [orcs, elves], 1)
   for (const [id, { col, row }] of Object.entries(placements)) state.players[id]!.hex = h(col, row)
   Object.assign(state, { pending: null, phase: 'Round', round: 1, kickingTeam: 'away', openingKicker: 'away', firstGo: 'home', turnOwner: 'home' })
   return state
@@ -18,14 +19,14 @@ function scene(placements: Record<string, { col: number; row: number }>): GameSt
 
 describe('AiView', () => {
   it('has no RNG', () => {
-    const view = viewOf(createMatch(rulesV12, [orcs, elves], 1))
+    const view = viewOf(createMatch(AI_TEST_CONFIG, [orcs, elves], 1))
     expect('rng' in view).toBe(false)
     expect(JSON.stringify(view)).not.toMatch(/"seeded"/)
   })
 })
 
 describe('chooseCommand', () => {
-  const view = viewOf(createMatch(rulesV12, [orcs, elves], 1))
+  const view = viewOf(createMatch(AI_TEST_CONFIG, [orcs, elves], 1))
   const options = { level: 'novice' as const, budgetMs: 100, seed: 42 }
 
   it('gives the same command for the same view, level and seed', () => {
@@ -39,7 +40,7 @@ describe('chooseCommand', () => {
   })
 
   it('plays both sides of a whole match with legal commands', { timeout: 180_000 }, () => {
-    let state = createMatch(rulesV12, [orcs, elves], 7)
+    let state = createMatch(AI_TEST_CONFIG, [orcs, elves], 7)
     let commands = 0
     while (state.phase !== 'FullTime') {
       const view = viewOf(state)
@@ -90,14 +91,14 @@ describe('simulating outcomes', () => {
 describe('setup under v26 (#200): the computer fields everyone it can', () => {
   for (const level of ['novice', 'intermediate'] as const) {
     it(`${level}: 7 a side on the pitch before the kick-off`, () => {
-      const { orcs, elves, humans, dwarves } = rulesV26.rosters as Record<string, (typeof rulesV26.rosters)[string]>
+      const { orcs, elves, humans, dwarves } = rulesV31.rosters as Record<string, (typeof rulesV31.rosters)[string]>
       for (const rosters of [
         [orcs!, elves!],
         [humans!, orcs!],
         [dwarves!, elves!],
         [humans!, dwarves!],
       ] as const) {
-        let state: GameState = createMatch(rulesV26, [...rosters], 3)
+        let state: GameState = createMatch(rulesV31, [...rosters], 3)
         for (let i = 0; i < 40 && state.phase === 'Setup'; i++) {
           const view = viewOf(state)
           state = apply(state, chooseCommand(view, actingTeam(view), { level, budgetMs: 200, seed: i }).command).state
@@ -111,9 +112,9 @@ describe('setup under v26 (#200): the computer fields everyone it can', () => {
 
 describe('the Dwarves set up in their own formations (#211)', () => {
   it('the Troll Slayers and Blockers up front when kicking, as the Orcs\' Linemen and Brutes', () => {
-    const { dwarves, elves } = rulesV26.rosters as Record<string, (typeof rulesV26.rosters)[string]>
+    const { dwarves, elves } = rulesV31.rosters as Record<string, (typeof rulesV31.rosters)[string]>
     // v26: the home team receives first, so the away Dwarves kick.
-    let state: GameState = createMatch(rulesV26, [elves!, dwarves!], 1)
+    let state: GameState = createMatch(rulesV31, [elves!, dwarves!], 1)
     const reasons: string[] = []
     for (let i = 0; i < 20 && state.turnOwner === 'away' && state.phase === 'Setup'; i++) {
       const view = viewOf(state)
@@ -128,12 +129,12 @@ describe('the Dwarves set up in their own formations (#211)', () => {
 describe('the Drow set up 7 in their own formations (#224)', () => {
   for (const level of ['novice', 'intermediate'] as const) {
     it(`${level}: 7 a side on the pitch before the kick-off, the Witches up front when kicking`, () => {
-      const { drow, orcs } = rulesV27.rosters as Record<string, (typeof rulesV27.rosters)[string]>
+      const { drow, orcs } = rulesV31.rosters as Record<string, (typeof rulesV31.rosters)[string]>
       for (const rosters of [
         [drow!, orcs!],
         [orcs!, drow!],
       ] as const) {
-        let state: GameState = createMatch(rulesV27, [...rosters], 3)
+        let state: GameState = createMatch(rulesV31, [...rosters], 3)
         const reasons: string[] = []
         for (let i = 0; i < 40 && state.phase === 'Setup'; i++) {
           const team = state.turnOwner
@@ -152,12 +153,12 @@ describe('the Drow set up 7 in their own formations (#224)', () => {
 describe('the Undead set up 7 in their own formations (#229)', () => {
   for (const level of ['novice', 'intermediate'] as const) {
     it(`${level}: 7 a side on the pitch before the kick-off`, () => {
-      const { undead, elves } = rulesV28.rosters as Record<string, (typeof rulesV28.rosters)[string]>
+      const { undead, elves } = rulesV31.rosters as Record<string, (typeof rulesV31.rosters)[string]>
       for (const rosters of [
         [undead!, elves!],
         [elves!, undead!],
       ] as const) {
-        let state: GameState = createMatch(rulesV28, [...rosters], 3)
+        let state: GameState = createMatch(rulesV31, [...rosters], 3)
         const reasons: string[] = []
         for (let i = 0; i < 40 && state.phase === 'Setup'; i++) {
           const team = state.turnOwner
@@ -177,13 +178,13 @@ describe('the Lizards and the Amazons set up 7 in their own formations (#237, #2
   for (const id of ['lizards', 'amazons'] as const) {
     for (const level of ['novice', 'intermediate'] as const) {
       it(`${id}, ${level}: 7 a side on the pitch before the kick-off`, () => {
-        const rosters = rulesV30.rosters as Record<string, (typeof rulesV30.rosters)[string]>
+        const rosters = rulesV31.rosters as Record<string, (typeof rulesV31.rosters)[string]>
         const team = rosters[id]!
         for (const pair of [
           [team, rosters.humans!],
           [rosters.humans!, team],
         ] as const) {
-          let state: GameState = createMatch(rulesV30, [...pair], 3)
+          let state: GameState = createMatch(rulesV31, [...pair], 3)
           const reasons: string[] = []
           for (let i = 0; i < 40 && state.phase === 'Setup'; i++) {
             const acting = state.turnOwner
@@ -204,13 +205,13 @@ describe('the Humans set up 7 in their own formations (#280)', () => {
   for (const id of ['humans'] as const) {
     for (const level of ['novice', 'intermediate'] as const) {
       it(`${id}, ${level}: 7 a side on the pitch before the kick-off`, () => {
-        const rosters = rulesV30.rosters as Record<string, (typeof rulesV30.rosters)[string]>
+        const rosters = rulesV31.rosters as Record<string, (typeof rulesV31.rosters)[string]>
         const team = rosters[id]!
         for (const pair of [
           [team, rosters.orcs!],
           [rosters.orcs!, team],
         ] as const) {
-          let state: GameState = createMatch(rulesV30, [...pair], 3)
+          let state: GameState = createMatch(rulesV31, [...pair], 3)
           const reasons: string[] = []
           for (let i = 0; i < 40 && state.phase === 'Setup'; i++) {
             const acting = state.turnOwner

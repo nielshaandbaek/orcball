@@ -6,12 +6,12 @@ import { hex, setUp, startWithElvesKicking, tapPlayer } from './helpers'
 // landscape) fading out by itself (#291).
 
 const BLITZER = 'home-blitzer-1'
-const ELF = 'away-lineman-1'
+const ELF = 'away-thrower-1'
 
 /** The Orcs to go in round 1, after a touchback gives their Blitzer the ball; an Elf Lineman across from him. */
 async function orcsToGo(page: Page): Promise<void> {
   await startWithElvesKicking(page)
-  await setUp(page, [['Lineman 1', 12, 5]])
+  await setUp(page, [['Thrower 1', 12, 5]])
   await setUp(page, [['Blitzer 1', 9, 5]])
   await hex(page, 1, 1).click()
   await tapPlayer(page, BLITZER)

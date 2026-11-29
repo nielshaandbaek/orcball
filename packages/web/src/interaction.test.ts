@@ -1,15 +1,20 @@
-import { availableCommands, createMatch, engine, fromColRow, type Command, type GameState, hexEquals, reachableHexes, rulesV10, rulesV19, stepKinds } from '@orcball/engine'
+import { availableCommands, createMatch, engine, fromColRow, type Command, type GameState, hexEquals, reachableHexes, rulesV31, stepKinds } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
 import { canStep, nextStep, onlyEndLeft, routeFrom, routeTo, setupSelection, stunnedToTurn, targetHexes, tapHex } from './interaction'
 
-const { orcs, elves } = rulesV10.rosters as Record<'orcs' | 'elves', (typeof rulesV10.rosters)[string]>
+const { orcs, elves } = rulesV31.rosters as Record<'orcs' | 'elves', (typeof rulesV31.rosters)[string]>
 const h = (col: number, row: number) => fromColRow({ col, row })
 
-/** A match past the coin toss with away kicking, so away sets up first in the right half. */
+/** A new match: away kicks off (no coin toss, #194), so away sets up first in the right half. */
 function setupState(): GameState {
-  const state = createMatch(rulesV10, [orcs, elves], 1)
-  const choice = state.pending!.team === 'away' ? 'kick' : 'receive'
-  return engine.apply(state, { type: 'decide', choice }).state
+  return createMatch(rulesV31, [orcs, elves], 1)
+}
+
+/** Round 1, home to go and nobody activated, with only these players on the pitch; the ball loose at (2,2). */
+function roundWith(placements: Record<string, [number, number]>): GameState {
+  const state = createMatch(rulesV31, [orcs, elves], 1)
+  for (const [id, [col, row]] of Object.entries(placements)) state.players[id]!.hex = h(col, row)
+  return { ...state, phase: 'Round', round: 1, turnOwner: 'home', firstGo: 'home', pending: null, ball: { hex: h(2, 2), carrier: null } }
 }
 
 describe('tapping during setup', () => {
@@ -76,22 +81,14 @@ describe('the setup selection (#151)', () => {
   it("is nobody during the computer's setup, or outside setup", () => {
     const state = setupState()
     expect(setupSelection(state, availableCommands(state), state.turnOwner)).toBeNull()
-    const start = createMatch(rulesV10, [orcs, elves], 1)
-    expect(setupSelection(start, availableCommands(start), null)).toBeNull()
+    const playing = roundWith({ 'home-blitzer-1': [5, 5] })
+    expect(setupSelection(playing, availableCommands(playing), null)).toBeNull()
   })
 })
 
 describe('tapping at kick-off and on decisions', () => {
   it('kicks at a hex in the receiving half, and explains anything else', () => {
-    let state = setupState()
-    for (const command of [
-      { type: 'place', playerId: 'away-lineman-1', hex: h(12, 5) },
-      { type: 'endSetup' },
-      { type: 'place', playerId: 'home-lineman-1', hex: h(5, 5) },
-      { type: 'endSetup' },
-    ] as const) {
-      state = engine.apply(state, command).state
-    }
+    const state: GameState = { ...roundWith({ 'away-lineman-1': [12, 5], 'home-lineman-1': [5, 5] }), phase: 'KickOff', round: 0, turnOwner: 'away' }
     const options = availableCommands(state)
     expect(tapHex(state, options, null, h(5, 3))).toEqual({ command: { type: 'kick', hex: h(5, 3) } })
     expect(tapHex(state, options, null, h(14, 3))).toEqual({ message: "Kick into the receiving team's half" })
@@ -115,17 +112,7 @@ describe('tapping at kick-off and on decisions', () => {
 describe('tapping during play', () => {
   /** Round 1: an Orc Blitzer at (5,5) on the move, an Elf at (8,5). */
   function moving(): GameState {
-    let state = setupState()
-    for (const command of [
-      { type: 'place', playerId: 'away-lineman-1', hex: h(10, 5) },
-      { type: 'endSetup' },
-      { type: 'place', playerId: 'home-blitzer-1', hex: h(5, 5) },
-      { type: 'endSetup' },
-    ] as const) {
-      state = engine.apply(state, command).state
-    }
-    state = { ...state, phase: 'Round', round: 1, turnOwner: 'home', pending: null, ball: { hex: h(2, 2), carrier: null } }
-    state.players['away-lineman-1']!.hex = h(8, 5)
+    const state = roundWith({ 'away-lineman-1': [8, 5], 'home-blitzer-1': [5, 5] })
     return engine.apply(state, { type: 'activate', playerId: 'home-blitzer-1', action: 'blitz' }).state
   }
 
@@ -139,17 +126,7 @@ describe('tapping during play', () => {
   describe('shortcuts from the actions pop-up (#293)', () => {
     /** Round 1, between activations: the Orc Blitzer at (5,5) selected, nobody activated yet, an Elf where given. */
     function between(elf: [number, number], status: 'standing' | 'prone' = 'standing'): GameState {
-      let state = setupState()
-      for (const command of [
-        { type: 'place', playerId: 'away-lineman-1', hex: h(10, 5) },
-        { type: 'endSetup' },
-        { type: 'place', playerId: 'home-blitzer-1', hex: h(5, 5) },
-        { type: 'endSetup' },
-      ] as const) {
-        state = engine.apply(state, command).state
-      }
-      state = { ...state, phase: 'Round', round: 1, turnOwner: 'home', pending: null, activation: null, ball: { hex: h(2, 2), carrier: null } }
-      state.players['away-lineman-1']!.hex = h(...elf)
+      const state = roundWith({ 'away-lineman-1': elf, 'home-blitzer-1': [5, 5] })
       state.players['away-lineman-1']!.status = status
       return state
     }
@@ -244,17 +221,15 @@ describe('tapping during play', () => {
     })
   })
 
-  it('picks a Dodge to keep going through a tackle zone, with stopping as the alternative', () => {
+  it('picks the Dodge for a step out of a tackle zone, and a plain step elsewhere', () => {
     const state = moving()
     const options = availableCommands(state)
-    // (7,5) is next to the Elf; with more path to go, the step is a Dodge.
-    state.players['home-blitzer-1']!.hex = h(6, 5)
+    expect(nextStep(options, h(6, 5), false)).toEqual({ command: { type: 'move', to: h(6, 5) }, stopInstead: null })
+    // Next to the Elf at (8,5), every step out is a Dodge; in a Blitz there's no Strength Disengage to stop with instead.
+    state.players['home-blitzer-1']!.hex = h(7, 5)
     const opts = availableCommands(state)
-    expect(nextStep(opts, h(7, 5), true)).toEqual({
-      command: { type: 'move', to: h(7, 5), dodge: true },
-      stopInstead: { type: 'move', to: h(7, 5) },
-    })
-    expect(nextStep(opts, h(7, 5), false)).toEqual({ command: { type: 'move', to: h(7, 5) }, stopInstead: null })
+    expect(nextStep(opts, h(6, 5), true)).toEqual({ command: { type: 'move', to: h(6, 5), dodge: true }, stopInstead: null })
+    expect(nextStep(opts, h(6, 5), false)).toEqual({ command: { type: 'move', to: h(6, 5), dodge: true }, stopInstead: null })
     expect(nextStep(options, h(12, 5), false)).toBeNull()
   })
 })
@@ -281,7 +256,7 @@ describe('stepping with the Strength Disengage (v11)', () => {
 // #154: with the Leap button on, a tap on a hex 1 or 2 away leaps there; nothing else does.
 describe('tapping with the Leap button on (v19)', () => {
   function dancerActivated(): GameState {
-    const state = createMatch(rulesV19, [rulesV19.rosters.orcs!, rulesV19.rosters.elves!], 1)
+    const state = createMatch(rulesV31, [rulesV31.rosters.orcs!, rulesV31.rosters.elves!], 1)
     for (const p of Object.values(state.players)) p.hex = null
     state.players['away-dancer-1']!.hex = h(10, 5)
     state.players['home-lineman-1']!.hex = h(9, 5)
@@ -305,7 +280,7 @@ describe('tapping with the Leap button on (v19)', () => {
 describe('stunnedToTurn: the Wait button asks first while a stunned player could still turn face up', () => {
   /** Round 1, the Orcs' go, with the Orc Blitzer 1 stunned at (5,5) and the Lineman 1 standing at (5,7). */
   function round(): GameState {
-    const state = createMatch(rulesV10, [orcs, elves], 1)
+    const state = createMatch(rulesV31, [orcs, elves], 1)
     state.players['home-blitzer-1']!.hex = h(5, 5)
     state.players['home-blitzer-1']!.status = 'stunned'
     state.players['home-lineman-1']!.hex = h(5, 7)

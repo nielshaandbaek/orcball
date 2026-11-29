@@ -13,10 +13,8 @@ export function TeamBlock({ team }: { team: TeamId }) {
   const game = useMatch((s) => s.game)!
   const computer = useMatch((s) => s.computer)
   const { name, momentum } = game.teams[team]
-  // Up to v30 a team spends at most one token a round (#265).
-  const momentumUsedThisRound = game.teams[team].momentumUsedThisRound && game.config.momentum.maxPerRound !== undefined
   const box = teamBox(game, team)
-  const momentumLabel = `${name} Momentum: ${momentum}${momentumUsedThisRound ? ' (used this round)' : ''}`
+  const momentumLabel = `${name} Momentum: ${momentum}`
   return (
     <div
       className={`team-box ${team}${box?.onGo ? ' on-go' : ''}`}
@@ -29,7 +27,7 @@ export function TeamBlock({ team }: { team: TeamId }) {
       <div className="team-head">
         <span className="team-name">{name}</span>
         {computer?.team === team && <span className="computer-tag">computer</span>}
-        <span className={`momentum${momentumUsedThisRound ? ' used' : ''}`} role="img" aria-label={momentumLabel} title={momentumLabel} data-momentum={momentum}>
+        <span className="momentum" role="img" aria-label={momentumLabel} title={momentumLabel} data-momentum={momentum}>
           <span className="token-coin" /> {momentum}
         </span>
         {box && box.double > 0 && (

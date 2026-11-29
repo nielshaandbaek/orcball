@@ -8,9 +8,9 @@ const THROWER = 'home-thrower-1'
 
 test('a pass flies once it leaves his hands, its shadow on the pitch; a failed one straight to where its scatters end (#171)', async ({ page }) => {
   await startWithElvesKicking(page)
-  await setUp(page, [['Lineman 1', 16, 9]])
+  await setUp(page, [['Thrower 1', 16, 9]])
   await setUp(page, [
-    ['Thrower 1', 5, 5],
+    ['Runner 1', 5, 5],
     ['Lineman 1', 8, 5],
   ])
   await hex(page, 1, 1).click()

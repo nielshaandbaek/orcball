@@ -1,4 +1,4 @@
-import { createMatch, engine, type GameState, reachableHexes, type RuleConfig, rulesV12 } from '@orcball/engine'
+import { createMatch, engine, type GameState, reachableHexes, type RuleConfig, rulesV33 } from '@orcball/engine'
 import { playRandomMatch } from './bot'
 
 // How fast the engine simulates, for planning the computer opponent's
@@ -15,7 +15,7 @@ export type BenchResult = {
 }
 
 /** States in play from `matches` random matches, every `every`th one. */
-export function samplePositions(matches: number, every = 5, config: RuleConfig = rulesV12): GameState[] {
+export function samplePositions(matches: number, every = 5, config: RuleConfig = rulesV33): GameState[] {
   const positions: GameState[] = []
   for (let seed = 1; seed <= matches; seed++) {
     const { file } = playRandomMatch(seed, { config })

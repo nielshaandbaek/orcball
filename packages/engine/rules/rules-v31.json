@@ -3,18 +3,14 @@
   "match": {
     "halves": 2,
     "roundsPerHalf": 6,
-    "touchdownEndsHalf": true,
-    "homeReceivesFirst": true,
     "playersOnPitch": 7,
     "doubleActivationPlayers": 2
   },
   "setup": {
-    "maxPlayersPerWideZone": 1,
-    "fieldAllAvailable": true
+    "maxPlayersPerWideZone": 1
   },
   "kickOff": {
-    "scatterDistanceDice": 2,
-    "scatterDistanceKeep": "lowest"
+    "scatterDistanceDice": 2
   },
   "activations": {
     "perRoundPerTeam": {
@@ -22,34 +18,21 @@
       "pass": 1,
       "handOff": 1,
       "foul": 1
-    },
-    "noEmptyActivation": true,
-    "cancelBeforeActing": true
+    }
   },
   "momentum": {
     "perHalf": 2
   },
   "movement": {
-    "disengageCost": 0,
     "sprintBonus": 1,
     "standUpMaDivisor": 2,
     "dodgeModifierPerExtraTackleZone": -1,
-    "dodgeBonus": 1,
-    "tackleZones": "dodgeOnLeaving",
-    "strengthDisengage": true,
-    "strengthDisengageMoveOnly": true
+    "dodgeBonus": 1
   },
   "blocking": {
-    "blockNeedsStanding": true,
     "assistValue": 1,
     "blitzBlockCost": 1,
     "shoveCrowdPushMargin": 2,
-    "shoveNeedsEqualStrength": true,
-    "missedTackleIsFailure": false,
-    "missedTackleChoice": true,
-    "blockSkillWithAssists": true,
-    "blockSkillAttackOnly": true,
-    "followUpBeforeBall": true,
     "tackleTarget": 6,
     "tackleModifierPerStrengthPoint": 1
   },
@@ -77,10 +60,7 @@
     "interceptionModifier": -3,
     "interceptionModifierPerTackleZone": -1,
     "bounceDistance": 1,
-    "throwInDistanceDice": 2,
-    "catchIsOptional": true,
-    "naturalTenAlwaysPasses": true,
-    "dropForgivenIfCaught": true
+    "throwInDistanceDice": 2
   },
   "rosters": {
     "orcs": {

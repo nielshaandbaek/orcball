@@ -1,4 +1,4 @@
-import { engine, exportMatch, importMatch, replay, rulesV10 } from '@orcball/engine'
+import { engine, exportMatch, importMatch, replay, rulesV33 } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
 import { readGoldens, writeGoldens } from './golden'
 
@@ -22,10 +22,10 @@ describe('golden replays', () => {
 
   for (const { name, golden } of goldens) {
     it(`${name} replays to the same final state and events`, () => {
-      const file = importMatch(exportMatch(golden.file), rulesV10)
-      expect(replay(file, rulesV10)).toEqual(golden.finalState)
+      const file = importMatch(exportMatch(golden.file), rulesV33)
+      expect(replay(file, rulesV33)).toEqual(golden.finalState)
       // Re-apply each command and compare the events it produces.
-      let state = replay(file, rulesV10, 0)
+      let state = replay(file, rulesV33, 0)
       const events = file.entries.filter((e) => !e.undone).flatMap((entry) => {
         const result = engine.apply(state, entry.command)
         state = result.state

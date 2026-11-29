@@ -53,13 +53,13 @@ describe('pick-up', () => {
 
   it("can't be stepped onto without the MA for it", () => {
     const state = active({ [BLITZER]: { col: 5, row: 5 } }, BLITZER, 'move', { at: [6, 5] })
-    state.activation!.maUsed = 7
+    state.activation!.maUsed = 6
     expect(engine.legalCommands(state)).not.toContainEqual(step(6, 5))
     expect(engine.legalCommands(state)).toContainEqual(step(5, 4))
   })
 
-  it('needs an AG roll at −1 per tackle zone when marked, and works even if the move stops there', () => {
-    // An Elf at (7,5) marks (6,5). Stepping in stops the move; 7 − 1 = 6 picks up.
+  it('needs an AG roll at −1 per tackle zone when marked, and he may move on', () => {
+    // An Elf at (7,5) marks (6,5). Stepping in is free; 7 − 1 = 6 picks up.
     const state = active({ [BLITZER]: { col: 5, row: 5 }, [ELF]: { col: 7, row: 5 } }, BLITZER, 'move', { at: [6, 5] }, [7])
     const after = run(engine, state, step(6, 5))
     expect(after.events).toContainEqual({
@@ -72,7 +72,7 @@ describe('pick-up', () => {
       playerId: BLITZER,
     })
     expect(after.state.ball.carrier).toBe(BLITZER)
-    expect(after.state.activation!.stopped).toBe(true)
+    expect(after.state.activation!.stopped).toBe(false)
   })
 
   it('bounces the ball and ends the activation on a failure', () => {
@@ -85,8 +85,9 @@ describe('pick-up', () => {
   })
 
   it('comes after a Dodge', () => {
-    // Dodge 6 succeeds; pick-up 7 − 1 succeeds, and the Blitzer can move on.
-    const state = active({ [BLITZER]: { col: 5, row: 5 }, [ELF]: { col: 7, row: 5 } }, BLITZER, 'move', { at: [6, 5] }, [6, 7])
+    // Marked at (5,5) by an Elf at (4,5), he Dodges into (6,5), which an Elf at (7,5) marks: 6 + 1 − 1 succeeds;
+    // pick-up 7 − 1 succeeds, and the Blitzer can move on.
+    const state = active({ [BLITZER]: { col: 5, row: 5 }, [ELF]: { col: 7, row: 5 }, [ELF2]: { col: 4, row: 5 } }, BLITZER, 'move', { at: [6, 5] }, [6, 7])
     const after = run(engine, state, step(6, 5, true))
     expect(rolls(after.events)).toEqual([
       ['Dodge', 6, true],
@@ -96,8 +97,8 @@ describe('pick-up', () => {
   })
 
   it('makes the ball bounce if the player falls Dodging onto it', () => {
-    // Dodge 2 fails; red 2 holds; the ball bounces W from (6,5) to (5,5), now empty.
-    const state = active({ [BLITZER]: { col: 5, row: 5 }, [ELF]: { col: 7, row: 5 } }, BLITZER, 'move', { at: [6, 5] }, [2, 2, 5, 4])
+    // Marked by an Elf at (4,5): Dodge 2 fails; red 2 holds; the ball bounces W from (6,5) to (5,5), now empty.
+    const state = active({ [BLITZER]: { col: 5, row: 5 }, [ELF]: { col: 7, row: 5 }, [ELF2]: { col: 4, row: 5 } }, BLITZER, 'move', { at: [6, 5] }, [2, 2, 5, 4])
     const after = run(engine, state, step(6, 5, true)).state
     expect(after.players[BLITZER]!.status).toBe('prone')
     expect(after.ball).toEqual({ hex: h(5, 5), carrier: null })
@@ -178,16 +179,6 @@ describe('pass', () => {
     expect(after.ball.carrier).toBe(BLITZER)
   })
 
-  it('offers a re-roll of a fumble even on a natural 10', () => {
-    // A natural 10 always passes, but with enough against it the modified result is still a fumble.
-    const state = throwing({}, [10, 4])
-    state.config = { ...state.config, ball: { ...state.config.ball, fumbleAtOrBelow: 10 } }
-    state.teams.home.momentum = 1
-    const fumbled = run(engine, state, pass(8, 5)).state
-    expect(fumbled.pending).toMatchObject({ kind: 'passing.throw', team: 'home' })
-    const accepted = run(engine, fumbled, decide('accept'))
-    expect(accepted.events).toContainEqual({ type: 'fumbled', playerId: THROWER })
-  })
 
   it('ends as failed if the receiver drops it', () => {
     // An Elf at (9,5) marks the Blitzer: pass 7 is accurate, catch 5 − 1 fails, the ball bounces SE to (8,6).

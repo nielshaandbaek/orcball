@@ -46,7 +46,7 @@ pnpm --filter @orcball/tools ai-match --home random --away novice --first-seed 1
 | --- | --- | --- |
 | `--home`, `--away` | `novice`, `random` | The two contenders; `--home` plays home in the first half of the run. A level can play with its own weights file, `novice:path/to/weights.json`, and with its own thinking time per decision in ms, `expert@10000` (both: `novice:weights.json@5000`). |
 | `--matches` | `20` | Matches in the run. |
-| `--rules` | `rules-v12` | Rules config id: `rules-v10` to `rules-v22`. Several, comma-separated, play the run under each and compare them. |
+| `--rules` | `rules-v33` | Rules config id: `rules-v31` to `rules-v33`. Several, comma-separated, play the run under each and compare them. |
 | `--rosters` | `orcs,elves` | Roster ids for home and away; with `--balance`, the first and second contender's. |
 | `--balance` | | Each contender keeps its roster, so the rosters swap sides halfway too, and the report compares the rosters. |
 | `--budget-ms` | | The computer's thinking time per decision for both sides, in ms. Left out, each level's own (`LEVEL_BUDGET_MS`, 10 000 for every level today). A contender's `@ms` wins over it. |
@@ -76,7 +76,7 @@ gh workflow run long-runs.yml -f run=balance -f level=intermediate -f matches=20
 
 The PRD's target is a win rate of 40–60% for either roster. Read the margin of error before acting on a result. Over 200 matches with a third drawn, about 133 are decisive, and the margin is about ±8 points. So even teams can show anything from about 42% to 58%.
 
-To check a rule change before playtesting it, give both versions: `--rules rules-v12,rules-v13`. Each version plays the same seeds, and a last table compares the balance and the PRD metrics side by side.
+To check a rule change before playtesting it, give both versions: `--rules rules-v32,rules-v33`. Each version plays the same seeds, and a last table compares the balance and the PRD metrics side by side.
 
 ## Tuning the weights
 

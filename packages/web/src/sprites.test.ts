@@ -1,4 +1,4 @@
-import { apply, type Command, createMatch, fromColRow, type GameEvent, rulesV10, rulesV23, rulesV24, forcedRng, type GameState } from '@orcball/engine'
+import { apply, type Command, createMatch, fromColRow, type GameEvent, rulesV31, forcedRng, type GameState } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
 import { ANIMS, bySheet, cuesOf, FRAME_MS, FRAMES, frameId, HOLD_MS, ONCE_MS, phaseOf, RUNNING_MS, sheetFor, spriteFrame, withCues } from './sprites'
 
@@ -13,9 +13,9 @@ describe('sheetFor: a player draws from art/sprites/<team>/<colour>/<position>.p
     '../../../art/sprites/orcs/red/lineman.png': 'orc-lineman-red',
     '../../../art/sprites/orcs/source/lineman.png': 'not a colour',
   })
-  const { orcs, humans } = rulesV24.rosters as Record<'orcs' | 'humans', (typeof rulesV24.rosters)[string]>
+  const { orcs, humans } = rulesV31.rosters as Record<'orcs' | 'humans', (typeof rulesV31.rosters)[string]>
   const file = { rosters: [orcs!, orcs!] as const }
-  const player = (id: string) => createMatch(rulesV24, [orcs!, orcs!], 1).players[id]!
+  const player = (id: string) => createMatch(rulesV31, [orcs!, orcs!], 1).players[id]!
 
   it('home in red, away in blue', () => {
     expect(sheetFor(file, player('home-lineman-1'), sheets)).toBe('orc-lineman-red')
@@ -29,13 +29,6 @@ describe('sheetFor: a player draws from art/sprites/<team>/<colour>/<position>.p
   it('none for a position or team without a sheet: the initials token', () => {
     expect(sheetFor(file, player('home-blitzer-1'), sheets)).toBeNull()
     expect(sheetFor({ rosters: [humans!, humans!] }, player('home-lineman-1'), sheets)).toBeNull()
-  })
-
-  it('finds a renamed position under its new id (black-orc is brute)', () => {
-    const rosters = [rulesV10.rosters.orcs!, rulesV10.rosters.elves!] as const
-    const blackOrc = createMatch(rulesV10, [...rosters], 1).players['home-black-orc-1']!
-    expect(blackOrc.position).toBe('black-orc')
-    expect(sheetFor({ rosters: [...rosters] }, blackOrc, sheets)).toBe('orc-brute-blue')
   })
 
   it('has every team in blue and red in the app', () => {
@@ -100,7 +93,7 @@ describe('cuesOf: what a command starts', () => {
 
   it('a real block through the engine: the Orc right of the Elf blocks facing left', () => {
     const at = (col: number, row: number) => fromColRow({ col, row })
-    let state = createMatch(rulesV23, [rulesV23.rosters.orcs!, rulesV23.rosters.elves!], 1)
+    let state = createMatch(rulesV31, [rulesV31.rosters.orcs!, rulesV31.rosters.elves!], 1)
     state.players['home-blitzer-1']!.hex = at(10, 5)
     state.players['away-lineman-1']!.hex = at(9, 5)
     for (const id of ['home-blitzer-1', 'away-lineman-1']) state.players[id]!.status = 'standing'
@@ -202,7 +195,7 @@ describe('a successful Tackle: the defender stumbles back and falls at once', ()
   /** An Orc Blitzer at (10,5) tackling an Elf Lineman at (9,5), the Tackle rolled a 9: the push hex is to be chosen. */
   function tackled(): GameState {
     const at = (col: number, row: number) => fromColRow({ col, row })
-    let state = createMatch(rulesV23, [rulesV23.rosters.orcs!, rulesV23.rosters.elves!], 1)
+    let state = createMatch(rulesV31, [rulesV31.rosters.orcs!, rulesV31.rosters.elves!], 1)
     state.players['home-blitzer-1']!.hex = at(10, 5)
     state.players['away-lineman-1']!.hex = at(9, 5)
     Object.assign(state, { pending: null, phase: 'Round', round: 1, kickingTeam: 'away', openingKicker: 'away', firstGo: 'home', turnOwner: 'home' })

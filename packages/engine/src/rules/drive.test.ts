@@ -1,16 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { rulesV10 } from '../config'
+
 import { createEngine } from '../engine'
 import { fromColRow, type Hex, hexKey } from '../hex'
-import { createMatch } from '../match'
-import { forcedRng } from '../rng'
 import type { Command, GameEvent, GameState } from '../state'
 import { RULE_MODULES } from '.'
 import { run, scene } from './test-helpers'
 
 const engine = createEngine(RULE_MODULES)
 const h = (col: number, row: number): Hex => fromColRow({ col, row })
-const { orcs, elves } = rulesV10.rosters as Record<'orcs' | 'elves', (typeof rulesV10.rosters)[string]>
 
 // Home (Orcs) scores in the right end zone (the last hex of each row), away
 // (Elves) in the left one.
@@ -21,9 +18,7 @@ const CATCHER = 'away-catcher-1'
 
 const activate = (playerId: string, action: 'move' | 'pass' | 'blitz' = 'move'): Command => ({ type: 'activate', playerId, action })
 const step = (col: number, row: number): Command => ({ type: 'move', to: h(col, row) })
-const place = (playerId: string, col: number, row: number): Command => ({ type: 'place', playerId, hex: h(col, row) })
 const wait: Command = { type: 'wait' }
-const endSetup: Command = { type: 'endSetup' }
 const types = (events: GameEvent[]) => events.map((e) => e.type)
 
 /** The Orc Blitzer carrying the ball at (16,5), two hexes from the end zone, an Elf far off. */
@@ -40,14 +35,14 @@ describe('touchdowns', () => {
     expect(after.state.teams.home.score).toBe(1)
   })
 
-  it('end the activation, the round and the drive', () => {
+  it('end the activation, the round and the half: each half is one drive (#194)', () => {
     const after = run(engine, nearlyThere(), activate(BLITZER), step(17, 5), step(18, 5))
     const tail = types(after.events).slice(types(after.events).indexOf('touchdown'))
-    expect(tail).toEqual(['touchdown', 'activationEnded', 'roundEnded', 'driveEnded', 'phaseChanged'])
+    expect(tail.slice(0, 4)).toEqual(['touchdown', 'activationEnded', 'roundEnded', 'halfEnded'])
     expect(after.state).toMatchObject({
       phase: 'Setup',
-      round: 1,
-      half: 1,
+      round: 0,
+      half: 2,
       kickingTeam: 'home',
       turnOwner: 'home',
       activation: null,
@@ -93,13 +88,6 @@ describe('touchdowns', () => {
     expect(run(engine, state, wait).state.teams.home.score).toBe(0)
   })
 
-  it('in the last round of a half end the half', () => {
-    const state = nearlyThere()
-    state.round = 4
-    const after = run(engine, state, activate(BLITZER), step(17, 5), step(18, 5))
-    expect(types(after.events)).toContain('halfEnded')
-    expect(after.state).toMatchObject({ phase: 'Setup', half: 2, round: 0 })
-  })
 })
 
 describe('a new drive', () => {
@@ -123,7 +111,7 @@ describe('a new drive', () => {
 describe('half time and full time', () => {
   it('resets Momentum and gives the second-half kick to the team that received first', () => {
     const state = scene({ [BLITZER]: { col: 5, row: 5 }, [ELF]: { col: 12, row: 9 } })
-    state.round = 4
+    state.round = 6
     state.teams.home.momentum = 0
     state.teams.away.momentum = 1
     const after = run(engine, state, wait, wait).state
@@ -134,7 +122,7 @@ describe('half time and full time', () => {
 
   it("refills a team's own Momentum, not the rules', when its roster sets one (#278)", () => {
     const state = scene({ [BLITZER]: { col: 5, row: 5 }, [ELF]: { col: 12, row: 9 } })
-    state.round = 4
+    state.round = 6
     Object.assign(state.teams.home, { momentum: 0, ownMomentum: 0 })
     Object.assign(state.teams.away, { momentum: 0, ownMomentum: 1 })
     const after = run(engine, state, wait, wait).state
@@ -150,64 +138,12 @@ describe('half time and full time', () => {
   ] as const)('ends the match after the second half: %i–%i is %s', (home, away, winner) => {
     const state = scene({ [BLITZER]: { col: 5, row: 5 }, [ELF]: { col: 12, row: 9 } })
     state.half = 2
-    state.round = 4
+    state.round = 6
     state.teams.home.score = home
     state.teams.away.score = away
     const after = run(engine, state, wait, wait)
     expect(after.state).toMatchObject({ phase: 'FullTime', winner })
     expect(after.events).toContainEqual({ type: 'matchEnded', score: { home, away }, winner })
     expect(engine.legalCommands(after.state)).toEqual([])
-  })
-})
-
-describe('a whole match', () => {
-  it('plays from the coin toss to full time', () => {
-    let state = createMatch(rulesV10, [orcs, elves], 1)
-    const toss = state.pending!.team === 'away' ? 'kick' : 'receive'
-    state = engine.apply(state, { type: 'decide', choice: toss }).state
-    expect(state.kickingTeam).toBe('away')
-    // Kicks: E for 1 each time, then a catch roll. 6 for the Orc, 4 for the Elf.
-    state = { ...state, rng: forcedRng([1, 1, 6, 1, 1, 4, 1, 1, 4]) }
-
-    const all: GameEvent[] = []
-    const play = (...commands: Command[]) => {
-      const result = run(engine, state, ...commands)
-      state = result.state
-      all.push(...result.events)
-    }
-
-    // First half, drive 1: the Elves kick to the Orc Blitzer, who catches it at (9,5).
-    play(place(CATCHER, 16, 9), endSetup, place(BLITZER, 9, 5), endSetup)
-    expect(state.phase).toBe('KickOff')
-    play({ type: 'kick', hex: h(8, 5) })
-    expect(state).toMatchObject({ phase: 'Round', round: 1, turnOwner: 'home', ball: { carrier: BLITZER } })
-
-    // Round 1: the Blitzer runs 8 hexes, Sprinting. Then both coaches Wait.
-    play(activate(BLITZER), ...[10, 11, 12, 13, 14, 15, 16, 17].map((c) => step(c, 5)), { type: 'endActivation' }, wait)
-    expect(state).toMatchObject({ round: 2, turnOwner: 'away' })
-
-    // Round 2: the Elves Wait; the Blitzer steps into the end zone. Touchdown.
-    play(wait, activate(BLITZER), step(18, 5))
-    expect(state.teams.home.score).toBe(1)
-    expect(state).toMatchObject({ phase: 'Setup', kickingTeam: 'home', round: 2 })
-
-    // Drive 2: the Orcs kick; the Elf Catcher takes it. Rounds 3 and 4 pass with Waits.
-    play(place(BLITZER, 5, 5), endSetup, place(CATCHER, 14, 5), endSetup, { type: 'kick', hex: h(13, 5) })
-    expect(state).toMatchObject({ phase: 'Round', round: 3, turnOwner: 'away', ball: { carrier: CATCHER } })
-    play(wait, wait, wait, wait)
-
-    // Half time: Momentum resets, and the Orcs kick off the second half.
-    expect(types(all)).toContain('halfEnded')
-    expect(state).toMatchObject({ phase: 'Setup', half: 2, round: 0, kickingTeam: 'home' })
-    expect(state.teams.home.momentum).toBe(2)
-
-    // Second half: one drive, four rounds of Waits.
-    play(place(BLITZER, 5, 5), endSetup, place(CATCHER, 14, 5), endSetup, { type: 'kick', hex: h(13, 5) })
-    expect(state).toMatchObject({ phase: 'Round', half: 2, round: 1 })
-    play(wait, wait, wait, wait, wait, wait, wait, wait)
-
-    expect(state).toMatchObject({ phase: 'FullTime', winner: 'home', teams: { home: { score: 1 }, away: { score: 0 } } })
-    expect(all.at(-1)).toEqual({ type: 'matchEnded', score: { home: 1, away: 0 }, winner: 'home' })
-    expect(JSON.parse(JSON.stringify(state))).toEqual(state)
   })
 })

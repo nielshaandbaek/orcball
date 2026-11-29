@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { rulesV16, rulesV26 } from '../config'
 import { createEngine } from '../engine'
 import { fromColRow, type Hex, hexKey } from '../hex'
 import type { Command, GameEvent, GameState } from '../state'
 import { RULE_MODULES } from '.'
 import { previewBlock } from './blocking'
-import { run, scene } from './test-helpers'
+import { run, scene, TEST_CONFIG } from './test-helpers'
 
 const engine = createEngine(RULE_MODULES)
 const h = (col: number, row: number): Hex => fromColRow({ col, row })
@@ -28,6 +27,9 @@ const CATCHER2 = 'away-catcher-2'
 const FAR_ELF = 'away-thrower-1'
 
 type Placements = Parameters<typeof scene>[0]
+
+/** Skills as the v16 rosters had them: Block, Brace, and Dodge and Catch for the Elf Catchers. */
+const V16_SKILLS: Record<string, ('Block' | 'Brace' | 'Dodge' | 'Catch')[]> = { blitzer: ['Block'], wardancer: ['Block'], lineman: ['Brace'], catcher: ['Dodge', 'Catch'] }
 
 function blockScene(placements: Placements, faces: number[] = [], action: 'block' | 'blitz' = 'block', attacker = ORC): GameState {
   const state = scene({ [FAR_ELF]: { col: 16, row: 8 }, ...placements }, faces)
@@ -131,16 +133,13 @@ describe('Shove', () => {
     expect(after.activation).toBeNull()
   })
 
-  it('does nothing when the attacker’s total is lower', () => {
-    // On away's go, an Elf Catcher (ST 2) shoves an Orc Lineman (ST 3).
+  it('isn’t offered when the attacker’s total is lower: only the Tackle', () => {
+    // On away's go, an Elf Catcher (ST 2) blocks an Orc Lineman (ST 3).
     const state = scene({ [CATCHER]: { col: 6, row: 5 }, [ORC_HELP]: { col: 5, row: 5 } })
     state.turnOwner = 'away'
     const active = run(engine, state, { type: 'activate', playerId: CATCHER, action: 'block' }).state
     const asked = run(engine, active, block(ORC_HELP)).state
-    expect(asked.pending?.choices[0]).toEqual({ id: 'shove', label: 'Shove (too weak: nothing happens)' })
-    const after = run(engine, asked, decide('shove'))
-    expect(after.state.players[ORC_HELP]!.hex).toEqual(h(5, 5))
-    expect(after.events).toContainEqual({ type: 'activationEnded', playerId: CATCHER, failed: false })
+    expect(asked.pending?.choices.map((c) => c.id)).toEqual(['tackle'])
   })
 
   describe('at the touchline', () => {
@@ -175,13 +174,14 @@ describe('Shove', () => {
 
     it('pushes into the crowd with a margin of 2: white die only', () => {
       // An Orc at (17,6) assists: 5 against 3. White 8: Out.
-      const after = run(engine, edge({ [ORC_HELP]: { col: 17, row: 6 } }, [8]), block(), decide('shove'))
-      expect(after.events).toContainEqual({ type: 'pushed', playerId: ELF, from: h(18, 5), to: null })
+      const pushed = run(engine, edge({ [ORC_HELP]: { col: 17, row: 6 } }, [8]), block(), decide('shove'))
+      expect(pushed.events).toContainEqual({ type: 'pushed', playerId: ELF, from: h(18, 5), to: null })
+      // The defender's hex is empty, so the attacker may follow up; the crowd injury comes after.
+      expect(pushed.state.pending?.kind).toBe('blocking.followUp')
+      const after = run(engine, pushed.state, decide('stay'))
       expect(after.events).toContainEqual({ type: 'injuryRolled', playerId: ELF, white: 8 })
       expect(events(after.events, 'armourRolled')).toEqual([])
       expect(after.state.players[ELF]).toMatchObject({ hex: null, status: 'out' })
-      // The defender's hex is empty, so the attacker may follow up.
-      expect(after.state.pending?.kind).toBe('blocking.followUp')
     })
   })
 })
@@ -189,21 +189,25 @@ describe('Shove', () => {
 describe('Tackle', () => {
   it('on a success pushes the defender and knocks them down', () => {
     // 5 + 1 = 6 succeeds. Push to (7,5). Red 7 ≥ TO 7 breaks, white 3: Stunned.
-    const after = run(engine, basic([5, 7, 3]), block(), decide('tackle'), pushTo(7, 5))
-    expect(after.events).toContainEqual(expect.objectContaining({ type: 'rolled', test: 'Tackle', natural: 5, success: true }))
+    // The follow-up is asked first; the knock-down once it's answered.
+    const pushed = run(engine, basic([5, 7, 3]), block(), decide('tackle'), pushTo(7, 5))
+    expect(pushed.events).toContainEqual(expect.objectContaining({ type: 'rolled', test: 'Tackle', natural: 5, success: true }))
+    expect(pushed.state.pending?.kind).toBe('blocking.followUp')
+    const after = run(engine, pushed.state, decide('stay'))
     expect(after.events).toContainEqual({ type: 'knockedDown', playerId: ELF })
     expect(after.events).toContainEqual({ type: 'injured', playerId: ELF, result: 'stunned' })
     expect(after.state.players[ELF]).toMatchObject({ hex: h(7, 5), status: 'stunned' })
-    expect(after.state.pending?.kind).toBe('blocking.followUp')
   })
 
-  it('on a failure does nothing and ends the activation', () => {
+  it('on a failure lets the defending coach choose; "nothing happens" ends the Block, no failure', () => {
     // 4 + 1 = 5 fails.
-    const after = run(engine, basic([4]), block(), decide('tackle'))
+    const missed = run(engine, basic([4]), block(), decide('tackle'))
+    expect(missed.state.pending?.kind).toBe('blocking.missChoice')
+    const after = run(engine, missed.state, decide('nothing'))
     expect(after.state.players[ELF]).toMatchObject({ hex: h(6, 5), status: 'standing' })
     expect(after.state.players[ORC]!.status).toBe('standing')
-    expect(after.events).toContainEqual({ type: 'activationEnded', playerId: ORC, failed: true })
-    expect(after.state.doubleActivation).toEqual({ team: 'away', left: 2 })
+    expect(after.events).toContainEqual({ type: 'activationEnded', playerId: ORC, failed: false })
+    expect(after.state.doubleActivation).toBeNull()
   })
 
   it('on a natural 1 knocks the attacker down instead', () => {
@@ -220,13 +224,13 @@ describe('Tackle', () => {
     state.teams.home.momentum = 1
     const failed = run(engine, state, block(), decide('tackle')).state
     expect(failed.pending).toMatchObject({ kind: 'blocking.tackle', team: 'home' })
-    const after = run(engine, failed, decide('reroll'), pushTo(6, 6))
+    const after = run(engine, failed, decide('reroll'), pushTo(6, 6), decide('stay'))
     expect(after.state.players[ELF]).toMatchObject({ hex: h(6, 6), status: 'prone' })
   })
 
   it('pushes into the crowd at the touchline whatever the margin, with no armour roll', () => {
     const state = blockScene({ [ORC]: { col: 17, row: 5 }, [ELF]: { col: 18, row: 5 } }, [6, 9])
-    const after = run(engine, state, block(), decide('tackle'))
+    const after = run(engine, state, block(), decide('tackle'), decide('stay'))
     expect(after.events).toContainEqual({ type: 'pushed', playerId: ELF, from: h(18, 5), to: null })
     expect(after.events).toContainEqual({ type: 'injuryRolled', playerId: ELF, white: 9 })
     expect(events(after.events, 'knockedDown')).toEqual([])
@@ -236,9 +240,10 @@ describe('Tackle', () => {
     // Tackle 6, push to (7,5), red 2 holds, white 1; the ball bounces E to (8,5).
     const state = basic([6, 2, 1, 1])
     state.ball = { hex: h(6, 5), carrier: ELF }
-    const after = run(engine, state, block(), decide('tackle'), pushTo(7, 5))
+    const pushed = run(engine, state, block(), decide('tackle'), pushTo(7, 5))
+    expect(pushed.state.pending?.kind).toBe('blocking.followUp')
+    const after = run(engine, pushed.state, decide('stay'))
     expect(after.state.ball).toEqual({ hex: h(8, 5), carrier: null })
-    expect(after.state.pending?.kind).toBe('blocking.followUp')
   })
 })
 
@@ -270,7 +275,7 @@ describe('push-backs', () => {
     // The ball lies at (6,4), the only empty push hex; it bounces E to (7,4).
     const state = basic([1], { [ELF2]: { col: 7, row: 5 }, [CATCHER]: { col: 6, row: 6 } })
     state.ball = { hex: h(6, 4), carrier: null }
-    const after = run(engine, state, block(), decide('shove')).state
+    const after = run(engine, state, block(), decide('shove'), decide('stay')).state
     expect(after.ball).toEqual({ hex: h(7, 4), carrier: null })
   })
 })
@@ -284,8 +289,7 @@ describe('a Tackle onto a loose ball', () => {
       { [ORC]: { col: 5, row: 5 }, [ELF]: { col: 6, row: 5 }, [ELF2]: { col: 7, row: 5 }, [CATCHER]: { col: 6, row: 6 }, [CATCHER2]: { col: 7, row: 4 }, [FAR_ELF]: { col: 16, row: 8 } },
       [9, 2, 1, 1, 9],
     )
-    state.config = rulesV16
-    for (const p of Object.values(state.players)) p.skills = [...(rulesV16.rosters[p.team === 'home' ? 'orcs' : 'elves']!.positions[p.position]?.skills ?? [])]
+    for (const p of Object.values(state.players)) p.skills = [...(V16_SKILLS[p.position] ?? [])]
     state.teams.home.momentum = 0
     state.teams.away.momentum = 0
     state.ball = { hex: h(6, 4), carrier: null }
@@ -307,9 +311,9 @@ describe('a Tackle onto a loose ball', () => {
       { [ORC]: { col: 5, row: 5 }, [ELF]: { col: 6, row: 5 }, [ELF2]: { col: 7, row: 5 }, [CATCHER]: { col: 6, row: 6 }, [CATCHER2]: { col: 7, row: 4 }, [FAR_ELF]: { col: 16, row: 8 } },
       [9, 2, 1, 1, 9],
     )
-    Object.assign(state, { config: rulesV16, half: 2, round: rulesV16.match.roundsPerHalf })
+    Object.assign(state, { half: 2, round: TEST_CONFIG.match.roundsPerHalf })
     for (const p of Object.values(state.players)) {
-      p.skills = [...(rulesV16.rosters[p.team === 'home' ? 'orcs' : 'elves']!.positions[p.position]?.skills ?? [])]
+      p.skills = [...(V16_SKILLS[p.position] ?? [])]
       if (p.id !== ORC) p.activatedThisRound = true
     }
     state.teams.home.momentum = 0
@@ -331,7 +335,7 @@ describe('Blitz', () => {
 
   it('moves, then blocks for 1 hex of MA', () => {
     const state = run(engine, blitz(), step(4, 5), step(5, 5)).state
-    expect(state.activation).toMatchObject({ maUsed: 2, stopped: true })
+    expect(state.activation).toMatchObject({ maUsed: 2 })
     expect(engine.legalCommands(state)).toContainEqual(block())
     const asked = run(engine, state, block()).state
     expect(asked.activation).toMatchObject({ maUsed: 3, blocked: true })
@@ -381,24 +385,21 @@ describe('Blitz', () => {
       BLITZER,
     )
     state.ball = { hex: h(6, 5), carrier: ELF }
-    const after = run(engine, state, step(4, 5), step(5, 5), block(), decide('tackle'), pushTo(7, 5))
+    const after = run(engine, state, step(4, 5), step(5, 5), block(), decide('tackle'), pushTo(7, 5), decide('stay'), decide('catch'))
     expect(after.state.ball).toEqual({ hex: h(9, 5), carrier: null })
     expect(after.state.pending).toBeNull()
     expect(after.events).toContainEqual({ type: 'activationEnded', playerId: BLITZER, failed: true })
   })
 
-  it('ends on a failed Tackle', () => {
+  it('waits on the defending coach after a missed Tackle', () => {
     const after = run(engine, blitz([3]), step(4, 5), step(5, 5), block(), decide('tackle')).state
-    expect(after.activation).toBeNull()
-    expect(after.doubleActivation).toEqual({ team: 'away', left: 2 })
+    expect(after.pending).toMatchObject({ kind: 'blocking.missChoice', team: 'away' })
   })
 })
 
 describe('Strip Ball (#198): a Shove that moves the carrier knocks the ball loose', () => {
-  // The v11 order (follow-up before the ball), as in every version a roster could have it in.
   function stripScene(extra: Placements = {}, faces: number[] = [], defenderSkills: string[] = [], action: 'block' | 'blitz' = 'block'): GameState {
     const state = scene({ [FAR_ELF]: { col: 16, row: 8 }, [ORC]: { col: 5, row: 5 }, [ELF]: { col: 6, row: 5 }, ...extra }, faces)
-    state.config = rulesV26
     for (const p of Object.values(state.players)) p.skills = p.id === ORC ? ['Strip Ball'] : p.id === ELF ? (defenderSkills as typeof p.skills) : []
     state.teams.home.momentum = 0
     state.teams.away.momentum = 0
@@ -477,7 +478,6 @@ describe('Dump-Off (#225): a quick pass before the block', () => {
   /** The Orc about to block the carrier; the Elves' team-mate at (8,5), 2 hexes off. */
   function dumpScene(extra: Placements = {}, faces: number[] = [], { skills = ['Dump-Off'], awayMomentum = 0 } = {}): GameState {
     const state = scene({ [FAR_ELF]: { col: 16, row: 8 }, [ORC]: { col: 5, row: 5 }, [CARRIER]: { col: 6, row: 5 }, [MATE]: { col: 8, row: 5 }, ...extra }, faces)
-    state.config = rulesV26
     for (const p of Object.values(state.players)) p.skills = p.id === CARRIER ? (skills as typeof p.skills) : []
     state.teams.home.momentum = 0
     state.teams.away.momentum = awayMomentum
@@ -576,7 +576,6 @@ describe('Juggernaut (#235): in a Blitz, no crowd margin, and a missed Tackle pu
   // An Orc Blitzer (ST 3) with Juggernaut against an Elf Lineman (ST 3).
   function juggScene(extra: Placements = {}, faces: number[] = [], action: 'block' | 'blitz' = 'blitz', { skill = true, elfSkills = [] as string[] } = {}): GameState {
     const state = scene({ [FAR_ELF]: { col: 16, row: 8 }, [BLITZER]: { col: 5, row: 5 }, [ELF]: { col: 6, row: 5 }, ...extra }, faces)
-    state.config = rulesV26
     for (const p of Object.values(state.players)) p.skills = p.id === BLITZER && skill ? ['Juggernaut'] : p.id === ELF ? (elfSkills as typeof p.skills) : []
     state.teams.home.momentum = 0
     state.teams.away.momentum = 0

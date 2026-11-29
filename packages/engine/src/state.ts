@@ -46,12 +46,6 @@ export type Player = {
   status: PlayerStatus
   activatedThisRound: boolean
   winded: boolean
-  /**
-   * The round he went off the pitch for the drive (Out, or Stunned in the
-   * crowd), counted through the match from 1, for his return (v21, #177).
-   * Cleared when he's set up again.
-   */
-  offInRound?: number
 }
 
 export type ActionType = 'move' | 'block' | 'blitz' | 'pass' | 'handOff' | 'foul'
@@ -71,7 +65,6 @@ export type TeamState = {
    */
   ownMomentum?: number
   /** Whether the team has spent Momentum this round (limits it to one per round up to v30). */
-  momentumUsedThisRound: boolean
   usedThisRound: UsedLimits
 }
 
@@ -79,14 +72,12 @@ export type TeamState = {
 export type Activation = {
   playerId: string
   action: ActionType
-  /** MA spent so far, including standing up and Disengages. */
+  /** MA spent so far, including standing up. */
   maUsed: number
-  /** True once the player can't move any further: entered an enemy tackle zone without dodging, or Strength Disengaged. */
+  /** True once the player can't move any further: he Strength Disengaged. */
   stopped: boolean
   /** True once the player has taken a step this activation. */
   moved: boolean
-  /** The hex the player just dodged into: leaving it costs no extra MA. */
-  freeLeave: Hex | null
   /** True once the player has made their block (Block and Blitz allow one). */
   blocked: boolean
   /** The player was Winded before this activation cleared it: set back if the activation is cancelled (v16). */
@@ -140,8 +131,8 @@ export type GameState = {
   turnOwner: TeamId
   /** The team that kicks off this drive; it also sets up first. */
   kickingTeam: TeamId
-  /** The team that kicked off the first half, once the coin toss is settled. The other kicks off the second. */
-  openingKicker: TeamId | null
+  /** The team that kicked off the first half: the away team (#194). The other kicks off the second. */
+  openingKicker: TeamId
   /** Who took the first go this round; the next round starts with the other team. */
   firstGo: TeamId
   lastGoWasWait: boolean
@@ -242,7 +233,6 @@ export type GameEvent =
   /** A crowd-pushed player who wasn't hurt: into the reserves until the next kick-off. */
   | { type: 'toReserves'; playerId: string; thickSkull?: true }
   /** A player off the pitch for the drive back on, in his own end zone (v21, #177). */
-  | { type: 'playerReturned'; playerId: string; hex: Hex }
   | { type: 'phaseChanged'; from: Phase; to: Phase }
   | { type: 'activated'; playerId: string; action: ActionType }
   | { type: 'activationEnded'; playerId: string; failed: boolean }
@@ -261,7 +251,6 @@ export type GameEvent =
   | { type: 'ballOut'; lastHex: Hex }
   | { type: 'ballCaught'; playerId: string }
   | { type: 'ballSettled'; hex: Hex }
-  | { type: 'coinTossChoice'; team: TeamId; choice: 'kick' | 'receive' }
   | { type: 'placed'; playerId: string; hex: Hex }
   | { type: 'unplaced'; playerId: string }
   | { type: 'setupEnded'; team: TeamId }
