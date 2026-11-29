@@ -242,9 +242,11 @@ h2 { font-size: 1.1rem; }
 
 .board-prompt {
   position: absolute; transform: translate(14px, -50%); z-index: 2; max-width: 18rem;
-  background: #10140d; border: 2px solid var(--accent); border-radius: 8px; padding: 0.6rem 0.7rem;
-  display: grid; gap: 0.4rem; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  background: color-mix(in srgb, #10140d 50%, transparent); border: 2px solid var(--accent); border-radius: 8px; padding: 0.6rem 0.7rem;
+  display: grid; gap: 0.4rem; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
 }
+/* See-through like the setup panel: the pitch shows through the pop-up and its buttons (all but the main one). */
+.board-prompt button:not(.primary):not(:disabled) { background: color-mix(in srgb, #273022 55%, transparent); }
 .board-prompt.flip { transform: translate(calc(-100% - 14px), -50%); }
 .board-prompt .who { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
 .board-prompt .odds { font-variant-numeric: tabular-nums; }
