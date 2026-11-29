@@ -434,6 +434,7 @@ h2 { font-size: 1.1rem; }
 /* The commands pop-up on an empty hex (#258), and the player's stats line at the top of his pop-ups. */
 .go-prompt { width: max-content; }
 .commands.in-popup { grid-template-columns: auto auto auto; gap: 0.35rem; }
+.commands.in-popup.asking { grid-template-columns: auto auto; }
 .commands.in-popup .ask { grid-column: 1 / -1; margin: 0; color: var(--accent); font-size: 0.85rem; max-width: 16rem; }
 .board-prompt .who.player-line { display: grid; gap: 0.05rem; text-transform: none; letter-spacing: normal; font-size: inherit; }
 .player-line .player-line-name { color: var(--ink); font-weight: 700; font-size: 0.85rem; }
