@@ -5,14 +5,14 @@ import { action, centre, declare, expectLog, hex, inLog, setUp, startWithElvesKi
 // rules themselves are tested in the engine; these check the UI drives them.
 
 const BLITZER = 'home-blitzer-1'
-const BLACK_ORC = 'home-black-orc-1'
-const ELF = 'away-lineman-1'
+const BRUTE = 'home-brute-1'
+const ELF = 'away-thrower-1'
 const ORC_LINEMAN = 'home-lineman-1'
 
 test('start a match and set up both teams', async ({ page }) => {
   await startWithElvesKicking(page)
   await setUp(page, [
-    ['Lineman 1', 12, 5],
+    ['Thrower 1', 12, 5],
     ['Catcher 1', 14, 3],
   ])
   await expect(page.locator('.setup h2')).toHaveText('Orcs set up (receiving)')
@@ -23,7 +23,7 @@ test('start a match and set up both teams', async ({ page }) => {
   await hex(page, 12, 7).click()
   await expect(page.locator('.message')).toHaveText('Set up in your own half')
   await hex(page, 7, 5).click()
-  await setUp(page, [['Black Orc 1', 8, 3]])
+  await setUp(page, [['Brute 1', 8, 3]])
   await expect(page.locator('[data-when]')).toContainText('Kick-off')
   await expect(token(page, ELF)).toBeVisible()
   await expect(token(page, BLITZER)).toBeVisible()
@@ -52,7 +52,7 @@ test('setup starts with the first bench player selected, and moves on after each
 
 test('move a player', async ({ page }) => {
   await startWithElvesKicking(page)
-  await setUp(page, [['Lineman 1', 16, 9]])
+  await setUp(page, [['Thrower 1', 16, 9]])
   await setUp(page, [['Blitzer 1', 9, 5]])
   await hex(page, 1, 1).click()
   // Touchback, in the centre too (#137): the Orcs give the ball to the Blitzer.
@@ -64,7 +64,7 @@ test('move a player', async ({ page }) => {
   await tapPlayer(page, BLITZER)
   await action(page, 'Move').click()
   await hex(page, 12, 5).click()
-  await expect(page.locator('.card.active')).toContainText('MA used 3 of 6')
+  await expect(page.locator('.card.active')).toContainText('MA used 3 of 5')
   expect(await centre(page, BLITZER)).not.toBe(before)
   // Marked as done once the activation ends, not while it's under way.
   await expect(token(page, BLITZER)).not.toHaveClass(/\bdone\b/)
@@ -74,7 +74,7 @@ test('move a player', async ({ page }) => {
 
 test('a tapped move is walked a hex at a time, and the board waits for it (#112)', async ({ page }) => {
   await startWithElvesKicking(page)
-  await setUp(page, [['Lineman 1', 16, 9]])
+  await setUp(page, [['Thrower 1', 16, 9]])
   await setUp(page, [['Blitzer 1', 9, 5]])
   await hex(page, 1, 1).click()
   await tapPlayer(page, BLITZER)
@@ -93,7 +93,7 @@ test('a tapped move is walked a hex at a time, and the board waits for it (#112)
   await expect(page.locator('.board-frame.walking')).toHaveCount(1)
   await hex(page, 10, 4).click()
   await expect(page.locator('.board-frame.walking')).toHaveCount(0)
-  await expect(page.locator('.card.active')).toContainText('MA used 3 of 6')
+  await expect(page.locator('.card.active')).toContainText('MA used 3 of 5')
   const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen)
   expect(new Set(seen).size).toBe(3)
   expect(await centre(page, BLITZER)).toBe(seen.at(-1))
@@ -101,7 +101,7 @@ test('a tapped move is walked a hex at a time, and the board waits for it (#112)
 
 test('hovering a reachable hex shows the path; a click walks it (#113)', async ({ page }) => {
   await startWithElvesKicking(page)
-  await setUp(page, [['Lineman 1', 16, 9]])
+  await setUp(page, [['Thrower 1', 16, 9]])
   await setUp(page, [['Blitzer 1', 9, 5]])
   await hex(page, 1, 1).click()
   await tapPlayer(page, BLITZER)
@@ -121,17 +121,17 @@ test('hovering a reachable hex shows the path; a click walks it (#113)', async (
   await hex(page, 12, 5).hover()
   await hex(page, 12, 5).click()
   await expect(page.locator('.board-frame.walking')).toHaveCount(0)
-  await expect(page.locator('.card.active')).toContainText('MA used 3 of 6')
+  await expect(page.locator('.card.active')).toContainText('MA used 3 of 5')
   await expect(path).toHaveCount(0)
 })
 
 test('rules v16: Cancel a Move before doing anything, then Block instead (#121, #103)', async ({ page }) => {
-  await startWithElvesKicking(page, 'rules-v16')
+  await startWithElvesKicking(page)
   await setUp(page, [['Catcher 1', 10, 5]])
-  await setUp(page, [['Black Orc 1', 9, 5]])
+  await setUp(page, [['Brute 1', 9, 5]])
   await hex(page, 1, 1).click()
-  await tapPlayer(page, BLACK_ORC)
-  await tapPlayer(page, BLACK_ORC)
+  await tapPlayer(page, BRUTE)
+  await tapPlayer(page, BRUTE)
   await action(page, 'Move').click()
   // His controls are in his pop-up on the board (#253): tapping him opens it.
   await activationControl(page, 'Cancel')
@@ -140,23 +140,23 @@ test('rules v16: Cancel a Move before doing anything, then Block instead (#121, 
   // Nothing done yet: Cancel is offered, and End activation, which he can't use, isn't shown (#298).
   await expect(actions.getByRole('button', { name: 'End activation' })).toHaveCount(0)
   await actions.getByRole('button', { name: 'Cancel' }).click()
-  await expectLog(page, "Orcs Black Orc 1's activation is cancelled")
+  await expectLog(page, "Orcs Brute 1's activation is cancelled")
 
   // He's still the Orcs' to activate, and can Block instead.
   await expect(page.locator('.team-box.on-go .team-name')).toHaveText('Orcs')
   await action(page, 'Block').click()
   await tapPlayer(page, 'away-catcher-1')
   await declare(page, 'Shove')
-  await expectLog(page, 'Orcs Black Orc 1 blocks Elves Catcher 1: 4 against 2')
+  await expectLog(page, 'Orcs Brute 1 blocks Elves Catcher 1: 4 against 2')
 })
 
 test('block', async ({ page }) => {
   await startWithElvesKicking(page)
-  await setUp(page, [['Lineman 1', 10, 5]])
-  await setUp(page, [['Black Orc 1', 9, 5]])
+  await setUp(page, [['Thrower 1', 10, 5]])
+  await setUp(page, [['Brute 1', 9, 5]])
   await hex(page, 1, 1).click()
-  await tapPlayer(page, BLACK_ORC)
-  await tapPlayer(page, BLACK_ORC)
+  await tapPlayer(page, BRUTE)
+  await tapPlayer(page, BRUTE)
   await action(page, 'Block').click()
   // A Block doesn't move him: no path and no reach shading on the board (#113).
   await hex(page, 7, 5).hover()
@@ -176,18 +176,18 @@ test('block', async ({ page }) => {
   await hex(page, 11, 5).click()
   await prompt.getByRole('button', { name: 'Stay' }).click()
 
-  await expectLog(page, 'Orcs Black Orc 1 blocks Elves Lineman 1: 4 against 3')
-  await expectLog(page, 'Elves Lineman 1 is pushed to (11, 5)')
+  await expectLog(page, 'Orcs Brute 1 blocks Elves Thrower 1: 4 against 3')
+  await expectLog(page, 'Elves Thrower 1 is pushed to (11, 5)')
   await expect(page.locator('.team-box.on-go .team-name')).toHaveText('Elves')
 })
 
 test('see the odds of a block, then cancel it: nothing is declared (#180)', async ({ page }) => {
   await startWithElvesKicking(page)
-  await setUp(page, [['Lineman 1', 10, 5]])
-  await setUp(page, [['Black Orc 1', 9, 5]])
+  await setUp(page, [['Thrower 1', 10, 5]])
+  await setUp(page, [['Brute 1', 9, 5]])
   await hex(page, 1, 1).click()
-  await tapPlayer(page, BLACK_ORC)
-  await tapPlayer(page, BLACK_ORC)
+  await tapPlayer(page, BRUTE)
+  await tapPlayer(page, BRUTE)
   await action(page, 'Block').click()
   await tapPlayer(page, ELF)
   const prompt = page.locator('[data-declare="block"]')
@@ -200,24 +200,25 @@ test('see the odds of a block, then cancel it: nothing is declared (#180)', asyn
   await expect(page.locator('.card.active')).toBeVisible()
   await tapPlayer(page, ELF)
   await declare(page, 'Shove')
-  await expectLog(page, 'Orcs Black Orc 1 blocks Elves Lineman 1: 4 against 3')
+  await expectLog(page, 'Orcs Brute 1 blocks Elves Thrower 1: 4 against 3')
 })
 
 test('see the odds of a foul before kicking: armour and ejection (#180)', async ({ page }) => {
   await startWithElvesKicking(page)
-  await setUp(page, [['Lineman 1', 10, 5]])
-  await setUp(page, [['Black Orc 1', 9, 5], ['Lineman 1', 8, 4]])
-  await hex(page, 1, 1).click()
-  // The Black Orc Tackles the Elf down.
-  await tapPlayer(page, BLACK_ORC)
-  await tapPlayer(page, BLACK_ORC)
+  await setUp(page, [['Thrower 1', 10, 5]])
+  await setUp(page, [['Brute 1', 9, 5], ['Lineman 1', 8, 4]])
+  // A kick at (2,1) goes out too; with the dice that follow, the Brute's Tackle lands.
+  await hex(page, 2, 1).click()
+  // The Brute Tackles the Elf down.
+  await tapPlayer(page, BRUTE)
+  await tapPlayer(page, BRUTE)
   await action(page, 'Block').click()
   await tapPlayer(page, ELF)
   await declare(page, 'Tackle')
   const prompt = page.locator('.board-prompt')
   await hex(page, 11, 5).click()
   await prompt.getByRole('button', { name: 'Stay' }).click()
-  await expectLog(page, 'Elves Lineman 1 is knocked down')
+  await expectLog(page, 'Elves Thrower 1 is knocked down')
   await page.getByRole('button', { name: 'Wait', exact: true }).click()
 
   // The Orc Lineman walks up and kicks him.
@@ -225,7 +226,7 @@ test('see the odds of a foul before kicking: armour and ejection (#180)', async 
   await tapPlayer(page, ORC_LINEMAN)
   await action(page, 'Foul').click()
   await hex(page, 10, 5).click()
-  await expect(page.locator('.card.active')).toContainText('MA used 2 of 5') // there, his walk done
+  await expect(page.locator('.card.active')).toContainText('MA used 2 of 4') // there, his walk done
   await tapPlayer(page, ELF)
   const foul = page.locator('[data-declare="foul"]')
   await expect(foul.locator('.odds')).toHaveText(['Foul: Ejected (20%)'])
@@ -234,22 +235,23 @@ test('see the odds of a foul before kicking: armour and ejection (#180)', async 
   await inLog(page, (lines) => expect(lines).not.toContainText('fouls'))
   await tapPlayer(page, ELF)
   await declare(page, 'Foul')
-  await expectLog(page, 'fouls Elves Lineman 1')
+  await expectLog(page, 'fouls Elves Thrower 1')
 })
 
 test('score a touchdown', async ({ page }) => {
   await startWithElvesKicking(page)
-  await setUp(page, [['Lineman 1', 16, 9]])
+  await setUp(page, [['Thrower 1', 16, 9]])
   await setUp(page, [['Blitzer 1', 9, 5]])
   await hex(page, 1, 1).click()
   await tapPlayer(page, BLITZER)
 
-  // Round 1: the Blitzer runs 8 hexes with the ball (Sprinting), then both sides Wait.
+  // Round 1: the Blitzer runs 6 hexes with the ball (Sprinting), then both sides Wait.
   await tapPlayer(page, BLITZER)
   await action(page, 'Move').click()
-  await hex(page, 17, 5).click()
-  await expect(page.locator('.card.active')).toContainText('MA used 8 of 6')
+  await hex(page, 15, 5).click()
+  await expect(page.locator('.card.active')).toContainText('MA used 6 of 5')
   await (await activationControl(page, 'End activation')).click()
+  await page.getByRole('button', { name: 'Wait', exact: true }).click()
   await page.getByRole('button', { name: 'Wait', exact: true }).click()
   await expect(page.locator('[data-when]')).toContainText('Round 2')
 
@@ -259,10 +261,12 @@ test('score a touchdown', async ({ page }) => {
   await action(page, 'Move').click()
   await hex(page, 18, 5).click()
 
-  // He's shown in the end zone first, with no banner yet; then the banner, and the pitch is cleared.
-  const endZone = await hex(page, 18, 5).boundingBox()
-  const scorer = await token(page, BLITZER).boundingBox()
-  expect(Math.abs(scorer!.x + scorer!.width / 2 - (endZone!.x + endZone!.width / 2))).toBeLessThan(4)
+  // He's shown in the end zone first, once his 3-hex walk is done, with no banner yet; then the banner, and the pitch is cleared.
+  const endZone = (await hex(page, 18, 5).boundingBox())!
+  await expect.poll(async () => {
+    const scorer = (await token(page, BLITZER).boundingBox())!
+    return Math.abs(scorer.x + scorer.width / 2 - (endZone.x + endZone.width / 2))
+  }, { intervals: [50] }).toBeLessThan(4)
   await expect(page.locator('[data-centre-banner]')).toHaveCount(0)
   // Nor the ball, which would cover him as he celebrates (#208).
   await expect(page.locator('[data-ball]')).toHaveCount(0)
@@ -275,7 +279,7 @@ test('score a touchdown', async ({ page }) => {
 
 test('blitz, then keep moving', async ({ page }) => {
   await startWithElvesKicking(page)
-  await setUp(page, [['Lineman 1', 11, 5]])
+  await setUp(page, [['Thrower 1', 11, 5]])
   await setUp(page, [['Blitzer 1', 9, 5]])
   await hex(page, 1, 1).click()
   await tapPlayer(page, BLITZER)
@@ -288,31 +292,31 @@ test('blitz, then keep moving', async ({ page }) => {
   await action(page, 'Blitz').click()
   await expect(blitz('home')).toHaveAttribute('data-free', 'false')
   await expect(blitz('home')).toHaveClass(/\bused\b/)
-  await expect(page.locator('.team-box.home')).toHaveAttribute('title', 'Orcs’ go: 1 player left to activate, Blitz used')
+  await expect(page.locator('.team-box.home')).toHaveAttribute('title', 'Orcs’ go: 7 players left to activate, Blitz used')
   await expect(blitz('away')).toHaveAttribute('data-free', 'true')
   await hex(page, 10, 5).click()
   await tapPlayer(page, ELF)
   await declare(page, 'Shove')
   const prompt = page.locator('.board-prompt')
   await hex(page, 12, 5).click()
-  await prompt.getByRole('button', { name: 'Follow up' }).click()
-  await expect(page.locator('.card.active')).toContainText('MA used 2 of 6')
+  await prompt.getByRole('button', { name: 'Stay' }).click()
+  await expect(page.locator('.card.active')).toContainText('MA used 2 of 5')
 
-  // Back two hexes, Disengaging from the Elf: 3 more MA.
-  await hex(page, 9, 5).click()
-  await expect(page.locator('.card.active')).toContainText('MA used 5 of 6')
-  await expectLog(page, 'Elves Lineman 1 is pushed to (12, 5)')
+  // Back two hexes, out of reach of the Elf: 2 more MA.
+  await hex(page, 8, 5).click()
+  await expect(page.locator('.card.active')).toContainText('MA used 4 of 5')
+  await expectLog(page, 'Elves Thrower 1 is pushed to (12, 5)')
 })
 
-test('rules v12: an Elf Lineman Braces against the Blitzer', async ({ page }) => {
-  await startWithElvesKicking(page, 'rules-v12')
+test('an Elf Lineman Braces against the Blitzer', async ({ page }) => {
+  await startWithElvesKicking(page)
   await setUp(page, [['Lineman 1', 10, 5]])
   await setUp(page, [['Blitzer 1', 9, 5]])
   await hex(page, 1, 1).click()
   await tapPlayer(page, BLITZER)
   await tapPlayer(page, BLITZER)
   await action(page, 'Block').click()
-  await tapPlayer(page, ELF)
+  await tapPlayer(page, 'away-lineman-1')
   const prompt = page.locator('.board-prompt')
   // Before declaring, both odds: he may still Brace (#180).
   await expect(prompt.locator('.odds')).toHaveText(['Block: ST 3 against 3', 'With Brace: Shove (N/A), Tackle (50%)'])
@@ -327,15 +331,15 @@ test('rules v12: an Elf Lineman Braces against the Blitzer', async ({ page }) =>
   await expectLog(page, 'Elves Lineman 1 braces')
 })
 
-test.describe('rules v11', () => {
-  // The Blitzer starts next to an Elf Lineman, ST 3 each: it may Strength Disengage.
+test.describe('Strength Disengage', () => {
+  // The Blitzer starts next to the Elf Thrower, ST 3 each: it may Strength Disengage.
   async function marked(page: Page) {
-    await startWithElvesKicking(page, 'rules-v11')
-    await setUp(page, [['Lineman 1', 10, 5]])
+    await startWithElvesKicking(page)
+    await setUp(page, [['Thrower 1', 10, 5]])
     await setUp(page, [['Blitzer 1', 9, 5]])
     await hex(page, 1, 1).click()
     await tapPlayer(page, BLITZER)
-    await expect(page.locator('[data-when]')).toContainText('Rules v11')
+    await expect(page.locator('[data-when]')).toContainText('Rules v31')
     // The Orcs received, so they have the initiative in round 1.
     await expect(page.locator('.scorebar .round')).toHaveClass(/\bhome\b/)
     await inLog(page, (lines) => expect(lines.locator('li.round-start')).toHaveText('Round 1: Orcs go first'))
@@ -348,7 +352,7 @@ test.describe('rules v11', () => {
     await hex(page, 8, 5).click()
     await expect(page.locator('.board-prompt:not(.player-prompt)')).toHaveCount(0)
     await expectLog(page, 'Orcs Blitzer 1 disengages to (8, 5)')
-    await expect(page.locator('.card.active')).toContainText('MA used 1 of 6')
+    await expect(page.locator('.card.active')).toContainText('MA used 1 of 5')
     // A Disengage ends his movement: with nothing else he can do, his activation ends by itself (#294), no pop-up first.
     await expect(page.locator('[data-player-prompt="activation"]')).toHaveCount(0)
     await expect(page.locator('.card.active')).toHaveCount(0, { timeout: 5_000 })
@@ -369,7 +373,7 @@ test.describe('rules v11', () => {
     await expect(path.locator('.path-step').first()).toHaveClass(/\bdodge\b/)
     await prompt.getByRole('button', { name: 'Stop here' }).click()
     await expectLog(page, 'Orcs Blitzer 1 disengages to')
-    await expect(page.locator('.card.active')).toContainText('MA used 1 of 6')
+    await expect(page.locator('.card.active')).toContainText('MA used 1 of 5')
   })
 })
 
@@ -392,16 +396,16 @@ test('the pitch is grass, and can be switched to flat colours, remembered (#163)
 
 test('player sprites can be switched off for initials, and the choice is remembered', async ({ page }) => {
   await startWithElvesKicking(page)
-  await setUp(page, [['Lineman 1', 12, 5]])
+  await setUp(page, [['Thrower 1', 12, 5]])
   await expect(token(page, ELF).locator('.sprite')).toHaveCount(1)
   // In the header's menu (#128).
   await page.locator('#menu-button').click()
   await page.locator('#icons').click()
   await expect(page.getByRole('menu')).toHaveCount(0)
   await expect(token(page, ELF).locator('.sprite')).toHaveCount(0)
-  await expect(token(page, ELF)).toContainText('L1')
+  await expect(token(page, ELF)).toContainText('T1')
   await page.reload()
-  await expect(token(page, ELF)).toContainText('L1')
+  await expect(token(page, ELF)).toContainText('T1')
   await page.locator('#menu-button').click()
   await page.locator('#icons').click()
   await expect(token(page, ELF).locator('.sprite')).toHaveCount(1)
@@ -409,7 +413,7 @@ test('player sprites can be switched off for initials, and the choice is remembe
 
 test('a new round shows its number over the board for a moment, and not again on reload', async ({ page }) => {
   await startWithElvesKicking(page)
-  await setUp(page, [['Lineman 1', 16, 9]])
+  await setUp(page, [['Thrower 1', 16, 9]])
   await setUp(page, [['Blitzer 1', 9, 5]])
   await hex(page, 1, 1).click()
   await tapPlayer(page, BLITZER)
@@ -433,19 +437,19 @@ test('a new round shows its number over the board for a moment, and not again on
 })
 
 test('the match log opens over the board and closes again (#127)', async ({ page }) => {
-  await startWithElvesKicking(page, 'rules-v16')
+  await startWithElvesKicking(page)
   // Hidden by default: only the log bar, with the newest two lines on one (#253).
   await expect(page.locator('.log-lines')).toHaveCount(0)
-  await expect(page.locator('[data-log-ticker]')).toHaveText('Elves won the toss and chose to kick off')
-  await setUp(page, [['Lineman 1', 12, 5]])
-  await expect(page.locator('[data-log-ticker]')).toHaveText('Elves won the toss and chose to kick off · Elves have set up')
+  await expect(page.locator('[data-log-ticker]')).toHaveText('Nothing yet.')
+  await setUp(page, [['Thrower 1', 12, 5]])
+  await expect(page.locator('[data-log-ticker]')).toHaveText('Elves have set up')
   // No Log button in the bar: the log bar opens the log.
   await expect(page.locator('#log-button')).toHaveCount(0)
 
   // The log bar, then the close button.
   await page.locator('[data-log-ticker]').click()
   await expect(page.getByRole('dialog', { name: 'Match log' })).toBeVisible()
-  await expect(page.locator('.log-lines li')).toHaveText(['Elves won the toss and chose to kick off', 'Elves have set up'])
+  await expect(page.locator('.log-lines li')).toHaveText(['Elves have set up'])
   await page.locator('#log-close').click()
   await expect(page.locator('.log-lines')).toHaveCount(0)
 
@@ -463,9 +467,9 @@ test('the match log opens over the board and closes again (#127)', async ({ page
 
 test('layout: a bigger board, each team’s round in the score bar, three columns under the board (#128, #253)', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
-  await startWithElvesKicking(page, 'rules-v16')
-  await setUp(page, [['Lineman 1', 13, 5]])
-  await setUp(page, [['Blitzer 1', 9, 5], ['Black Orc 1', 9, 3]])
+  await startWithElvesKicking(page)
+  await setUp(page, [['Thrower 1', 13, 5]])
+  await setUp(page, [['Blitzer 1', 9, 5], ['Brute 1', 9, 3]])
   await hex(page, 1, 1).click()
   await tapPlayer(page, BLITZER)
   await expect(page.locator('.team-box.on-go .team-name')).toHaveText('Orcs')
@@ -487,10 +491,10 @@ test('layout: a bigger board, each team’s round in the score bar, three column
   // Each team's block in the score bar (#253): Momentum, the activations left as text, and its once-a-round
   // actions, greyed out once used (the Blitz no longer a bolt, #172); the Orcs' block in full colour, the Elves' faded.
   await expect(page.locator('.team-box.home .momentum')).toHaveAttribute('data-momentum', '2')
-  await expect(page.locator('.scorebar .team-box.home .left-count')).toHaveText('2 activations')
+  await expect(page.locator('.scorebar .team-box.home .left-count')).toHaveText('7 activations')
   await expect(page.locator('.team-box.home .round-action')).toHaveText(['Blitz', 'Pass', 'Hand-off', 'Foul'])
   await expect(page.locator('.team-box .bolt')).toHaveCount(0)
-  await expect(page.locator('.team-box.away .left-count')).toHaveText('1 activation')
+  await expect(page.locator('.team-box.away .left-count')).toHaveText('7 activations')
   await expect(page.locator('.team-box.home')).toHaveCSS('opacity', '1')
   await expect(page.locator('.team-box.away')).not.toHaveCSS('opacity', '1')
   await expect(page.locator('.blitz-badge')).toHaveCount(0)
@@ -508,17 +512,17 @@ test('layout: a bigger board, each team’s round in the score bar, three column
   expect(await size()).toBe(start)
   await action(page, 'Blitz').click()
   await expect(page.locator('.card.active')).toBeVisible()
-  await expect(page.locator('.team-box.home .left-count')).toHaveText('2 activations') // still counted during the activation
+  await expect(page.locator('.team-box.home .left-count')).toHaveText('7 activations') // still counted during the activation
   await expect(page.locator('.team-box.home .round-action[data-action="blitz"]')).toHaveAttribute('data-free', 'false')
   expect(await size()).toBe(start)
   await hex(page, 11, 5).click()
   await hex(page, 11, 5).click()
-  await expect(page.locator('.card.active')).toContainText('MA used 2 of 6')
+  await expect(page.locator('.card.active')).toContainText('MA used 2 of 5')
   expect(await size()).toBe(start)
 
   // The pop-up lists every action, the ones not allowed greyed out with the reason as a tooltip.
   await (await activationControl(page, 'End activation')).click()
-  await tapPlayer(page, BLACK_ORC) // the Orcs' second go of their double activation
+  await tapPlayer(page, BRUTE) // the Orcs' second go of their double activation
   const blitz = action(page, 'Blitz')
   await expect(blitz).toHaveAttribute('aria-disabled', 'true')
   await expect(blitz).toHaveAttribute('title', 'Your team has already used its Blitz this round')
@@ -540,13 +544,13 @@ test('setup on a wide screen: the bench over the other half of the board, and Pe
   await expect(overlay).toHaveClass(/peeking/)
   await expect(overlay).not.toHaveClass(/peeking/, { timeout: 4000 })
   // The Orcs' bench lies over the right half.
-  await setUp(page, [['Lineman 1', 13, 5]])
+  await setUp(page, [['Thrower 1', 13, 5]])
   await expect(overlay).toHaveClass(/over-right/)
 })
 
 test('a kick-off flies straight to where it comes down, then hops on its bounce (#161, #171)', async ({ page }) => {
   await startWithElvesKicking(page)
-  await setUp(page, [['Lineman 1', 16, 9]])
+  await setUp(page, [['Thrower 1', 16, 9]])
   await setUp(page, [['Blitzer 1', 9, 5]])
   // Record every hex the ball heads for, with how it moves there and the time.
   await page.evaluate(() => {
@@ -559,22 +563,17 @@ test('a kick-off flies straight to where it comes down, then hops on its bounce 
       if (at && (seen.at(-1)?.[0] !== at || seen.at(-1)?.[1] !== phase)) seen.push([at, phase, performance.now()])
     }).observe(document.querySelector('svg.board')!, { subtree: true, attributes: true, childList: true })
   })
-  // Seed 1: the kick at (4,5) drifts 3 hexes to (1,5) and bounces back to (2,5).
+  // Seed 1: the kick at (4,5) drifts 1 hex to (3,5) (the lower of 2D6) and bounces on to (2,5).
   await hex(page, 4, 5).click()
   const seen = () => page.evaluate(() => (window as unknown as { ballSeen: [string, string, number][] }).ballSeen.map(([at, phase]) => `${at} ${phase}`))
-  // The drift is where it comes down: one flight to (1,5), then the bounce.
-  await expect.poll(seen).toEqual(['1,5 flight', '2,5 hop', '2,5 rest'])
+  // The drift is where it comes down: one flight to (3,5), then the bounce.
+  await expect.poll(seen).toEqual(['3,5 flight', '2,5 hop', '2,5 rest'])
   // The flight takes most of a second, the hop a moment.
   const times = await page.evaluate(() => (window as unknown as { ballSeen: [string, string, number][] }).ballSeen.map(([, , t]) => t))
   expect(times[1]! - times[0]!).toBeGreaterThan(500)
   expect(times[2]! - times[1]!).toBeGreaterThan(100)
   await page.locator('[data-log-ticker]').click()
-  await expect(page.locator('.log-dialog')).toContainText('The ball drifts to (1, 5)')
+  await expect(page.locator('.log-dialog')).toContainText('The ball drifts to (3, 5)')
   await expect(page.locator('.log-dialog')).toContainText('The ball bounces to (2, 5)')
 })
 
-test('a match of one run of rounds names no half (v20, #135)', async ({ page }) => {
-  await startWithElvesKicking(page, 'rules-v20')
-  await expect(page.locator('[data-when]')).toContainText('Rules v20')
-  await expect(page.locator('[data-when]')).not.toContainText('Half')
-})

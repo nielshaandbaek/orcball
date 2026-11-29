@@ -1,21 +1,29 @@
-import { apply, createMatch, forcedRng, fromColRow, type GameState, legalCommands, type PlayerStatus, type RuleConfig, rulesV12 } from '@orcball/engine'
+import { apply, createMatch, forcedRng, fromColRow, type GameState, legalCommands, loadRuleConfig, type PlayerStatus, type RuleConfig, rulesV31 } from '@orcball/engine'
+import testRosters from './test-rosters.json' with { type: 'json' }
 import { type AiView, viewOf } from './view'
 
-export const { orcs, elves } = rulesV12.rosters as Record<'orcs' | 'elves', (typeof rulesV12.rosters)[string]>
+/**
+ * The rules the computer's tests play by: v31's rules with the v12 Orcs and
+ * Elves (Block and Brace), their positions under the new ids (brute, dancer), the
+ * rosters the tests were written for.
+ */
+export const AI_TEST_CONFIG: RuleConfig = loadRuleConfig({ ...rulesV31, id: 'rules-ai-test', rosters: testRosters })
+
+export const { orcs, elves } = AI_TEST_CONFIG.rosters as Record<'orcs' | 'elves', (typeof AI_TEST_CONFIG.rosters)[string]>
 
 export const h = (col: number, row: number) => fromColRow({ col, row })
 
 export type Placement = { col: number; row: number; status?: PlayerStatus }
 
 /**
- * Round 1 of a match (v12 unless `config` says otherwise), Orcs at home and to go, with only these players on
+ * Round 1 of a match (AI_TEST_CONFIG unless `config` says otherwise), Orcs at home and to go, with only these players on
  * the pitch. `faces` forces the dice; without them the match's own seeded dice roll.
  */
 export function scene(
   placements: Record<string, Placement>,
   options: { carrier?: string; ball?: Placement; faces?: number[]; config?: RuleConfig } = {},
 ): GameState {
-  const config = options.config ?? rulesV12
+  const config = options.config ?? AI_TEST_CONFIG
   const state = createMatch(config, [config.rosters.orcs!, config.rosters.elves!], 1)
   for (const [id, { col, row, status }] of Object.entries(placements)) {
     state.players[id]!.hex = h(col, row)
@@ -34,7 +42,7 @@ export function scene(
  * the first position it accepts, the last one returned.
  */
 export function randomPositions(seed: number, every: number, until?: (view: AiView) => boolean): AiView[] {
-  let state: GameState = createMatch(rulesV12, [orcs, elves], seed)
+  let state: GameState = createMatch(AI_TEST_CONFIG, [orcs, elves], seed)
   const views: AiView[] = []
   let pick = seed
   for (let n = 0; state.phase !== 'FullTime' && n < 20_000; n++) {

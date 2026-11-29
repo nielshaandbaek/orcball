@@ -17,7 +17,7 @@ const { values } = parseArgs({
     matches: { type: 'string', default: '12' },
     level: { type: 'string', default: 'novice' },
     parallel: { type: 'string', default: String(availableParallelism()) },
-    rules: { type: 'string', default: 'rules-v12' },
+    rules: { type: 'string', default: 'rules-v33' },
     rosters: { type: 'string', default: 'orcs,elves' },
     'budget-ms': { type: 'string', default: '10000' },
     seed: { type: 'string', default: '1' },

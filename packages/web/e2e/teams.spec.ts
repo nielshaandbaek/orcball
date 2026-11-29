@@ -1,18 +1,17 @@
 import { expect, test } from '@playwright/test'
 import { hex, setUp, token } from './helpers'
 
-// Picking the teams on the start screen (#192): v24 adds the Humans.
+// Picking the teams on the start screen (#192).
 
-test('rules v24: the Humans at home against the Orcs, with their own sprites', async ({ page }) => {
+test('the Humans at home against the Orcs, with their own sprites', async ({ page }) => {
   await page.goto('/')
   // The newest rules are the default.
   await expect(page.locator('#config')).toHaveValue('rules-v33')
-  await page.selectOption('#config', 'rules-v24')
-  await expect(page.locator('#home-team option')).toHaveText(['Orcs', 'Elves', 'Humans'])
+  await expect(page.locator('#config option')).toHaveCount(3)
   await page.selectOption('#home-team', 'humans')
   await page.selectOption('#away-team', 'orcs')
   await page.getByRole('button', { name: 'Start match' }).click()
-  // No coin toss since v23: the away team (Orcs) sets up to kick.
+  // No coin toss: the away team (Orcs) sets up to kick.
   await expect(page.locator('.setup h2')).toHaveText('Orcs set up (kicking)')
   await expect(page.getByRole('banner')).toContainText('Humans')
   // The Orcs set up on their side, then a Human Lineman opposite: the Humans in red at home,
@@ -23,17 +22,9 @@ test('rules v24: the Humans at home against the Orcs, with their own sprites', a
   await expect(token(page, 'away-lineman-1').locator('.sprite')).toHaveAttribute('data-sheet', /sprites\/orcs\/blue\/lineman\.png/)
 })
 
-test('rules with two teams still offer just the two', async ({ page }) => {
-  await page.goto('/')
-  await page.selectOption('#config', 'rules-v21')
-  await expect(page.locator('#home-team option')).toHaveText(['Orcs', 'Elves'])
-  await expect(page.locator('#home-team')).toHaveValue('orcs')
-  await expect(page.locator('#away-team')).toHaveValue('elves')
-})
 
-test('rules v24: the Elves at home play in their red sprites, the Humans away in blue (#208)', async ({ page }) => {
+test('the Elves at home play in their red sprites, the Humans away in blue (#208)', async ({ page }) => {
   await page.goto('/')
-  await page.selectOption('#config', 'rules-v24')
   await page.selectOption('#home-team', 'elves')
   await page.selectOption('#away-team', 'humans')
   await page.getByRole('button', { name: 'Start match' }).click()
@@ -44,7 +35,7 @@ test('rules v24: the Elves at home play in their red sprites, the Humans away in
   await expect(token(page, 'away-lineman-1').locator('.sprite')).toHaveAttribute('data-sheet', /sprites\/humans\/blue\/lineman\.png/)
 })
 
-test('rules v30: the Lizards at home against the Amazons, in their own sprites, home in red (#237, #238)', async ({ page }) => {
+test('the Lizards at home against the Amazons, in their own sprites, home in red (#237, #238)', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('#home-team option')).toHaveText(['Orcs', 'Elves', 'Humans', 'Dwarves', 'Drow', 'Undead', 'Lizards', 'Amazons'])
   await page.selectOption('#home-team', 'lizards')

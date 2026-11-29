@@ -20,27 +20,6 @@ import {
   replay,
   type ReplaySteps,
   replaySteps,
-  rulesV10,
-  rulesV11,
-  rulesV12,
-  rulesV13,
-  rulesV14,
-  rulesV15,
-  rulesV16,
-  rulesV17,
-  rulesV18,
-  rulesV19,
-  rulesV20,
-  rulesV21,
-  rulesV22,
-  rulesV23,
-  rulesV24,
-  rulesV25,
-  rulesV26,
-  rulesV27,
-  rulesV28,
-  rulesV29,
-  rulesV30,
   rulesV31,
   rulesV32,
   rulesV33,
@@ -82,33 +61,12 @@ import { clearMatch, loadComputer, loadMatch, saveComputer, saveMatch } from './
 // then, and nothing is saved: the match file never changes.
 
 /** Newest first: the start screen offers the first one. */
-export const CONFIGS: RuleConfig[] = [rulesV33, rulesV32, rulesV31, rulesV30, rulesV29, rulesV28, rulesV27, rulesV26, rulesV25, rulesV24, rulesV23, rulesV22, rulesV21, rulesV20, rulesV19, rulesV18, rulesV17, rulesV16, rulesV15, rulesV14, rulesV13, rulesV12, rulesV11, rulesV10]
+export const CONFIGS: RuleConfig[] = [rulesV33, rulesV32, rulesV31]
 
 export const CONFIG_LABELS: Record<string, string> = {
-  'rules-v20': 'v20: one run of 8 rounds with 3 Momentum, and a dropped catch forgiven if your team ends up with the ball',
   'rules-v33': 'v33: v32 with the Tackle as an opposed roll: each side rolls a D10 (2 if stronger, 3 if more than twice as strong) and keeps the highest; Block +1 and no both down against it, Brace +1 to the die; a natural 10 against a roll under 10 knocks the attacker down',
   'rules-v32': 'v32: v31 with the Mummy at AG 10+, and the Lizards as 3 Warriors, 1 Shaman and 3 Geckoes, Stunty for all but the Warriors',
   'rules-v31': 'v31: v30 with no limit on Momentum per round: spend as many tokens as you have, on re-rolls or double activations',
-  'rules-v30': 'v30: v29 with two more teams, the Lizards (Juggernaut, Sure Hands, Dodge) and the Amazons (Jump Up, Guard, Pass, Brace, and Dodge for all)',
-  'rules-v29': 'v29: v28 with Dwarf Blockers at AG 7+',
-  'rules-v28': 'v28: v27 with a sixth team, the Undead (Brace, Dodge, Block, Crushing Blow, and Regeneration for all but the Ghouls)',
-  'rules-v27': 'v27: v26 with a fifth team, the Drow (Brace, Strip Ball, Dump-Off and Frenzy)',
-  'rules-v26': 'v26: v25 with a fourth team, the Dwarves (Tackle, Block, Sure Hands, Frenzy, and Thick Skull for all), and 7 to field at setup',
-  'rules-v25': 'v25: v24 with slower Orcs, an Orc Runner with Sure Hands in place of the Thrower, and Humans at AG 5+',
-  'rules-v24': 'v24: v23 with a third team, the Humans',
-  'rules-v23': 'v23: two drives of up to 6 rounds, a touchdown ends the drive; Block only when attacking; two Elf Dancers',
-  'rules-v22': 'v22: Crushing Blow in place of Guard for the Orc Brute, +1 on the armour or injury die',
-  'rules-v21': 'v21: Out players back after two rounds, and a Strength Disengage only in a Move',
-  'rules-v19': 'v19: one skill per position: Guard for the Brute, Leap for the Dancer, Catch only for the Catchers',
-  'rules-v18': 'v18: v17 with the Black Orc renamed Brute and the Wardancer renamed Dancer',
-  'rules-v17': 'v17: v16 with the Pass skill (+1 on pass rolls) for both Throwers',
-  'rules-v16': 'v16: v15 with Dodge and Catch for the Elf Catchers, the Guard skill, Cancel before acting, and no empty activations',
-  'rules-v15': 'v15: v14 with Sprint +1, every Elf 1 MA slower, and a natural 10 always passing',
-  'rules-v14': 'v14: v13 with one Elf Wardancer swapped for a Lineman',
-  'rules-v13': 'v13: v12 with Block counting on assisted Tackles too',
-  'rules-v12': 'v12: v11 plus Block and Brace skills, defender chooses on a missed Tackle',
-  'rules-v11': 'v11: Dodge out of tackle zones, Strength Disengage',
-  'rules-v10': 'v10: stop in tackle zones',
 }
 
 export type Screen = 'loading' | 'start' | 'match'
@@ -356,9 +314,16 @@ function persist(file: MatchFile): void {
   void saveMatch(exportMatch(file)).catch(() => {})
 }
 
+/** A match file played under rules this version doesn't have (v30 and older were dropped, #309). */
+class UnknownRules extends Error {
+  constructor(readonly configId: string) {
+    super(`This match uses rule config ${configId}, which this version doesn't have`)
+  }
+}
+
 function configFor(file: MatchFile): RuleConfig {
   const config = CONFIGS.find((c) => c.id === file.configId)
-  if (!config) throw new Error(`This match uses rule config ${file.configId}, which this version doesn't have`)
+  if (!config) throw new UnknownRules(file.configId)
   return config
 }
 
@@ -394,7 +359,7 @@ function emptyHexMenu(game: GameState, hex: Hex, result: { select?: string | nul
 
 export const useMatch = create<MatchStore>((set, get) => ({
   screen: 'loading',
-  config: rulesV10,
+  config: rulesV33,
   file: null,
   game: null,
   options: [],
@@ -424,9 +389,11 @@ export const useMatch = create<MatchStore>((set, get) => ({
         drive()
         return
       }
-    } catch {
-      // A saved match that can't be read is dropped; start fresh.
+    } catch (error) {
+      // A saved match that can't be read is dropped; start fresh. One played
+      // under rules this version no longer has (v30 or older, #309) says so.
       void clearMatch().catch(() => {})
+      if (error instanceof UnknownRules) return set({ screen: 'start', message: `Your saved match was played under ${error.configId.replace('rules-', 'rules ')}, which this version no longer has. Start a new match.` })
     }
     set({ screen: 'start' })
   },

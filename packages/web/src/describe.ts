@@ -26,8 +26,6 @@ export function describeEvent(event: GameEvent, state: GameState, file: MatchFil
   const team = (t: 'home' | 'away') => state.teams[t].name
 
   switch (event.type) {
-    case 'coinTossChoice':
-      return `${team(event.team)} won the toss and chose to ${event.choice === 'kick' ? 'kick off' : 'receive'}`
     case 'setupEnded':
       return `${team(event.team)} have set up`
     case 'kicked':
@@ -121,8 +119,6 @@ export function describeEvent(event: GameEvent, state: GameState, file: MatchFil
       return `${name(event.playerId)} is ${event.result === 'casualty' ? 'a Casualty' : event.result === 'out' ? 'Out for the drive' : 'Stunned'}${event.thickSkull ? ' (Thick Skull: Stunned instead of Out)' : ''}${event.regenerated ? ' (Regeneration: not a Casualty)' : ''}`
     case 'toReserves':
       return `${name(event.playerId)} goes to the reserves${event.thickSkull ? ' (Thick Skull: not Out)' : ''}`
-    case 'playerReturned':
-      return `${name(event.playerId)} comes back on from the reserves`
     case 'turnedFaceUp':
       return `${name(event.playerId)} turns face up`
     case 'fouled':

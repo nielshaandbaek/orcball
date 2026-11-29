@@ -24,7 +24,7 @@ describe("a team's own Momentum (#278)", () => {
 
   it("leaves the team state of a roster without its own Momentum as before, so older matches don't change", () => {
     const state = createMatch(rulesV32, [drow!, humans!], 1)
-    expect(state.teams.home).toEqual({ name: 'Drow', score: 0, momentum: 2, momentumUsedThisRound: false, usedThisRound: { blitz: 0, pass: 0, handOff: 0, foul: 0 } })
+    expect(state.teams.home).toEqual({ name: 'Drow', score: 0, momentum: 2, usedThisRound: { blitz: 0, pass: 0, handOff: 0, foul: 0 } })
   })
 })
 

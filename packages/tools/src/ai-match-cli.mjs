@@ -17,7 +17,7 @@ const { values } = parseArgs({
     home: { type: 'string', default: 'novice' },
     away: { type: 'string', default: 'random' },
     matches: { type: 'string', default: '20' },
-    rules: { type: 'string', default: 'rules-v12' },
+    rules: { type: 'string', default: 'rules-v33' },
     rosters: { type: 'string', default: 'orcs,elves' },
     'budget-ms': { type: 'string', default: '' },
     'first-seed': { type: 'string', default: '1' },

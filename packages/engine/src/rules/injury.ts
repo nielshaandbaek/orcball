@@ -1,7 +1,7 @@
 import { type Modifier, modifierTotal, resolveTest, rollD10, successChance } from '../dice'
 import type { RuleContext, RuleModule } from '../engine'
 import { distance, type Hex, hexEquals } from '../hex'
-import { type CommandOption, type GameState, type InjuryResult, matchRound, type Player, type RollPreview } from '../state'
+import { type CommandOption, type GameState, type InjuryResult, type Player, type RollPreview } from '../state'
 import { type BallFollowUp, bounceBall, runFollowUp, throwIn } from './ball'
 import { hasSkill } from './skills'
 import { countAssists } from './zones'
@@ -89,7 +89,6 @@ function applyInjury(ctx: RuleContext, player: Player, injury: InjuryResult, thi
   }
   player.status = result
   player.hex = null
-  if (result === 'out') player.offInRound = matchRound(ctx.state)
 }
 
 const CRUSHING_BLOW: Modifier = { name: 'Crushing Blow', value: 1 }
@@ -162,7 +161,6 @@ export function pushedIntoCrowd(ctx: RuleContext, playerId: string, edge: Hex, t
   if (result === 'stunned') {
     player.hex = null
     player.status = 'standing'
-    player.offInRound = matchRound(state)
     ctx.emit({ type: 'toReserves', playerId, ...(thickSkull ? { thickSkull: true as const } : {}) })
   } else {
     applyInjury(ctx, player, result)

@@ -1,8 +1,8 @@
-import { apply, createMatch, currentPositionId, type GameEvent, type GameState, hexEquals, neighbours, rulesV12, rulesV18, rulesV19, rulesV26, rulesV27, rulesV28, rulesV30, rulesV31, type TeamId, toColRow } from '@orcball/engine'
+import { apply, createMatch, type GameEvent, type GameState, hexEquals, neighbours, rulesV31, type TeamId, toColRow } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
 import { actingTeam, chooseCommand, viewOf } from '.'
 import { formations } from './novice'
-import { elves, h, orcs, scene } from './test-helpers'
+import { elves, h, orcs, scene, AI_TEST_CONFIG } from './test-helpers'
 
 const BLITZER = 'home-blitzer-1' // Block
 const ELF = 'away-lineman-1' // Brace
@@ -73,7 +73,7 @@ describe('Novice with Leap (v19)', () => {
     const orcIds = ['home-brute-1', 'home-brute-2', 'home-blitzer-1', 'home-blitzer-2', 'home-thrower-1', 'home-lineman-1']
     const placements = Object.fromEntries([['away-dancer-1', at], ...ring.map((c, i) => [orcIds[i]!, c])])
     // The Leap rolls a 9.
-    const state = scene(placements, { carrier: 'away-dancer-1', config: rulesV19, faces: [9, 9, 9, 9] })
+    const state = scene(placements, { carrier: 'away-dancer-1', config: rulesV31, faces: [9, 9, 9, 9] })
     Object.assign(state, { turnOwner: 'away', firstGo: 'away' })
     state.teams.home.momentum = 0
     state.teams.away.momentum = 0
@@ -84,11 +84,10 @@ describe('Novice with Leap (v19)', () => {
 })
 
 describe('Novice setup', () => {
-  it.each(['kick', 'receive'])('sets up a full team in a formation when the toss winner chooses to %s', (choice) => {
-    let state = createMatch(rulesV12, [orcs, elves], 3)
-    state = apply(state, { type: 'decide', choice }).state
+  it('sets up a full team in a formation, the kicking away team first', () => {
+    let state = createMatch(AI_TEST_CONFIG, [orcs, elves], 3)
     expect(state.phase).toBe('Setup')
-    for (const team of [state.turnOwner, state.turnOwner === 'home' ? 'away' : 'home'] as TeamId[]) {
+    for (const team of ['away', 'home'] as TeamId[]) {
       const { state: after, events } = computerPlays(state, team, 40)
       state = after
       expect(events).toContainEqual({ type: 'setupEnded', team })
@@ -101,8 +100,7 @@ describe('Novice setup', () => {
   it('has formations that fit the setup rules for both rosters and both sides', () => {
     expect(Object.keys(formations).sort()).toEqual(['amazons', 'drow', 'dwarves', 'elves', 'humans', 'lizards', 'orcs', 'undead'])
     for (const [id, set] of Object.entries(formations)) {
-      // The Dwarves came in v26 (#211), the Drow in v27 (#224), the Undead in v28 (#229), the Lizards and Amazons in v30 (#237, #238), the Amazon Guards (Blockers in v30) in v31; the Humans (v24) got formations with #280.
-      const positions = Object.keys((rulesV18.rosters[id] ?? rulesV26.rosters[id] ?? rulesV27.rosters[id] ?? rulesV28.rosters[id] ?? rulesV31.rosters[id])!.positions)
+      const positions = Object.keys(rulesV31.rosters[id]!.positions)
       for (const formation of [...set.kick, ...set.receive]) {
         expect(formation.slots).toHaveLength(7)
         for (const slot of formation.slots) expect(positions, formation.name).toContain(slot.position)
@@ -112,10 +110,8 @@ describe('Novice setup', () => {
     }
   })
 
-  // v18 renamed the Black Orc and Wardancer ids (#141); the formations use the new ones.
-  it.each([rulesV12, rulesV18])('places each player on his formation hex ($id)', (config) => {
+  it.each([AI_TEST_CONFIG, rulesV31])('places each player on his formation hex ($id)', (config) => {
     let state = createMatch(config, [config.rosters.orcs!, config.rosters.elves!], 3)
-    state = apply(state, { type: 'decide', choice: 'kick' }).state
     const team = state.turnOwner
     state = computerPlays(state, team, 40).state
     const set = formations[team === 'home' ? 'orcs' : 'elves']!
@@ -124,7 +120,7 @@ describe('Novice setup', () => {
     const onPitch = Object.values(state.players).filter((p) => p.team === team && p.hex)
     // The hexes match one of the templates, mirrored for away.
     const matches = templates.some((f) =>
-      f.slots.every((slot) => onPitch.some((p) => currentPositionId(p.position) === slot.position && hexEquals(p.hex!, mirrorFor(team, slot.col, slot.row)))),
+      f.slots.every((slot) => onPitch.some((p) => p.position === slot.position && hexEquals(p.hex!, mirrorFor(team, slot.col, slot.row)))),
     )
     expect(matches).toBe(true)
   })

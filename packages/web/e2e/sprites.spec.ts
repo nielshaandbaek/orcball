@@ -7,8 +7,8 @@ import { action, declare, expectLog, hex, setUp, startWithElvesKicking, tapPlaye
 // recorded as it happens and checked afterwards.
 
 const BLITZER = 'home-blitzer-1'
-const BLACK_ORC = 'home-black-orc-1'
-const ELF = 'away-lineman-1'
+const BRUTE = 'home-brute-1'
+const ELF = 'away-thrower-1'
 
 /** Start recording the animations these players show, in order, without repeats. */
 async function watch(page: Page, ids: string[]): Promise<void> {
@@ -32,14 +32,14 @@ const seen = (page: Page, id: string) => page.evaluate((id) => (window as unknow
 
 test('players stand idle, run while they move, and are idle again after (#208)', async ({ page }) => {
   await startWithElvesKicking(page)
-  await setUp(page, [['Lineman 1', 16, 9]])
+  await setUp(page, [['Thrower 1', 16, 9]])
   await setUp(page, [['Blitzer 1', 9, 5]])
   await hex(page, 1, 1).click()
   await tapPlayer(page, BLITZER)
   await expect(token(page, BLITZER).locator('[data-anim]')).toHaveAttribute('data-anim', 'idle')
   // The Orcs at home in red, the Elves away in blue.
   await expect(token(page, BLITZER).locator('.sprite')).toHaveAttribute('data-sheet', /sprites\/orcs\/red\/blitzer\.png/)
-  await expect(token(page, 'away-lineman-1').locator('.sprite')).toHaveAttribute('data-sheet', /sprites\/elves\/blue\/lineman\.png/)
+  await expect(token(page, 'away-thrower-1').locator('.sprite')).toHaveAttribute('data-sheet', /sprites\/elves\/blue\/thrower\.png/)
   // Pixel art, drawn crisp (Safari's crisp-edges, the others' pixelated).
   expect(await page.locator('pattern.sprite-frame image').first().evaluate((el) => getComputedStyle(el).imageRendering)).toMatch(/pixelated|crisp-edges/)
 
@@ -47,7 +47,7 @@ test('players stand idle, run while they move, and are idle again after (#208)',
   await tapPlayer(page, BLITZER)
   await action(page, 'Move').click()
   await hex(page, 12, 5).click()
-  await expect(page.locator('.card.active')).toContainText('MA used 3 of 6')
+  await expect(page.locator('.card.active')).toContainText('MA used 3 of 5')
   await expect(token(page, BLITZER).locator('[data-anim]')).toHaveAttribute('data-anim', 'idle')
   expect(await seen(page, BLITZER)).toEqual(['idle', 'running', 'idle'])
 
@@ -57,50 +57,52 @@ test('players stand idle, run while they move, and are idle again after (#208)',
   await hex(page, 10, 5).click()
   await expect(sprite).toHaveAttribute('data-facing', 'left')
   await expect(sprite).toHaveAttribute('data-anim', 'running')
-  await expect(page.locator('.card.active')).toContainText('MA used 5 of 6')
+  await expect(page.locator('.card.active')).toContainText('MA used 5 of 5')
   await expect(sprite).toHaveAttribute('data-facing', 'right')
 })
 
 test('a Tackle: the attacker blocks, the player knocked down falls and lies there (#208)', async ({ page }) => {
   await startWithElvesKicking(page)
-  await setUp(page, [['Lineman 1', 10, 5]])
-  await setUp(page, [['Black Orc 1', 9, 5]])
-  await hex(page, 1, 1).click()
-  await tapPlayer(page, BLACK_ORC)
-  await watch(page, [BLACK_ORC, ELF])
+  await setUp(page, [['Thrower 1', 10, 5]])
+  await setUp(page, [['Brute 1', 9, 5]])
+  // A kick at (2,1) goes out too; with the dice that follow, the Brute's Tackle lands.
+  await hex(page, 2, 1).click()
+  await tapPlayer(page, BRUTE)
+  await watch(page, [BRUTE, ELF])
 
-  // The Black Orc Tackles the Elf, pushing him back first, and stays put.
-  await tapPlayer(page, BLACK_ORC)
+  // The Brute Tackles the Elf, pushing him back first, and stays put.
+  await tapPlayer(page, BRUTE)
   await action(page, 'Block').click()
   await tapPlayer(page, ELF)
   await declare(page, 'Tackle')
   await hex(page, 11, 5).click()
   await page.locator('.board-prompt').getByRole('button', { name: 'Stay' }).click()
-  await expectLog(page, 'Elves Lineman 1 is knocked down')
+  await expectLog(page, 'Elves Thrower 1 is knocked down')
   // He lies there: the fall's last frame, for as long as he's down.
   await expect(token(page, ELF)).toHaveClass(/\bprone\b/)
   await expect(token(page, ELF).locator('[data-anim]')).toHaveAttribute('data-anim', 'falling')
 
-  await expect(token(page, BLACK_ORC).locator('[data-anim]')).toHaveAttribute('data-anim', 'idle')
-  expect(await seen(page, BLACK_ORC)).toEqual(['idle', 'blocking', 'idle'])
+  await expect(token(page, BRUTE).locator('[data-anim]')).toHaveAttribute('data-anim', 'idle')
+  expect(await seen(page, BRUTE)).toEqual(['idle', 'blocking', 'idle'])
   // Pushed back, he stumbles and falls at once, and lies there while the follow-up is asked.
   expect(await seen(page, ELF)).toEqual(['idle', 'stumbling', 'falling'])
 })
 
 test('the scorer celebrates his touchdown before the pitch is cleared (#208)', async ({ page }) => {
   await startWithElvesKicking(page)
-  await setUp(page, [['Lineman 1', 16, 9]])
+  await setUp(page, [['Thrower 1', 16, 9]])
   await setUp(page, [['Blitzer 1', 9, 5]])
   await hex(page, 1, 1).click()
   await tapPlayer(page, BLITZER)
 
-  // Round 1: the Blitzer runs 8 hexes with the ball, Sprinting, and is winded.
+  // Round 1: the Blitzer runs 6 hexes with the ball, Sprinting, and is winded.
   await tapPlayer(page, BLITZER)
   await action(page, 'Move').click()
-  await hex(page, 17, 5).click()
-  await expect(page.locator('.card.active')).toContainText('MA used 8 of 6')
+  await hex(page, 15, 5).click()
+  await expect(page.locator('.card.active')).toContainText('MA used 6 of 5')
   await (await activationControl(page, 'End activation')).click()
   await expect(token(page, BLITZER).locator('[data-anim]')).toHaveAttribute('data-anim', 'winded')
+  await page.getByRole('button', { name: 'Wait', exact: true }).click()
   await page.getByRole('button', { name: 'Wait', exact: true }).click()
   await expect(page.locator('[data-when]')).toContainText('Round 2')
 
@@ -116,21 +118,21 @@ test('the scorer celebrates his touchdown before the pitch is cleared (#208)', a
 
 test('a Shove: the attacker blocks, the player shoved stumbles and stands again (#208)', async ({ page }) => {
   await startWithElvesKicking(page)
-  await setUp(page, [['Lineman 1', 10, 5]])
-  await setUp(page, [['Black Orc 1', 9, 5]])
+  await setUp(page, [['Thrower 1', 10, 5]])
+  await setUp(page, [['Brute 1', 9, 5]])
   await hex(page, 1, 1).click()
-  await tapPlayer(page, BLACK_ORC)
-  await watch(page, [BLACK_ORC, ELF])
+  await tapPlayer(page, BRUTE)
+  await watch(page, [BRUTE, ELF])
 
-  await tapPlayer(page, BLACK_ORC)
+  await tapPlayer(page, BRUTE)
   await action(page, 'Block').click()
   await tapPlayer(page, ELF)
   await declare(page, 'Shove')
   await hex(page, 11, 5).click()
   await page.locator('.board-prompt').getByRole('button', { name: 'Stay' }).click()
-  await expectLog(page, 'Elves Lineman 1 is pushed to (11, 5)')
+  await expectLog(page, 'Elves Thrower 1 is pushed to (11, 5)')
   await expect(token(page, ELF).locator('[data-anim]')).toHaveAttribute('data-anim', 'idle')
-  await expect(token(page, BLACK_ORC).locator('[data-anim]')).toHaveAttribute('data-anim', 'idle')
-  expect(await seen(page, BLACK_ORC)).toEqual(['idle', 'blocking', 'idle'])
+  await expect(token(page, BRUTE).locator('[data-anim]')).toHaveAttribute('data-anim', 'idle')
+  expect(await seen(page, BRUTE)).toEqual(['idle', 'blocking', 'idle'])
   expect(await seen(page, ELF)).toEqual(['idle', 'stumbling', 'idle'])
 })

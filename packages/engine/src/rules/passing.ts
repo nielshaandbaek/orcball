@@ -139,7 +139,8 @@ function intercepted(ctx: RuleContext, interceptor: Player, data: PassData): voi
 }
 
 function isFumble(state: GameState, event: RolledEvent): boolean {
-  if (event.natural === 10 && state.config.ball.naturalTenAlwaysPasses) return false
+  // A natural 10 is accurate however much is against it, never a fumble (v15).
+  if (event.natural === 10) return false
   const modified = event.natural + event.modifiers.reduce((sum, m) => sum + m.value, 0)
   return event.natural === 1 || modified <= state.config.ball.fumbleAtOrBelow
 }

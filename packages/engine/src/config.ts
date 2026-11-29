@@ -1,25 +1,4 @@
 import { z } from 'zod'
-import rulesV10Json from '../rules/rules-v10.json' with { type: 'json' }
-import rulesV11Json from '../rules/rules-v11.json' with { type: 'json' }
-import rulesV12Json from '../rules/rules-v12.json' with { type: 'json' }
-import rulesV13Json from '../rules/rules-v13.json' with { type: 'json' }
-import rulesV14Json from '../rules/rules-v14.json' with { type: 'json' }
-import rulesV15Json from '../rules/rules-v15.json' with { type: 'json' }
-import rulesV16Json from '../rules/rules-v16.json' with { type: 'json' }
-import rulesV17Json from '../rules/rules-v17.json' with { type: 'json' }
-import rulesV18Json from '../rules/rules-v18.json' with { type: 'json' }
-import rulesV19Json from '../rules/rules-v19.json' with { type: 'json' }
-import rulesV20Json from '../rules/rules-v20.json' with { type: 'json' }
-import rulesV21Json from '../rules/rules-v21.json' with { type: 'json' }
-import rulesV22Json from '../rules/rules-v22.json' with { type: 'json' }
-import rulesV23Json from '../rules/rules-v23.json' with { type: 'json' }
-import rulesV24Json from '../rules/rules-v24.json' with { type: 'json' }
-import rulesV25Json from '../rules/rules-v25.json' with { type: 'json' }
-import rulesV26Json from '../rules/rules-v26.json' with { type: 'json' }
-import rulesV27Json from '../rules/rules-v27.json' with { type: 'json' }
-import rulesV28Json from '../rules/rules-v28.json' with { type: 'json' }
-import rulesV29Json from '../rules/rules-v29.json' with { type: 'json' }
-import rulesV30Json from '../rules/rules-v30.json' with { type: 'json' }
 import rulesV31Json from '../rules/rules-v31.json' with { type: 'json' }
 import rulesV32Json from '../rules/rules-v32.json' with { type: 'json' }
 import rulesV33Json from '../rules/rules-v33.json' with { type: 'json' }
@@ -86,30 +65,13 @@ export const RuleConfigSchema = z
       playersOnPitch: positive,
       /** Players a coach may activate in a double activation. */
       doubleActivationPlayers: positive,
-      /**
-       * A touchdown ends the half, not just the drive, so each half is one
-       * drive (v23, #194). Left out, the half goes on with a new kick-off.
-       */
-      touchdownEndsHalf: z.boolean().optional(),
-      /**
-       * No coin toss: the home team receives the first half and the away
-       * team the second (v23, #194). Left out, the toss winner chooses.
-       */
-      homeReceivesFirst: z.boolean().optional(),
     }),
     setup: z.strictObject({
       maxPlayersPerWideZone: count,
-      /**
-       * A team must set up 7 players, or every player it has available if
-       * fewer, before it can end setup (v26, #200). Left out, one is enough.
-       */
-      fieldAllAvailable: z.boolean().optional(),
     }),
     kickOff: z.strictObject({
-      /** Number of D6 for how far the kick scatters. Direction is always one D6. */
+      /** Number of D6 for how far the kick scatters, keeping the lowest. Direction is always one D6. */
       scatterDistanceDice: positive,
-      /** Add the distance dice ('sum', the default, v10) or keep the lowest ('lowest', v11). */
-      scatterDistanceKeep: z.enum(['sum', 'lowest']).optional(),
     }),
     activations: z.strictObject({
       perRoundPerTeam: z.strictObject({
@@ -118,83 +80,27 @@ export const RuleConfigSchema = z
         handOff: count,
         foul: count,
       }),
-      /**
-       * An activation can't end before the player has done something (a step,
-       * standing up, turning face up, a block, pass, hand-off or foul), and
-       * Waiting instead of the second activation of a double counts as a Wait
-       * (v16, #103). Left out, an activation may end with nothing done.
-       */
-      noEmptyActivation: z.boolean().optional(),
-      /** Until the player has done something, his coach may cancel the activation (v16, #121). */
-      cancelBeforeActing: z.boolean().optional(),
     }),
     momentum: z.strictObject({
       perHalf: count,
-      /** At most one token per round, re-roll or double (up to v30). Left out, no limit (v31, #265). */
-      maxPerRound: z.literal(1).optional(),
     }),
     movement: z.strictObject({
-      disengageCost: count,
       sprintBonus: count,
       /** Standing up costs MA divided by this, rounded up. */
       standUpMaDivisor: positive,
       /**
-       * Dodge modifier per enemy tackle zone on the hex dodged into. With
-       * 'stopOnEntering' the first zone is free (it's what makes the Dodge);
-       * with 'dodgeOnLeaving' every zone on the target hex counts.
+       * Dodge modifier per enemy tackle zone on the hex dodged into. Every step
+       * out of a tackle zone is a Dodge, and every zone on the hex he steps into counts.
        */
       dodgeModifierPerExtraTackleZone: modifier,
       /** A modifier on every Dodge before tackle zones are counted (v12: +1, so AG 6+ dodges on 5+). Left out, none. */
       dodgeBonus: modifier.optional(),
-      /**
-       * Where tackle zones bite. 'stopOnEntering' (the default, v10): entering
-       * one ends the move unless the player Dodges, and leaving one costs
-       * disengageCost. 'dodgeOnLeaving' (v11): entering is free, and every
-       * step out of one is a Dodge.
-       */
-      tackleZones: z.enum(['stopOnEntering', 'dodgeOnLeaving']).optional(),
-      /**
-       * A marked player as strong as each marker (ST + assists) may step 1
-       * hex, as their whole move, to a hex outside enemy tackle zones, with no
-       * roll.
-       */
-      strengthDisengage: z.boolean().optional(),
-      /** A Strength Disengage only in a Move action, not a Blitz, Pass, Hand-off or Foul (v21, #181). Left out, in any of them. */
-      strengthDisengageMoveOnly: z.boolean().optional(),
     }),
     blocking: z.strictObject({
-      /** Only a standing player may take a Block action; a player who is down can still Blitz, standing up first (v12). Left out, anyone may. */
-      blockNeedsStanding: z.boolean().optional(),
       assistValue: count,
       blitzBlockCost: count,
       /** How much higher the attacker's total must be for a Shove to push into the crowd. */
       shoveCrowdPushMargin: count,
-      /** A Shove is only offered when the attacker's total is at least the defender's. */
-      shoveNeedsEqualStrength: z.boolean().optional(),
-      /**
-       * Whether a missed Tackle (not a natural 1) counts as a failure: it ends
-       * the activation and gives the opponent a double activation. Left out,
-       * it does (v10). When false, nothing happens: a Block is over, and a
-       * Blitzer may keep moving.
-       */
-      missedTackleIsFailure: z.boolean().optional(),
-      /**
-       * On a missed Tackle that isn't a natural 1, the defending coach chooses:
-       * both down (a failure for the attacker) or nothing happens (v12). Only
-       * used when missedTackleIsFailure is false.
-       */
-      missedTackleChoice: z.boolean().optional(),
-      /**
-       * The Block skill counts on a Tackle whatever the assists (v13). Left
-       * out, it only counts when its side has no assists (v12).
-       */
-      blockSkillWithAssists: z.boolean().optional(),
-      /**
-       * The Block skill only helps the attacker: a blocked defender with
-       * Block no longer gives −1 to the Tackle (v23, #191). Left out, it
-       * counts both ways.
-       */
-      blockSkillAttackOnly: z.boolean().optional(),
       /**
        * The Tackle is an opposed roll (v33, #297). Each side rolls 1 D10, 2
        * if stronger, 3 if more than twice as strong, and keeps the highest;
@@ -204,12 +110,6 @@ export const RuleConfigSchema = z
       opposedTackle: z.boolean().optional(),
       /** With opposedTackle: the defender's 10 is a natural 10 against an attacker's natural roll under 10, no modifiers (v33). Left out, the totals count. */
       opposedNatural10: z.boolean().optional(),
-      /**
-       * Ask about the follow-up straight after the push, before the knock-down,
-       * injuries and the ball are dealt with (v11). Left out, the follow-up
-       * comes last (v10).
-       */
-      followUpBeforeBall: z.boolean().optional(),
       tackleTarget: target,
       tackleModifierPerStrengthPoint: modifier,
     }),
@@ -217,13 +117,6 @@ export const RuleConfigSchema = z
       /** White die 1 to stunnedMax is Stunned, up to outMax is Out, the rest Casualty. */
       stunnedMax: d10Face,
       outMax: d10Face,
-      /**
-       * A player off the pitch for the drive (Out, or Stunned in the crowd)
-       * comes back at the start of the round this many after the one he went
-       * off in, placed by his coach in his own end zone (v21, #177). Left
-       * out, only at the next kick-off.
-       */
-      outReturnsAfterRounds: z.number().int().min(1).optional(),
     }),
     fouls: z.strictObject({
       assistValue: count,
@@ -245,20 +138,6 @@ export const RuleConfigSchema = z
       bounceDistance: positive,
       /** Number of D6 for how far a throw-in travels. */
       throwInDistanceDice: positive,
-      /**
-       * A loose ball landing on a standing player (anything but an accurate
-       * pass or hand-off) lets that player's coach choose to catch or let it
-       * bounce on (v11). Left out, the player always tries (v10).
-       */
-      catchIsOptional: z.boolean().optional(),
-      /** A natural 10 on a pass is accurate however much is against it, never a fumble (v15). Left out, the modified result can still make it a fumble. */
-      naturalTenAlwaysPasses: z.boolean().optional(),
-      /**
-       * A catch the active team drops isn't a failure if a player of the active
-       * team ends the ball's bounces holding it (v20). Left out, any drop by the
-       * active team is a failure. A failed pick-up or a fumble is a failure either way.
-       */
-      dropForgivenIfCaught: z.boolean().optional(),
     }),
     rosters: z.record(id, RosterSchema),
   })
@@ -349,105 +228,6 @@ function cyrb53(text: string): number {
   return 4294967296 * (2097151 & h2) + (h1 >>> 0)
 }
 
-/** The rules v10 config shipped with the engine. */
-export const rulesV10: RuleConfig = loadRuleConfig(rulesV10Json)
-
-/** Rules v11: Dodge on leaving a tackle zone, Strength Disengage, no weak Shoves. */
-export const rulesV11: RuleConfig = loadRuleConfig(rulesV11Json)
-
-/** Rules v12: v11 plus the defender's choice on a missed Tackle, and the Block and Brace skills. */
-export const rulesV12: RuleConfig = loadRuleConfig(rulesV12Json)
-
-/** Rules v13: v12 with the Block skill counting on assisted Tackles too. */
-export const rulesV13: RuleConfig = loadRuleConfig(rulesV13Json)
-
-/** Rules v14: v13 with one Wardancer fewer and one Lineman more on the Elves' roster. */
-export const rulesV14: RuleConfig = loadRuleConfig(rulesV14Json)
-
-/** Rules v15: v14 with a natural 10 always passing, Sprint +1 MA instead of +2, and every Elf 1 MA slower. */
-export const rulesV15: RuleConfig = loadRuleConfig(rulesV15Json)
-
-/**
- * Rules v16: v15 with the Dodge, Catch and Guard skills (the Elf Catchers get
- * Dodge and Catch), no empty activations, and Cancel before the player acts.
- */
-export const rulesV16: RuleConfig = loadRuleConfig(rulesV16Json)
-
-/** Rules v17: v16 with the Pass skill (+1 on pass rolls) for both Throwers. */
-export const rulesV17: RuleConfig = loadRuleConfig(rulesV17Json)
-
-/** Rules v18: v17 with the Black Orc renamed Brute and the Wardancer renamed Dancer, ids too (#141). */
-export const rulesV18: RuleConfig = loadRuleConfig(rulesV18Json)
-
-/**
- * Rules v19: v18 with one skill per position. The Brute gets Guard (#153); the
- * Dancer gets Leap in place of Block, and the Catchers keep Catch only, dropping Dodge (#154).
- */
-export const rulesV19: RuleConfig = loadRuleConfig(rulesV19Json)
-
-/**
- * Rules v20: v19 played as one run of 8 rounds with 3 Momentum for the match
- * (#135), and a dropped catch forgiven when the active team ends up with the ball (#162).
- */
-export const rulesV20: RuleConfig = loadRuleConfig(rulesV20Json)
-
-/**
- * Rules v21: v20 with Out players back after two rounds (#177) and a Strength
- * Disengage only in a Move action (#181).
- */
-export const rulesV21: RuleConfig = loadRuleConfig(rulesV21Json)
-
-/** Rules v22: v21 with Crushing Blow in place of Guard for the Orc Brute (#184). */
-export const rulesV22: RuleConfig = loadRuleConfig(rulesV22Json)
-
-/**
- * Rules v23: v22 as two fixed drives of up to 6 rounds, one on offence for
- * each team: the home team receives first, a touchdown ends the drive, 2
- * Momentum per drive, and Out players back only for the next drive (#194).
- */
-export const rulesV23: RuleConfig = loadRuleConfig(rulesV23Json)
-
-/** Rules v24: v23 with a third team, the Humans (#192). */
-export const rulesV24: RuleConfig = loadRuleConfig(rulesV24Json)
-
-/**
- * Rules v25: v24 with slower Orcs (#196): 1 MA less for the Brute, Blitzer and
- * Lineman, AG 7+ for the Brute, and the Thrower is a Runner with Sure Hands
- * (+1 on pick-ups) in place of Pass. Every Human position has AG 5+ (#192).
- */
-export const rulesV25: RuleConfig = loadRuleConfig(rulesV25Json)
-
-/**
- * Rules v26: v25 with a fourth team, the Dwarves (#211): Tackle, Block, Sure
- * Hands and Frenzy, and Thick Skull as a team trait. A team must field 7
- * players at setup, or all it has available (#200).
- */
-export const rulesV26: RuleConfig = loadRuleConfig(rulesV26Json)
-
-/**
- * Rules v27: v26 with a fifth team, the Drow (#224): Linemen (Brace),
- * Blitzers (Strip Ball), a Runner (Dump-Off) and Witches (Frenzy).
- */
-export const rulesV27: RuleConfig = loadRuleConfig(rulesV27Json)
-
-/**
- * Rules v28: v27 with a sixth team, the Undead (#229): Skeletons (Brace),
- * Ghouls (Dodge), Wights (Block) and a Mummy (Crushing Blow), and
- * Regeneration for all but the Ghouls as a team trait (#231).
- */
-export const rulesV28: RuleConfig = loadRuleConfig(rulesV28Json)
-
-/** Rules v29: v28 with nimbler Dwarf Blockers, AG 7+ instead of 8+. */
-export const rulesV29: RuleConfig = loadRuleConfig(rulesV29Json)
-
-/**
- * Rules v30: v29 with two more teams. The Lizards (#237): two Warriors
- * (Juggernaut, #235), two Shamans (Sure Hands) and three Geckoes (Dodge). The Amazons
- * (#238): Blitzers (Jump Up, #236), Blockers (Guard), a Thrower (Pass) and
- * Linemen (Brace), with Dodge as a team trait.
- */
-export const rulesV30: RuleConfig = loadRuleConfig(rulesV30Json)
-
 /**
  * Rules v31: v30 with no limit on Momentum per round (#265). A team may spend
  * as many tokens in a round as it has, each on a re-roll or a double
@@ -473,18 +253,6 @@ export const rulesV32: RuleConfig = loadRuleConfig(rulesV32Json)
  * chooses both down or nothing, only nothing against Block.
  */
 export const rulesV33: RuleConfig = loadRuleConfig(rulesV33Json)
-
-/**
- * Position ids renamed in v18, old to new. Older rules versions still use the
- * old ids; anything keyed by position (icons, AI formations) looks them up by
- * the new id through `currentPositionId`.
- */
-export const RENAMED_POSITIONS: Readonly<Record<string, string>> = { 'black-orc': 'brute', wardancer: 'dancer' }
-
-/** A position id under its newest name: 'black-orc' is 'brute'. */
-export function currentPositionId(position: string): string {
-  return RENAMED_POSITIONS[position] ?? position
-}
 
 /** The team traits a player of this position has (#211, #231). */
 export function traitsFor(roster: Roster, positionId: string): Skill[] {

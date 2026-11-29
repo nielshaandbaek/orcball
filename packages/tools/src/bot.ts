@@ -11,7 +11,7 @@ import {
   rollDie,
   type RngState,
   type RuleConfig,
-  rulesV10,
+  rulesV33,
   seededRng,
   TEAM_SIDES,
   toColRow,
@@ -136,7 +136,7 @@ export function randomBot(seed: number): (state: GameState) => Command | null {
 
 /** Play one match with random commands, recording it, until full time or a problem. */
 export function playRandomMatch(seed: number, options: BotOptions = {}): BotResult {
-  const config = options.config ?? rulesV10
+  const config = options.config ?? rulesV33
   const byId = (id: string) => config.rosters[id] ?? Object.values(config.rosters)[0]!
   const rosters = [byId(options.rosters?.[0] ?? 'orcs'), byId(options.rosters?.[1] ?? 'elves')] as const
   const maxCommands = options.maxCommands ?? 20_000

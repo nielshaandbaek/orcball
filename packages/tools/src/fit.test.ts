@@ -25,7 +25,7 @@ function madeUpMatches(truth: Weights, count: number): MatchResult[] {
     const final = value / truth.score + (random() - 0.5) * 0.2
     const stats = { activations: 0, rolls: 0, noRollActivations: 0, blocks: 0, tackles: 0, shoves: 0, knockdowns: 0, failures: 0 }
     return {
-      rules: 'rules-v12',
+      rules: 'rules-v33',
       seed: i,
       home: 0,
       // Only the difference matters to the fit.

@@ -1,4 +1,4 @@
-import { currentPositionId, type GameEvent, type GameState, type Hex, type MatchFile, type Player, type TeamId } from '@orcball/engine'
+import { type GameEvent, type GameState, type Hex, type MatchFile, type Player, type TeamId } from '@orcball/engine'
 import { hexCenter } from './geometry'
 
 // Animated player sprites (#208) from art/sprites/<team>/<red|blue>/<position>.png.
@@ -47,7 +47,7 @@ const TEAM_INDEX: Record<TeamId, 0 | 1> = { home: 0, away: 1 }
 /** The player's sheet: his team's colour (home red, away blue), else blue; null if his position has none. */
 export function sheetFor(file: { rosters: readonly Pick<MatchFile['rosters'][number], 'name'>[] }, player: Player, sheets: SheetFiles = SHEETS): string | null {
   const team = sheets[file.rosters[TEAM_INDEX[player.team]]!.name.toLowerCase()]
-  const position = currentPositionId(player.position)
+  const position = player.position
   return team?.[player.team === 'home' ? 'red' : 'blue']?.[position] ?? team?.blue?.[position] ?? null
 }
 

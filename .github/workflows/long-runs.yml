@@ -29,7 +29,7 @@ on:
         default: '200'
       rules:
         description: 'ai-match, balance: rules config id (balance: several, comma-separated, are compared)'
-        default: rules-v12
+        default: rules-v33
       rosters:
         description: 'ai-match: home and away roster ids'
         default: orcs,elves

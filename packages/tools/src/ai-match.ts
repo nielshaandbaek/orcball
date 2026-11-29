@@ -15,7 +15,7 @@ import {
   record,
   type Roster,
   type RuleConfig,
-  rulesV12,
+  rulesV33,
   type TeamId,
 } from '@orcball/engine'
 import { invariantProblems, randomBot } from './bot'
@@ -131,7 +131,7 @@ function tallyEvents(events: readonly GameEvent[], config: RuleConfig, tally: Ta
     else if (event.type === 'injured' && event.result === 'out') {
       tally.out.add(event.playerId)
       tally.outs.out++
-    } else if ((event.type === 'placed' || event.type === 'playerReturned') && tally.out.has(event.playerId)) {
+    } else if (event.type === 'placed' && tally.out.has(event.playerId)) {
       tally.out.delete(event.playerId)
       tally.outs.back++
     }
@@ -299,7 +299,7 @@ function rostersOf(config: RuleConfig, ids: [string, string]): [Roster, Roster] 
 
 /** One match: `home` says which contender plays home. */
 export function playAiMatch(seed: number, home: 0 | 1, options: RunOptions): MatchResult {
-  const config = options.config ?? rulesV12
+  const config = options.config ?? rulesV33
   const maxCommands = options.maxCommands ?? 20_000
   const index: Record<TeamId, 0 | 1> = { home, away: home === 0 ? 1 : 0 }
   // Seeded by side, not by contender, so a match replays with the contenders named in playing order.
@@ -610,7 +610,7 @@ export function formatRun(report: RunReport): string {
   // In a balance run each contender has its roster, and the roster is what the report compares.
   const name = (i: 0 | 1) => (options.balance ? `${options.rosters?.[i] ?? (i === 0 ? 'orcs' : 'elves')} (${label(options.contenders[i])})` : label(options.contenders[i]))
   const width = Math.max(12, name(0).length + 2, name(1).length + 2)
-  const rules = (options.config ?? rulesV12).id
+  const rules = (options.config ?? rulesV33).id
   const title = options.balance
     ? `${rh} against ${ra}, ${label(options.contenders[0])} against ${label(options.contenders[1])}: ${report.matches.length} matches, ${rules}; each team plays home in one half of the run`
     : `${label(options.contenders[0])} against ${label(options.contenders[1])}: ${report.matches.length} matches, ${rules}, ${rh} at home against ${ra}; sides swap halfway`
@@ -664,7 +664,7 @@ export function formatComparison(reports: RunReport[]): string {
     const perMatch = (key: 'blocks' | 'knockdowns' | 'failures' | 'leaps' | 'guardAssists' | 'fouls') =>
       (r.contenders.reduce((sum, x) => sum + x[key], 0) / Math.max(r.matches.length, 1)).toFixed(1)
     return [
-      (r.options.config ?? rulesV12).id,
+      (r.options.config ?? rulesV33).id,
       String(r.matches.length),
       c.decisive ? `${pct(c.decisive.share)} (${pct(c.decisive.low)}–${pct(c.decisive.high)})` : '-',
       pct((c.draws) / Math.max(r.matches.length, 1)),
@@ -687,7 +687,7 @@ export function formatComparison(reports: RunReport[]): string {
   const header = ['rules', 'matches', `${who} decisive won`, 'draws', 'TD/match', '0–0', 'activations', 'rolls/act', 'no roll', 'blocks', 'tackles', 'knockdowns', 'failed', 'leaps', 'Guard assists', 'fouls', 'TDs answered', 'Out not back']
   const widths = header.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i]!.length)))
   const line = (cells: string[]) => `  ${cells.map((cell, i) => (i === 0 ? cell.padEnd(widths[i]!) : cell.padStart(widths[i]!))).join('  ')}`
-  const byRound = reports.map((r) => `  ${(r.options.config ?? rulesV12).id}: ${r.touchdownsByRound.map((x, i) => `${i + 1}: ${x.toFixed(2)}`).join(', ') || '-'}`)
+  const byRound = reports.map((r) => `  ${(r.options.config ?? rulesV33).id}: ${r.touchdownsByRound.map((x, i) => `${i + 1}: ${x.toFixed(2)}`).join(', ') || '-'}`)
   return [
     'Rules compared',
     '',

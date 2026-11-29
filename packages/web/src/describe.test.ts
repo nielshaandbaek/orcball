@@ -1,16 +1,16 @@
-import { createMatch, fromColRow, newMatchFile, rulesV10, rulesV20 } from '@orcball/engine'
+import { createMatch, fromColRow, newMatchFile, rulesV31 } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
 import { describeEvent } from './describe'
 
-const { orcs, elves } = rulesV10.rosters as Record<'orcs' | 'elves', (typeof rulesV10.rosters)[string]>
-const state = createMatch(rulesV10, [orcs, elves], 1)
-const file = newMatchFile(rulesV10, [orcs, elves], 1)
+const { orcs, elves } = rulesV31.rosters as Record<'orcs' | 'elves', (typeof rulesV31.rosters)[string]>
+const state = createMatch(rulesV31, [orcs, elves], 1)
+const file = newMatchFile(rulesV31, [orcs, elves], 1)
 const say = (event: Parameters<typeof describeEvent>[0]) => describeEvent(event, state, file)
 
 describe('the log in plain words', () => {
   it('names players by team, position and number', () => {
-    expect(say({ type: 'blockDeclared', attackerId: 'home-black-orc-1', defenderId: 'away-catcher-2', attack: 5, defence: 2 })).toBe(
-      'Orcs Black Orc 1 blocks Elves Catcher 2: 5 against 2',
+    expect(say({ type: 'blockDeclared', attackerId: 'home-brute-1', defenderId: 'away-catcher-2', attack: 5, defence: 2 })).toBe(
+      'Orcs Brute 1 blocks Elves Catcher 2: 5 against 2',
     )
   })
 
@@ -62,7 +62,6 @@ describe('the log in plain words', () => {
     expect(say({ type: 'toReserves', playerId: 'away-catcher-1', thickSkull: true })).toBe('Elves Catcher 1 goes to the reserves (Thick Skull: not Out)')
     // Regeneration (#231).
     expect(say({ type: 'injured', playerId: 'away-catcher-1', result: 'out', regenerated: true })).toBe('Elves Catcher 1 is Out for the drive (Regeneration: not a Casualty)')
-    expect(say({ type: 'playerReturned', playerId: 'away-catcher-1', hex: fromColRow({ col: 18, row: 5 }) })).toBe('Elves Catcher 1 comes back on from the reserves')
   })
 
   it('celebrates touchdowns and gives the full-time score', () => {
@@ -92,12 +91,8 @@ describe('the log in plain words', () => {
     expect(say({ type: 'ballMoved', from: h(12, 5), to: h(13, 5), how: 'kick' })).toBe('The ball drifts to (13, 5)')
   })
 
-  // #135: a match of one run of rounds has no half time.
   it('says Half time between halves only', () => {
     expect(say({ type: 'halfEnded', half: 1 })).toBe('Half time')
     expect(say({ type: 'halfEnded', half: 2 })).toBeNull()
-    const one = createMatch(rulesV20, [rulesV20.rosters.orcs!, rulesV20.rosters.elves!], 1)
-    const oneFile = newMatchFile(rulesV20, [rulesV20.rosters.orcs!, rulesV20.rosters.elves!], 1)
-    expect(describeEvent({ type: 'halfEnded', half: 1 }, one, oneFile)).toBeNull()
   })
 })

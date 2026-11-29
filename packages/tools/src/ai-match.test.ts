@@ -1,7 +1,7 @@
 import { appendFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createMatch, fromColRow, type GameEvent, importMatch, replay, type RuleConfig, rulesV10, rulesV11, rulesV12, rulesV13, rulesV14, rulesV15, rulesV16, rulesV17, rulesV18, rulesV19, rulesV20, rulesV21, rulesV22, rulesV23, rulesV24, rulesV25, rulesV26, rulesV27, rulesV28, rulesV29, rulesV30, rulesV31, rulesV32, rulesV33 } from '@orcball/engine'
+import { createMatch, fromColRow, type GameEvent, importMatch, replay, type RuleConfig, rulesV31, rulesV32, rulesV33 } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
 import {
   type Contender,
@@ -62,7 +62,7 @@ describe('ai-match runner', () => {
       { home: 'orcs', away: 'elves' },
       { home: 'elves', away: 'orcs' },
     ])
-    expect(formatRun(report)).toMatch(/^orcs against elves, random against random: 2 matches, rules-v12; each team plays home/)
+    expect(formatRun(report)).toMatch(/^orcs against elves, random against random: 2 matches, rules-v33; each team plays home/)
     expect(formatRun(report)).toMatch(/\n {2}orcs \(random\) +\d/)
   })
 
@@ -97,11 +97,11 @@ describe('ai-match runner', () => {
   })
 
   it('compares the same run under two rules versions', () => {
-    const reports = [rulesV11, rulesV12].map((config) => runAiMatches({ contenders: ['random', 'random'], matches: 2, config, balance: true }))
+    const reports = [rulesV32, rulesV33].map((config) => runAiMatches({ contenders: ['random', 'random'], matches: 2, config, balance: true }))
     const text = formatComparison(reports)
     expect(text).toMatch(/orcs decisive won/)
-    expect(text).toMatch(/\n {2}rules-v11 +2 /)
-    expect(text).toMatch(/\n {2}rules-v12 +2 /)
+    expect(text).toMatch(/\n {2}rules-v32 +2 /)
+    expect(text).toMatch(/\n {2}rules-v33 +2 /)
   })
 
   it('reads a contender with its own weights file', () => {
@@ -150,8 +150,8 @@ describe('touchdown timing', () => {
   })
 
   it('shows in a real run, and in the comparison', () => {
-    const report = runAiMatches({ contenders: ['random', 'random'], matches: 2, config: rulesV20 })
-    for (const m of report.matches) expect(m.touchdowns?.every((td) => td.round >= 1 && td.round <= 8)).toBe(true)
+    const report = runAiMatches({ contenders: ['random', 'random'], matches: 2, config: rulesV33 })
+    for (const m of report.matches) expect(m.touchdowns?.every((td) => td.round >= 1 && td.round <= 6)).toBe(true)
     expect(formatRun(report)).toMatch(/Touchdowns per match by round/)
     expect(formatComparison([report])).toMatch(/TDs answered\s+Out not back/)
   })
@@ -161,12 +161,12 @@ describe('match files (#187)', () => {
   it('saves one per match, which imports and replays to the same result', () => {
     const dir = mkdtempSync(join(tmpdir(), 'match-files-'))
     try {
-      const report = runAiMatches({ contenders: ['random', 'random'], matches: 2, config: rulesV23, rosters: ['orcs', 'elves'], balance: true, matchFiles: dir })
+      const report = runAiMatches({ contenders: ['random', 'random'], matches: 2, config: rulesV33, rosters: ['orcs', 'elves'], balance: true, matchFiles: dir })
       expect(readdirSync(dir).sort()).toEqual(report.matches.map((m) => m.file).sort())
       for (const m of report.matches) {
-        expect(m.file).toBe(matchFileName('rules-v23', m.seed, m.rosters))
-        const file = importMatch(readFileSync(join(dir, m.file!), 'utf8'), rulesV23)
-        const state = replay(file, rulesV23)
+        expect(m.file).toBe(matchFileName('rules-v33', m.seed, m.rosters))
+        const file = importMatch(readFileSync(join(dir, m.file!), 'utf8'), rulesV33)
+        const state = replay(file, rulesV33)
         expect(state.phase).toBe('FullTime')
         expect({ home: state.teams.home.score, away: state.teams.away.score }).toEqual(m.score)
         expect(state.teams.home.name).toBe(m.rosters.home === 'orcs' ? 'Orcs' : 'Elves')
@@ -177,7 +177,7 @@ describe('match files (#187)', () => {
   })
 
   it('saves nothing unless asked', () => {
-    const report = runAiMatches({ contenders: ['random', 'random'], matches: 1, config: rulesV23 })
+    const report = runAiMatches({ contenders: ['random', 'random'], matches: 1, config: rulesV33 })
     expect(report.matches[0]!.file).toBeUndefined()
   })
 })
@@ -197,7 +197,7 @@ describe.skipIf(!process.env.AI_MATCH)('ai-match', () => {
     }
     // Several rules versions, comma-separated, play the same run under each and compare them.
     const configs = (env.AI_RULES ?? '').split(',').map((id) => {
-      const config = [rulesV10, rulesV11, rulesV12, rulesV13, rulesV14, rulesV15, rulesV16, rulesV17, rulesV18, rulesV19, rulesV20, rulesV21, rulesV22, rulesV23, rulesV24, rulesV25, rulesV26, rulesV27, rulesV28, rulesV29, rulesV30, rulesV31, rulesV32, rulesV33].find((c) => c.id === id)
+      const config = [rulesV31, rulesV32, rulesV33].find((c) => c.id === id)
       if (!config) throw new Error(`Unknown rules '${id}'`)
       return config
     })
@@ -254,7 +254,7 @@ type SavedRun = { matches: MatchResult[] }
 
 describe('countEvents', () => {
   it('counts Leaps tried and landed, assists only Guard allowed, and fouls (#165, #166, #174)', () => {
-    const state = createMatch(rulesV19, [rulesV19.rosters.orcs!, rulesV19.rosters.elves!], 1)
+    const state = createMatch(rulesV31, [rulesV31.rosters.orcs!, rulesV31.rosters.elves!], 1)
     const at = (id: string, col: number, row: number) => (state.players[id]!.hex = fromColRow({ col, row }))
     // The Blitzer blocks the Elf at (10,5); the Brute next to the Elf is marked by a second Elf, so only Guard lets him assist.
     at('home-blitzer-1', 9, 5)
@@ -262,6 +262,8 @@ describe('countEvents', () => {
     at('home-brute-1', 11, 5)
     at('away-lineman-2', 12, 5)
     at('away-dancer-1', 3, 3)
+    // The Brute with Guard, as in v19 (v22 on he has Crushing Blow).
+    state.players['home-brute-1']!.skills = ['Guard']
     const stats = { home: { activations: 0, rolls: 0, noRollActivations: 0, blocks: 0, tackles: 0, shoves: 0, knockdowns: 0, failures: 0 }, away: { activations: 0, rolls: 0, noRollActivations: 0, blocks: 0, tackles: 0, shoves: 0, knockdowns: 0, failures: 0 } }
     const events: GameEvent[] = [
       { type: 'blockDeclared', attackerId: 'home-blitzer-1', defenderId: 'away-lineman-1', attack: 4, defence: 3 },
