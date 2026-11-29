@@ -8,9 +8,9 @@ import {
   DIE_FRAME_MS,
   DIE_FRAMES,
   DIE_SHEET_FRAMES,
-  DIE_STEP_MS,
   DIE_TUMBLE_MS,
   type DieRoll,
+  diceStarts,
 } from '../dice'
 import { HEX_WIDTH } from '../geometry'
 import { PITCH_RECT } from '../pitch'
@@ -56,7 +56,8 @@ export function Dice() {
   useEffect(() => {
     if (!on || found.length === 0) return
     const at = Date.now()
-    setShown((s) => [...s, ...found.map((d, i) => ({ ...d, key: ++nextKey, start: at + i * DIE_STEP_MS }))])
+    const starts = diceStarts(found)
+    setShown((s) => [...s, ...found.map((d, i) => ({ ...d, key: ++nextKey, start: at + starts[i]! }))])
   }, [found, on])
 
   // Ticks while anything shows; stops when the last face has faded.

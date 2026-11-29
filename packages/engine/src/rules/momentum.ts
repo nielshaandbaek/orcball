@@ -1,4 +1,4 @@
-import { type RolledEvent, successChance } from '../dice'
+import { modifierTotal, type RolledEvent, successChance } from '../dice'
 import type { RuleContext, RuleModule } from '../engine'
 import type { Json } from '../json'
 import type { DecisionChoice, GameState, PendingDecision, TeamId } from '../state'
@@ -34,6 +34,11 @@ function spend(ctx: RuleContext, team: TeamId, use: 'reroll' | 'double'): void {
   ctx.emit({ type: 'momentumSpent', team, use })
 }
 
+/** Spend a token on a re-roll a rule rolls itself (the opposed Tackle, v33). */
+export function spendReroll(ctx: RuleContext, team: TeamId): void {
+  spend(ctx, team, 'reroll')
+}
+
 const REROLL_CHOICES: DecisionChoice[] = [
   { id: 'reroll', label: 'Re-roll (1 Momentum)' },
   { id: 'accept', label: 'Accept the result' },
@@ -62,7 +67,9 @@ export function offerReroll(
   ctx.ask({
     kind: offer.kind,
     team: offer.team,
-    prompt: `${offer.failed.test} failed (rolled ${offer.failed.natural}, needed ${needed(offer.failed)}).`,
+    prompt: offer.failed.opposed
+      ? `Tackle failed (${offer.failed.natural + modifierTotal(offer.failed.modifiers)} against ${offer.failed.target}).`
+      : `${offer.failed.test} failed (rolled ${offer.failed.natural}, needed ${needed(offer.failed)}).`,
     choices: REROLL_CHOICES,
     data: payload,
   })

@@ -22,6 +22,7 @@ import rulesV29Json from '../rules/rules-v29.json' with { type: 'json' }
 import rulesV30Json from '../rules/rules-v30.json' with { type: 'json' }
 import rulesV31Json from '../rules/rules-v31.json' with { type: 'json' }
 import rulesV32Json from '../rules/rules-v32.json' with { type: 'json' }
+import rulesV33Json from '../rules/rules-v33.json' with { type: 'json' }
 import { canonicalJson } from './json'
 
 // The rule config holds every tuning number from RULES.md, so a rule-number
@@ -194,6 +195,15 @@ export const RuleConfigSchema = z
        * counts both ways.
        */
       blockSkillAttackOnly: z.boolean().optional(),
+      /**
+       * The Tackle is an opposed roll (v33, #297). Each side rolls 1 D10, 2
+       * if stronger, 3 if more than twice as strong, and keeps the highest;
+       * Block +1 to the attacker, Brace +1 to the defender (not to his
+       * Strength). See blocking.ts.
+       */
+      opposedTackle: z.boolean().optional(),
+      /** With opposedTackle: the defender's 10 is a natural 10 against an attacker's natural roll under 10, no modifiers (v33). Left out, the totals count. */
+      opposedNatural10: z.boolean().optional(),
       /**
        * Ask about the follow-up straight after the push, before the knock-down,
        * injuries and the ball are dealt with (v11). Left out, the follow-up
@@ -453,6 +463,16 @@ export const rulesV31: RuleConfig = loadRuleConfig(rulesV31Json)
  * die against them.
  */
 export const rulesV32: RuleConfig = loadRuleConfig(rulesV32Json)
+
+/**
+ * Rules v33 (#297): v32 with the Tackle as an opposed roll. Each side rolls a
+ * D10, 2 if stronger, 3 if more than twice as strong, and keeps the highest;
+ * Block +1 to the attacker, Brace +1 to the defender. The attacker's natural 1,
+ * or the defender's natural 10 against his roll under 10, knocks him down; his
+ * total at least the defender's is a Tackle; otherwise the defender wins, and
+ * chooses both down or nothing, only nothing against Block.
+ */
+export const rulesV33: RuleConfig = loadRuleConfig(rulesV33Json)
 
 /**
  * Position ids renamed in v18, old to new. Older rules versions still use the

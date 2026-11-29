@@ -16,6 +16,12 @@ export type RolledEvent = {
   success: boolean
   /** Whose roll it is (#307), so the board can show the die by him; absent in events from before. */
   playerId?: string
+  /**
+   * An opposed Tackle (v33, #297): `natural` is the attacker's kept die and
+   * `target` the defender's total; the faces are each side's dice, and
+   * `defenderId` whose the defender's are.
+   */
+  opposed?: { attacker: number[]; defender: number[]; outcome: 'success' | 'defenderWins' | 'attackerDown'; defenderId?: string }
 }
 
 export function rollD10(rng: RngState): { value: number; rng: RngState } {
