@@ -120,7 +120,7 @@ test('the computer waits while the match log is open (#127)', async ({ page }) =
 test('the computer’s Wait that ends a round fades before the new round’s banner shows (#305)', async ({ page }) => {
   test.setTimeout(180_000)
   await page.goto('/')
-  await page.selectOption('#config', 'rules-v12')
+  await page.selectOption('#config', 'rules-v31')
   await page.selectOption('#opponent', 'novice')
   await page.selectOption('#computer-team', 'home')
   await page.fill('#seed', '1')
