@@ -341,7 +341,7 @@ function stepClass(step: { dodge: boolean; sprint: boolean }, last: boolean): st
 const NO_OPTIONS: never[] = []
 
 /** How far up from his hex the player lies on the stretcher, onto its canvas (#317); tuned by eye. */
-const PATIENT_LIFT = 14
+const PATIENT_LIFT = 11
 
 /**
  * The stretchers on their way (#317): one for each player a command takes off
