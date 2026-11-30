@@ -12,9 +12,10 @@ export type EventIcon = 'pow' | 'skull' | 'both-down' | 'fumble' | 'shove' | 'st
 /**
  * `hex` is where it happened: a player hurt badly enough leaves the pitch in
  * the same command. Then `leaving` is where he was shown before it, where the
- * board keeps him until his fall and icon are over (#303).
+ * board keeps him until his fall and icon are over (#303). `crowd`: he left
+ * into the crowd, so no stretcher comes for him (#317).
  */
-export type EventIconAt = { playerId: string; icon: EventIcon; hex: Hex; leaving?: Hex }
+export type EventIconAt = { playerId: string; icon: EventIcon; hex: Hex; leaving?: Hex; crowd?: true }
 
 /** How long an event icon shows. */
 export const EVENT_ICON_MS = 1_500
@@ -95,6 +96,7 @@ export function eventIconsOf(before: GameState, command: Command, events: readon
     // Where he lay; one waiting in the crowd, just off the pitch where he was shown.
     const was = before.players[playerId]?.hex ?? null
     const leaving = after.players[playerId]?.hex === null ? (was && !onPitch(was) ? was : hex) : null
-    return hex ? [{ playerId, icon, hex, ...(leaving ? { leaving } : {}) }] : []
+    const crowd = leaving !== null && ((was !== null && !onPitch(was)) || crowdEdge(playerId) !== null)
+    return hex ? [{ playerId, icon, hex, ...(leaving ? { leaving } : {}), ...(crowd ? { crowd: true as const } : {}) }] : []
   })
 }

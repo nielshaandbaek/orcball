@@ -56,6 +56,7 @@ import { type BallSegment, ballSegments, stillSegments, totalMs } from './ballpa
 import { scoredPosition } from './held'
 import { type Cue, RUNNING_MS, withCues as playing } from './sprites'
 import { type DieRoll, diceOf, diceShownMs } from './dice'
+import { STRETCHER_MS, stretchered } from './stretcher'
 import { usePrefs } from './prefs'
 import { type EventIconAt, eventIconsOf } from './effects'
 import { askComputer } from './computer'
@@ -302,6 +303,17 @@ function withCues(cues: Record<string, Cue>, events: readonly GameEvent[], befor
 /** Numbers replay runs, so an Auto-play timer from an older one does nothing. */
 let replayRun = 0
 
+/** When the stretchers a command sends for have left (#317): each sets off when its player's fall is over. 0 if none, or none are drawn. */
+function stretcherLeaves(icons: readonly EventIconAt[], cues: Record<string, Cue>): number {
+  const reduced = typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
+  if (!usePrefs.getState().icons || reduced) return 0
+  const now = Date.now()
+  return Math.max(0, ...stretchered(icons).map((i) => {
+    const cue = cues[i.playerId]
+    return Math.max(now, cue ? cue.start + cue.ms : now) + STRETCHER_MS
+  }))
+}
+
 const idle = { held: null, cues: {} as Record<string, Cue>, selected: null, message: null, aiming: false, leaping: false, controls: false, goMenu: null as Hex | null, confirm: null, blockChoice: null, banner: null, walking: false, ballFlight: null, ballMoving: false, preview: null, route: null, logOpen: false, caption: null, flashes: [], notice: null }
 
 /** The new round's number, half and the team with the initiative; `id` tells one banner from the next. */
@@ -355,6 +367,8 @@ let diceShownAt = 0
  * answers it walks on, if the player can still move.
  */
 let walkOn: { path: Hex[]; at: MatchFile } | null = null
+/** When the last stretcher a command sent for has left the board (#317): the computer waits for it. */
+let stretcherGoneAt = 0
 /** The type of the last command sent: after the computer's `activate` it holds longer. */
 let lastSentType: Command['type'] | null = null
 /** Counts loads of a match (new, import, undo, replay): a round banner waiting for a notice to fade is dropped by one. */
@@ -594,6 +608,7 @@ export const useMatch = create<MatchStore>((set, get) => ({
       lastSent = Date.now()
       lastSentType = command.type
       diceShownAt = usePrefs.getState().dice ? lastSent + diceShownMs(get().lastDice) : 0
+      stretcherGoneAt = stretcherLeaves(get().lastEventIcons, get().cues)
       if (resume && next.activation && !next.pending) get().walk(resume, true)
       if (sendBlockChoice()) return
     } catch (error) {
@@ -923,7 +938,7 @@ function drive(): void {
     .then(async (choice) => {
       // After starting an activation the computer holds a little longer, so its caption can be read (#126).
       // And it waits until the face of the last die rolled shows (#307).
-      const wait = Math.max(lastSent + (lastSentType === 'activate' ? ACTIVATION_HOLD_MS : COMPUTER_PAUSE_MS), diceShownAt) - Date.now()
+      const wait = Math.max(lastSent + (lastSentType === 'activate' ? ACTIVATION_HOLD_MS : COMPUTER_PAUSE_MS), diceShownAt, stretcherGoneAt) - Date.now()
       if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait))
       await logClosed()
       await ballStopped()
