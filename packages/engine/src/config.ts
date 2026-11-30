@@ -23,6 +23,7 @@ import rulesV30Json from '../rules/rules-v30.json' with { type: 'json' }
 import rulesV31Json from '../rules/rules-v31.json' with { type: 'json' }
 import rulesV32Json from '../rules/rules-v32.json' with { type: 'json' }
 import rulesV33Json from '../rules/rules-v33.json' with { type: 'json' }
+import rulesV34Json from '../rules/rules-v34.json' with { type: 'json' }
 import { canonicalJson } from './json'
 
 // The rule config holds every tuning number from RULES.md, so a rule-number
@@ -473,6 +474,12 @@ export const rulesV32: RuleConfig = loadRuleConfig(rulesV32Json)
  * chooses both down or nothing, only nothing against Block.
  */
 export const rulesV33: RuleConfig = loadRuleConfig(rulesV33Json)
+
+/**
+ * Rules v34 (#313): v33 without the Strength Disengage. A marked player leaves
+ * a tackle zone with a Dodge or a Leap, or by knocking his marker away.
+ */
+export const rulesV34: RuleConfig = loadRuleConfig(rulesV34Json)
 
 /**
  * Position ids renamed in v18, old to new. Older rules versions still use the
