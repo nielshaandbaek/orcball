@@ -134,3 +134,29 @@ test('a Shove: the attacker blocks, the player shoved stumbles and stands again 
   expect(await seen(page, BLACK_ORC)).toEqual(['idle', 'blocking', 'idle'])
   expect(await seen(page, ELF)).toEqual(['idle', 'stumbling', 'idle'])
 })
+
+test('a failed Dodge: he trips forward and lies face down (#315)', async ({ page }) => {
+  // Seed 1, rules v11: the Orc Blitzer's Dodge 6+ rolls a 4; his coach turns down the re-roll.
+  await startWithElvesKicking(page, 'rules-v11')
+  await setUp(page, [['Lineman 1', 10, 5]])
+  await setUp(page, [['Blitzer 1', 9, 5]])
+  await hex(page, 1, 1).click()
+  await tapPlayer(page, BLITZER)
+  await expect(page.locator('[data-round-banner], [data-centre-banner]')).toHaveCount(0, { timeout: 5_000 })
+  await watch(page, [BLITZER])
+  await tapPlayer(page, BLITZER)
+  await action(page, 'Move').click()
+  // Two steps, so the first is a Dodge rather than a Strength Disengage.
+  await hex(page, 7, 5).click()
+  await page.locator('.board-prompt').getByRole('button', { name: /^Dodge \(\d+%\)$/ }).click()
+  await page.getByRole('button', { name: 'Accept the result' }).click()
+  await expectLog(page, 'Orcs Blitzer 1 is knocked down')
+  const sprite = token(page, BLITZER).locator('[data-anim]')
+  // Face down for as long as he's down, facing the way he ran.
+  await expect(sprite).toHaveAttribute('data-anim', 'tripping')
+  await expect(sprite).toHaveAttribute('data-facing', 'left')
+  await page.waitForTimeout(1_500)
+  await expect(sprite).toHaveAttribute('data-anim', 'tripping')
+  expect(await seen(page, BLITZER)).not.toContain('falling')
+  await page.screenshot({ path: test.info().outputPath('face-down.png') })
+})
