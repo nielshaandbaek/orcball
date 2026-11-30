@@ -269,7 +269,7 @@
           "st": 3,
           "ag": 4,
           "to": 8,
-          "skills": ["Strip Ball"]
+          "skills": ["Block"]
         },
         "runner": {
           "name": "Runner",
