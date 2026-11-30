@@ -214,7 +214,7 @@
       "positions": {
         "blocker": {
           "name": "Blocker",
-          "max": 2,
+          "max": 3,
           "ma": 3,
           "st": 3,
           "ag": 7,
@@ -241,7 +241,7 @@
         },
         "troll-slayer": {
           "name": "Troll Slayer",
-          "max": 2,
+          "max": 1,
           "ma": 4,
           "st": 3,
           "ag": 7,
