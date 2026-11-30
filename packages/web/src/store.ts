@@ -347,6 +347,12 @@ let ballRun = 0
 let lastSent = 0
 /** When the last command's last face rolled shows (#307): the computer doesn't act before. */
 let diceShownAt = 0
+/**
+ * The rest of a path the walk stopped on for a decision, such as a Momentum
+ * re-roll of a failed Dodge, and the match file it stopped at. The command that
+ * answers it walks on, if the player can still move.
+ */
+let walkOn: { path: Hex[]; at: MatchFile } | null = null
 /** The type of the last command sent: after the computer's `activate` it holds longer. */
 let lastSentType: Command['type'] | null = null
 /** Counts loads of a match (new, import, undo, replay): a round banner waiting for a notice to fade is dropped by one. */
@@ -547,6 +553,8 @@ export const useMatch = create<MatchStore>((set, get) => ({
   send(command, computerTarget = null) {
     const { file, game, selected, replay: replaying } = get()
     if (!file || !game || replaying) return
+    const resume = walkOn?.at === file ? walkOn.path : null
+    walkOn = null
     try {
       const result = record(file, game, command, Date.now())
       const next = result.state
@@ -584,6 +592,7 @@ export const useMatch = create<MatchStore>((set, get) => ({
       lastSent = Date.now()
       lastSentType = command.type
       diceShownAt = usePrefs.getState().dice ? lastSent + diceShownMs(get().lastDice) : 0
+      if (resume && next.activation && !next.pending) get().walk(resume, true)
       if (sendBlockChoice()) return
     } catch (error) {
       set({ message: (error as Error).message, confirm: null, blockChoice: null })
@@ -621,6 +630,7 @@ export const useMatch = create<MatchStore>((set, get) => ({
       // Anything else that changed the match (End activation, undo, a new match) ends the walk.
       if (expected !== null && file !== expected) return
       if (remaining.length === 0 || !game?.activation || game.pending) {
+        if (remaining.length > 0 && game?.activation && game.pending && file) walkOn = { path: remaining, at: file }
         set({ walking: false })
         return
       }
@@ -645,6 +655,11 @@ export const useMatch = create<MatchStore>((set, get) => ({
       setTimeout(() => step(rest, after), nextIn())
     }
     if (!afterSend) {
+      step(path, null)
+      return
+    }
+    // The command just sent is waiting on a decision (a re-roll, say): walk on once it's answered.
+    if (get().game?.pending) {
       step(path, null)
       return
     }
