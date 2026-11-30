@@ -23,6 +23,20 @@ import ballSprite from '../../../../art/icons/ball/default.png'
 import { EVENT_ICON_MS, type EventIconAt } from '../effects'
 import { useReducedMotion, useSpriteClock } from '../clock'
 import { FRAMES, frameId, phaseOf, sheetFor, sheetSize, spriteFrame } from '../sprites'
+import stretcherSheet from '../../../../art/sprites/staff/stretcher.png'
+import {
+  LOAD_MS,
+  RUN_ON_MS,
+  STRETCHER_FRAMES,
+  STRETCHER_HEIGHT,
+  STRETCHER_MS,
+  STRETCHER_WIDTH,
+  type Stretcher,
+  stretcherAt,
+  stretchered,
+  stretcherFrame,
+  stretcherPath,
+} from '../stretcher'
 import { tokenLabel } from '../labels'
 import { chalkLines, fillHexes, grassTiles, PITCH_RECT, tileFor } from '../pitch'
 import { usePrefs } from '../prefs'
@@ -157,10 +171,12 @@ export function spriteTransform(mirrored: boolean, down: boolean, x: number, y: 
  * face the end they attack. It re-renders on every tick of the clock, the
  * board around it doesn't.
  */
-function PlayerSprite({ player, href, x, y }: { player: Player; href: string; x: number; y: number }) {
+function PlayerSprite({ player, href, x, y, lying = false }: { player: Player; href: string; x: number; y: number; lying?: boolean }) {
   useSpriteClock()
   const reducedMotion = useReducedMotion()
-  const cue = useMatch((s) => s.cues[player.id])
+  // Lying on a stretcher (#317): face up, the fall's last frame, whatever he did before.
+  const ownCue = useMatch((s) => s.cues[player.id])
+  const cue = lying ? undefined : ownCue
   const sheet = sheetSize(href)
   const frameSize = sheet.width / FRAMES
   const { anim, row, frame } = spriteFrame(player, cue, Date.now(), phaseOf(player.id), { reducedMotion, rows: Math.round(sheet.height / frameSize) })
@@ -237,33 +253,42 @@ const EVENT_ICON = HEX_SIZE * 1.2
 /** How long a player taken off the pitch fades out for, once his icon is over (#303). */
 const LEAVE_FADE_MS = 500
 
-/** An event icon showing, `delay` ms after its command: a player leaving the pitch falls first (#303). */
-type ShownIcon = EventIconAt & { delay: number }
+/**
+ * An event icon showing, `delay` ms after its command: a player leaving the
+ * pitch falls first (#303). `stretcher`: he's carried off (#317), so he stays
+ * on his hex until he's faded onto the stretcher, rather than fading after his icon.
+ */
+type ShownIcon = EventIconAt & { delay: number; stretcher?: true }
 
 /**
  * The event icons showing: each for EVENT_ICON_MS after the command that set
  * it off. A player it takes off the pitch first finishes his fall, and fades
  * out after his icon (#303).
  */
-function useEventIcons(found: readonly EventIconAt[]): Record<string, ShownIcon> {
+function useEventIcons(found: readonly EventIconAt[], stretchers: boolean): Record<string, ShownIcon> {
   const [showing, setShowing] = useState<Record<string, ShownIcon>>({})
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
   useEffect(() => {
+    const carried = new Set(stretchers ? stretchered(found).map((i) => i.playerId) : [])
     for (const at of found) {
       const { playerId } = at
       const cue = useMatch.getState().cues[playerId]
       const delay = at.leaving && cue ? Math.max(0, cue.start + cue.ms - Date.now()) : 0
-      setShowing((s) => ({ ...s, [playerId]: { ...at, delay } }))
+      const stretcher = carried.has(playerId)
+      setShowing((s) => ({ ...s, [playerId]: { ...at, delay, ...(stretcher ? { stretcher: true as const } : {}) } }))
       clearTimeout(timers.current.get(playerId))
       timers.current.set(
         playerId,
-        setTimeout(() => {
-          timers.current.delete(playerId)
-          setShowing(({ [playerId]: _, ...rest }) => rest)
-        }, delay + EVENT_ICON_MS + (at.leaving ? LEAVE_FADE_MS : 0)),
+        setTimeout(
+          () => {
+            timers.current.delete(playerId)
+            setShowing(({ [playerId]: _, ...rest }) => rest)
+          },
+          stretcher ? delay + Math.max(EVENT_ICON_MS, RUN_ON_MS + LOAD_MS) : delay + EVENT_ICON_MS + (at.leaving ? LEAVE_FADE_MS : 0),
+        ),
       )
     }
-  }, [found])
+  }, [found, stretchers])
   useEffect(() => {
     const pending = timers.current
     return () => pending.forEach(clearTimeout)
@@ -315,12 +340,90 @@ function stepClass(step: { dodge: boolean; sprint: boolean }, last: boolean): st
 
 const NO_OPTIONS: never[] = []
 
+/** How far up from his hex the player lies on the stretcher, onto its canvas (#317); tuned by eye. */
+const PATIENT_LIFT = 11
+
+/**
+ * The stretchers on their way (#317): one for each player a command takes off
+ * Out or as a Casualty, not into the crowd. It sets off when his fall is over,
+ * as his icon shows. Each is dropped once it has left the board.
+ */
+function useStretchers(found: readonly EventIconAt[], on: boolean): Stretcher[] {
+  const [list, setList] = useState<Stretcher[]>([])
+  useEffect(() => {
+    if (!on) return
+    const players = useMatch.getState().game?.players ?? {}
+    const added = stretchered(found).flatMap((at) => {
+      const player = players[at.playerId]
+      if (!player) return []
+      const cue = useMatch.getState().cues[at.playerId]
+      const delay = cue ? Math.max(0, cue.start + cue.ms - Date.now()) : 0
+      return [{ key: ++stretcherKey, playerId: at.playerId, team: player.team, path: stretcherPath(tokenCenter(at.leaving!)), start: Date.now() + delay }]
+    })
+    if (added.length === 0) return
+    setList((l) => [...l, ...added])
+    const last = Math.max(...added.map((s) => s.start)) + STRETCHER_MS
+    const timer = setTimeout(() => setList((l) => l.filter((s) => s.start + STRETCHER_MS > Date.now())), last - Date.now() + 50)
+    return () => clearTimeout(timer)
+  }, [found, on])
+  return list
+}
+
+let stretcherKey = 0
+
+/** The stretchers, drawn frame by frame from the clock, as the dice are (#286), the player on board once loaded. */
+function Stretchers({ list, file, players }: { list: Stretcher[]; file: Parameters<typeof sheetFor>[0]; players: Record<string, Player> }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (list.length === 0) return
+    let frame = requestAnimationFrame(function tick() {
+      setNow(Date.now())
+      frame = requestAnimationFrame(tick)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [list.length])
+  return (
+    <g className="stretchers" pointerEvents="none">
+      {list.map((s) => {
+        const t = now - s.start
+        const at = stretcherAt(s.path, t)
+        const player = players[s.playerId]
+        if (!at || !player) return null
+        const f = stretcherFrame(t, at.moving)
+        const left = at.x - STRETCHER_WIDTH / 2
+        const top = at.y + ICON * 0.46 - STRETCHER_HEIGHT * 0.94 - SPRITE_LIFT
+        const href = sheetFor(file, player)
+        return (
+          <g key={s.key} data-stretcher={s.playerId} data-loaded={at.loaded > 0 ? 'yes' : 'no'}>
+            <g transform={at.facing === 'left' ? `translate(${2 * at.x} 0) scale(-1 1)` : undefined}>
+              <svg x={left} y={top} width={STRETCHER_WIDTH} height={STRETCHER_HEIGHT} viewBox="0 0 2 1" className="stretcher" data-frame={f}>
+                <image href={stretcherSheet} x={-2 * f} y={0} width={2 * STRETCHER_FRAMES} height={1} preserveAspectRatio="none" />
+              </svg>
+            </g>
+            {href && at.loaded > 0 && (
+              <g opacity={at.loaded} data-patient={s.playerId}>
+                <PlayerSprite player={player} href={href} x={at.x} y={at.y - PATIENT_LIFT} lying />
+              </g>
+            )}
+          </g>
+        )
+      })}
+    </g>
+  )
+}
+
 export function Board() {
   // A touchdown is shown for a moment before the pitch is cleared: nothing to tap meanwhile.
   const held = useMatch((s) => s.held)
   const game = useMatch((s) => s.held ?? s.game)!
   const file = useMatch((s) => s.file)!
-  const eventIcons = useEventIcons(useMatch((s) => s.lastEventIcons))
+  const foundIcons = useMatch((s) => s.lastEventIcons)
+  const spritesOn = usePrefs((s) => s.icons)
+  const motion = !useReducedMotion()
+  // Goblins carry off a player Out or a Casualty (#317); not with initials, nor with reduced motion: he fades as before.
+  const carrying = spritesOn && motion
+  const eventIcons = useEventIcons(foundIcons, carrying)
+  const stretchers = useStretchers(foundIcons, carrying)
   const liveOptions = useMatch((s) => s.options)
   const options = held ? NO_OPTIONS : liveOptions
   const selected = useMatch((s) => s.selected)
@@ -401,7 +504,9 @@ export function Board() {
   // Players just taken off the pitch, still shown where they fell until their icon is over (#303).
   const leavers = Object.values(eventIcons).filter((s) => s.leaving && game.players[s.playerId] && !game.players[s.playerId]!.hex)
   // The sprite sheets on the board, for their frame patterns (#286).
-  const sheets = icons ? [...new Set([...players, ...leavers.map((s) => game.players[s.playerId]!)].flatMap((p) => sheetFor(file, p) ?? []))] : []
+  const sheets = icons
+    ? [...new Set([...players, ...leavers.map((s) => game.players[s.playerId]!), ...stretchers.flatMap((s) => game.players[s.playerId] ?? [])].flatMap((p) => sheetFor(file, p) ?? []))]
+    : []
   // Where the ball rests; while it's on its way the flight draws it instead (#171).
   const ballHex = game.ball.hex
   const ball = ballHex ? tokenCenter(ballHex) : null
@@ -576,13 +681,14 @@ export function Board() {
             </g>
           )
         })}
-        {leavers.map(({ playerId, leaving, delay }) => {
+        {leavers.map(({ playerId, leaving, delay, stretcher }) => {
           const p = game.players[playerId]!
           const { x, y } = tokenCenter(leaving!)
           const icon = icons ? sheetFor(file, p) : null
           // His fall plays out, his icon shows over him, then he fades (#303).
           return (
-            <g key={`leaving-${playerId}`} className={`token ${p.team} leaving${icon ? ' with-icon icon-down' : ''}`} data-leaving={playerId} style={{ animationDelay: `${delay + EVENT_ICON_MS}ms` }}>
+            // Carried off (#317): he fades as the stretcher arrives and he's put on it.
+            <g key={`leaving-${playerId}`} className={`token ${p.team} leaving${stretcher ? ' carried' : ''}${icon ? ' with-icon icon-down' : ''}`} data-leaving={playerId} style={{ animationDelay: `${delay + (stretcher ? RUN_ON_MS : EVENT_ICON_MS)}ms` }}>
               <circle cx={x} cy={y} r={icon ? HEX_SIZE * 0.85 : HEX_SIZE * 0.72} />
               {icon ? (
                 <PlayerSprite player={p} href={icon} x={x} y={y} />
@@ -594,6 +700,7 @@ export function Board() {
             </g>
           )
         })}
+        <Stretchers list={stretchers} file={file} players={game.players} />
         {ballFlight && <BallInFlight flight={ballFlight} />}
         {/* Not while it's on its way, nor once the scorer celebrates his touchdown with it: it would cover him. */}
         {ball && !ballFlight && !held && (

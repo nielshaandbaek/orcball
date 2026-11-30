@@ -180,7 +180,7 @@ describe('eventIconsOf', () => {
       [10, 'injured'],
     ])('shows a crowd push at the hex he was pushed from: white %i is %s', (white, icon) => {
       const icons = play(edge([9, white]), [...[blocking[0]!, { type: 'block', targetId: ELF } as Command], tackle])
-      expect(icons).toEqual([{ playerId: ELF, icon, hex: fromColRow({ col: 18, row: 5 }), leaving: expect.anything() }])
+      expect(icons).toEqual([{ playerId: ELF, icon, hex: fromColRow({ col: 18, row: 5 }), leaving: expect.anything(), crowd: true }])
       // He stays where he waited, just off the pitch, until his icon is over (#303).
       expect(onPitch(icons[0]!.leaving!)).toBe(false)
     })
