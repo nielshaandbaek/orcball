@@ -12,10 +12,12 @@ import { hexCenter } from './geometry'
 // A player's animation is his standing one (idle, winded, or lying after a
 // fall) unless a cue from the last command plays over it: running while he
 // moves, blocking, stumbling when pushed, falling when knocked down, and
-// victory on a touchdown.
+// victory on a touchdown. A failed Dodge or Leap trips him forward onto his
+// face, and he lies face down until he's up again; a fouled player heaves on
+// the ground, face up (#315).
 
 /** The animations, in the order of a sheet's rows. */
-export const ANIMS = ['idle', 'running', 'blocking', 'falling', 'victory', 'winded', 'stumbling'] as const
+export const ANIMS = ['idle', 'running', 'blocking', 'falling', 'victory', 'winded', 'stumbling', 'tripping', 'fouled'] as const
 export type Anim = (typeof ANIMS)[number]
 
 export const FRAMES = 4
@@ -59,7 +61,7 @@ export function frameId(href: string, row: number, frame: number): string {
   return `sprite-${href.replace(/[^A-Za-z0-9]/g, '-')}-${row}-${frame}`
 }
 
-/** A sheet's size in pixels, once loaded; until then the usual 4 × 7 frames of 96 px. */
+/** A sheet's size in pixels, once loaded; until then the usual 4 × 9 frames of 96 px. */
 const sizes = new Map<string, { width: number; height: number }>()
 const DEFAULT_SIZE = { width: 96 * FRAMES, height: 96 * ANIMS.length }
 
@@ -90,7 +92,15 @@ export type Cue = {
    */
   then?: 'falling'
   hold?: boolean
+  /**
+   * A trip (#315): once it has played he lies on its last frame, face down,
+   * for as long as he's down. The cue stays until a new one replaces it.
+   */
+  rest?: true
 }
+
+/** The rolls whose failure trips the player forward instead of a fall (#315). */
+const TRIPS: ReadonlySet<string> = new Set(['Dodge', 'Leap'])
 
 /** How long a held fall waits for the knock-down at most, in case it never comes. */
 export const HOLD_MS = 60_000
@@ -112,6 +122,9 @@ export function cuesOf(events: readonly GameEvent[], now: number, before?: Pick<
   const cues: Record<string, Cue> = {}
   const cue = (playerId: string, anim: Anim, ms = ONCE_MS) => (cues[playerId] = { anim, start: now, ms })
   const downId = tackledDown(events, before)
+  // A failed Dodge or Leap: rolled in this command, or before it with a re-roll offered (and turned down).
+  const failed = (before?.pending?.data as { failed?: { test?: unknown; success?: unknown; playerId?: unknown } } | null | undefined)?.failed
+  const tripping = new Set<string>(typeof failed?.playerId === 'string' && TRIPS.has(String(failed.test)) && failed.success === false ? [failed.playerId] : [])
   for (const e of events) {
     if (e.type === 'moved') {
       // From the hex he left to the one he got to.
@@ -127,12 +140,17 @@ export function cuesOf(events: readonly GameEvent[], now: number, before?: Pick<
       // A successful Tackle's defender stumbles back and falls at once, before the follow-up is asked.
       if (e.playerId === downId && e.to !== null) cues[e.playerId] = { anim: 'stumbling', start: now, ms: ONCE_MS * 2, then: 'falling', hold: true }
       else cue(e.playerId, 'stumbling')
+    } else if (e.type === 'rolled' && e.playerId) {
+      if (TRIPS.has(e.test) && !e.success) tripping.add(e.playerId)
+      else tripping.delete(e.playerId)
     } else if (e.type === 'knockedDown') {
       // Already falling after his stumble: the knock-down needn't fall again.
       const own = cues[e.playerId]
       if (own?.then === 'falling') cues[e.playerId] = { ...own, hold: false }
+      // Tripped: forward, the way he was running, and face down after.
+      else if (tripping.has(e.playerId)) cues[e.playerId] = { anim: 'tripping', start: now, ms: ONCE_MS, rest: true, ...(own?.facing ? { facing: own.facing } : {}) }
       else cue(e.playerId, 'falling')
-    }
+    } else if (e.type === 'fouled') cue(e.targetId, 'fouled')
     else if (e.type === 'touchdown') cue(e.playerId, 'victory')
   }
   return cues
@@ -158,7 +176,7 @@ function tackledDown(events: readonly GameEvent[], before?: Pick<GameState, 'pen
  * doesn't fall again.
  */
 export function withCues(cues: Record<string, Cue>, events: readonly GameEvent[], now: number, before?: Pick<GameState, 'players' | 'pending'>): Record<string, Cue> {
-  const live = Object.fromEntries(Object.entries(cues).filter(([, c]) => c.start + c.ms > now || (c.hold && c.start + HOLD_MS > now)))
+  const live = Object.fromEntries(Object.entries(cues).filter(([, c]) => c.start + c.ms > now || c.rest || (c.hold && c.start + HOLD_MS > now)))
   const started = cuesOf(events, now, before)
   for (const [id, c] of Object.entries(started)) {
     const held = live[id]
@@ -166,6 +184,9 @@ export function withCues(cues: Record<string, Cue>, events: readonly GameEvent[]
       // His knock-down: the fall already played, or is playing; let it finish, no longer held.
       started[id] = { ...held, hold: false }
     }
+    // A trip after a re-roll turned down: forward the way his last step ran, though that cue is over (#315).
+    const before = cues[id]
+    if (c.anim === 'tripping' && !c.facing && before?.anim === 'running' && before.facing) started[id] = { ...c, facing: before.facing }
   }
   return { ...live, ...started }
 }
@@ -185,7 +206,7 @@ export function phaseOf(playerId: string): number {
 }
 
 /** The animations played once; the others loop. */
-const ONCE: ReadonlySet<Anim> = new Set(['blocking', 'falling', 'victory', 'stumbling'])
+const ONCE: ReadonlySet<Anim> = new Set(['blocking', 'falling', 'victory', 'stumbling', 'tripping', 'fouled'])
 
 /**
  * What a player's sprite shows now: the animation, its row and the frame.
@@ -212,13 +233,15 @@ export function spriteFrame(
     const anim = second ? cue.then! : cue.anim
     const into = second ? elapsed - ONCE_MS : elapsed
     const frame = ONCE.has(anim) ? Math.min(Math.floor(into / FRAME_MS), FRAMES - 1) : reducedMotion ? 0 : loopFrame(now, phase)
-    // With reduced motion a fall shows him lying at once, and the others their first frame.
-    const still = anim === 'falling' || cue.then === 'falling' ? FRAMES - 1 : 0
+    // With reduced motion a fall, trip or foul shows him lying at once, and the others their first frame.
+    const still = anim === 'falling' || anim === 'tripping' || anim === 'fouled' || cue.then === 'falling' ? FRAMES - 1 : 0
     const shown: Anim = reducedMotion && cue.then === 'falling' ? 'falling' : anim
     return { anim: shown, row: row(shown), frame: reducedMotion ? still : frame }
   }
   // A held fall: lying until the engine knocks him down.
   if (cue?.hold && elapsed >= 0) return { anim: 'falling', row: row('falling'), frame: FRAMES - 1 }
+  // Down after a trip: face down, its last frame (#315).
+  if (cue?.rest && player.status !== 'standing') return { anim: cue.anim, row: row(cue.anim), frame: FRAMES - 1 }
   // Down: lying, the fall's last frame.
   if (player.status !== 'standing') return { anim: 'falling', row: row('falling'), frame: FRAMES - 1 }
   const anim: Anim = player.winded ? 'winded' : 'idle'

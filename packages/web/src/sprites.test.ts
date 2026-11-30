@@ -1,4 +1,4 @@
-import { apply, type Command, createMatch, fromColRow, type GameEvent, rulesV10, rulesV23, rulesV24, forcedRng, type GameState } from '@orcball/engine'
+import { apply, type Command, createMatch, fromColRow, type GameEvent, rulesV10, rulesV23, rulesV24, rulesV33, forcedRng, type GameState } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
 import { ANIMS, bySheet, cuesOf, FRAME_MS, FRAMES, frameId, HOLD_MS, ONCE_MS, phaseOf, RUNNING_MS, sheetFor, spriteFrame, withCues } from './sprites'
 
@@ -263,5 +263,85 @@ describe('frameId (#286)', () => {
     expect(id).toMatch(/-2-3$/)
     expect(frameId('/a.png', 2, 3)).not.toBe(frameId('/b.png', 2, 3))
     expect(frameId('/a.png', 2, 3)).not.toBe(frameId('/a.png', 3, 2))
+  })
+})
+
+describe('a failed Dodge trips him forward, face down (#315)', () => {
+  /** An Orc Blitzer at (9,5) marked by an Elf Lineman at (10,5), moving: his Dodge to (8,5) rolls `faces`. */
+  function marked(momentum = 0): GameState {
+    const at = (col: number, row: number) => fromColRow({ col, row })
+    const state = createMatch(rulesV33, [rulesV33.rosters.orcs!, rulesV33.rosters.elves!], 1)
+    state.players['home-blitzer-1']!.hex = at(9, 5)
+    state.players['away-lineman-1']!.hex = at(10, 5)
+    Object.assign(state, { pending: null, phase: 'Round', round: 1, kickingTeam: 'away', firstGo: 'home', turnOwner: 'home' })
+    state.teams.home.momentum = momentum
+    return apply(state, { type: 'activate', playerId: 'home-blitzer-1', action: 'move' }).state
+  }
+  const dodge: Command = { type: 'move', to: fromColRow({ col: 8, row: 5 }), dodge: true }
+
+  it('trips, facing the way he ran, then lies on the trip\'s last frame while he\'s down', () => {
+    const state = marked()
+    state.rng = forcedRng([2, 1, 1, 1, 1, 1])
+    const result = apply(state, dodge)
+    expect(result.events).toContainEqual({ type: 'knockedDown', playerId: 'home-blitzer-1' })
+    const cue = cuesOf(result.events, NOW, state)['home-blitzer-1']!
+    expect(cue).toMatchObject({ anim: 'tripping', ms: ONCE_MS, rest: true, facing: 'left' })
+    const down = { status: 'prone', winded: false } as const
+    expect(spriteFrame(down, cue, NOW + FRAME_MS + 1, 0)).toMatchObject({ anim: 'tripping', row: ANIMS.indexOf('tripping'), frame: 1 })
+    // Long after: still face down, and the cue is kept.
+    const later = NOW + 60_000
+    expect(spriteFrame(down, cue, later, 0)).toMatchObject({ anim: 'tripping', frame: FRAMES - 1 })
+    expect(withCues({ 'home-blitzer-1': cue }, [], later)['home-blitzer-1']).toBe(cue)
+    // Up again: idle as usual.
+    expect(spriteFrame(standing, cue, later, 0).anim).toBe('idle')
+  })
+
+  it('trips too when his coach turns down the re-roll', () => {
+    const state = marked(1)
+    state.rng = forcedRng([2, 1, 1, 1, 1, 1])
+    const offered = apply(state, dodge).state
+    expect(offered.pending?.choices.map((c) => c.id)).toContain('reroll')
+    const result = apply(offered, { type: 'decide', choice: 'accept' })
+    expect(result.events).toContainEqual({ type: 'knockedDown', playerId: 'home-blitzer-1' })
+    expect(cuesOf(result.events, NOW, offered)['home-blitzer-1']).toMatchObject({ anim: 'tripping', rest: true })
+    // Facing the way his Dodge ran, from that step's cue, long over by now.
+    const ran = { anim: 'running' as const, start: 0, ms: RUNNING_MS, facing: 'left' as const }
+    expect(withCues({ 'home-blitzer-1': ran }, result.events, NOW, offered)['home-blitzer-1']).toMatchObject({ anim: 'tripping', facing: 'left' })
+  })
+
+  it('a knock-down that isn\'t a failed Dodge or Leap still falls', () => {
+    const events: GameEvent[] = [
+      { type: 'rolled', test: 'Dodge', target: 6, modifiers: [], natural: 8, success: true, playerId: 'home-blitzer-1' },
+      { type: 'knockedDown', playerId: 'home-blitzer-1' },
+    ]
+    expect(cuesOf(events, NOW)['home-blitzer-1']).toMatchObject({ anim: 'falling' })
+    expect(cuesOf([{ type: 'knockedDown', playerId: 'away-lineman-1' }], NOW)['away-lineman-1']).toMatchObject({ anim: 'falling' })
+  })
+
+  it('a failed Leap trips him too', () => {
+    const events: GameEvent[] = [
+      { type: 'rolled', test: 'Leap', target: 3, modifiers: [], natural: 1, success: false, playerId: 'away-dancer-1' },
+      { type: 'knockedDown', playerId: 'away-dancer-1' },
+    ]
+    expect(cuesOf(events, NOW)['away-dancer-1']).toMatchObject({ anim: 'tripping', rest: true })
+  })
+
+  it('with reduced motion he lies face down at once', () => {
+    const cue = { anim: 'tripping' as const, start: NOW, ms: ONCE_MS, rest: true as const }
+    expect(spriteFrame({ status: 'prone', winded: false }, cue, NOW + 1, 0, { reducedMotion: true })).toMatchObject({ anim: 'tripping', frame: FRAMES - 1 })
+  })
+})
+
+describe('a fouled player heaves on the ground, then lies face up (#315)', () => {
+  it('cues the foul reaction for the player fouled, which replaces lying face down after a trip', () => {
+    const tripped = { anim: 'tripping' as const, start: 0, ms: ONCE_MS, rest: true as const }
+    const cues = withCues({ 'away-lineman-1': tripped }, [{ type: 'fouled', playerId: 'home-lineman-1', targetId: 'away-lineman-1' }], NOW)
+    const cue = cues['away-lineman-1']!
+    expect(cue).toMatchObject({ anim: 'fouled', ms: ONCE_MS })
+    expect(cue.rest).toBeUndefined()
+    const down = { status: 'prone', winded: false } as const
+    expect(spriteFrame(down, cue, NOW + FRAME_MS + 1, 0)).toMatchObject({ anim: 'fouled', row: ANIMS.indexOf('fouled'), frame: 1 })
+    // Over: lying face up, the fall's last frame.
+    expect(spriteFrame(down, cue, NOW + ONCE_MS + 1, 0)).toMatchObject({ anim: 'falling', frame: FRAMES - 1 })
   })
 })
