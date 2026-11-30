@@ -45,3 +45,24 @@ test('the dice can be switched off in the menu (#307)', async ({ page }) => {
   await expectLog(page, /Tackle [0-9]+\+.*: rolled/)
   await expect(page.locator('[data-die]')).toHaveCount(0)
 })
+
+test('a Dodge on the way: its die shows, and he stops in the hex he dodged into before walking on', async ({ page }) => {
+  const BLITZER = 'home-blitzer-1'
+  await startWithElvesKicking(page, 'rules-v11')
+  await setUp(page, [['Lineman 1', 10, 5]])
+  await setUp(page, [['Blitzer 1', 9, 5]])
+  await hex(page, 1, 1).click()
+  await tapPlayer(page, BLITZER)
+  await expect(page.locator('[data-round-banner], [data-centre-banner]')).toHaveCount(0, { timeout: 5_000 })
+  // The Orcs Wait; the Elf Lineman, marked by the Blitzer, walks away to (13,5), dodging out of the first hex.
+  await page.getByRole('button', { name: 'Wait', exact: true }).click()
+  await tapPlayer(page, ELF)
+  await action(page, 'Move').click()
+  await hex(page, 13, 5).click()
+  await page.locator('.board-prompt').getByRole('button', { name: /^Dodge \(\d+%\)$/ }).click()
+  // The die for his Dodge, while he is still in the hex he dodged into: 1 MA used, not the whole path.
+  await expect(page.locator('[data-die="away"]').first()).toHaveAttribute('data-for', ELF)
+  await expect(page.locator('.card.active')).toContainText('MA used 1 of')
+  // Then on along the rest of the path.
+  await expect(page.locator('.card.active')).toContainText('MA used 3 of')
+})

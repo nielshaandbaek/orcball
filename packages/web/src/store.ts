@@ -257,7 +257,11 @@ export type MatchStore = {
   confirmBlock(choice: DeclaredChoice['id']): void
   confirmStop(): void
   cancel(): void
-  walk(path: Hex[]): void
+  /**
+   * Walk a path step by step. `afterSend`: a command was just sent (a confirmed
+   * Dodge, say), so the first step waits too, for its move and dice to show.
+   */
+  walk(path: Hex[], afterSend?: boolean): void
   select(playerId: string | null): void
   setAiming(aiming: boolean): void
   setLeaping(leaping: boolean): void
@@ -603,12 +607,15 @@ export const useMatch = create<MatchStore>((set, get) => ({
       return
     }
     get().send(command)
-    if (then.length > 0) get().walk(then)
+    if (then.length > 0) get().walk(then, true)
   },
 
-  walk(path) {
+  walk(path, afterSend = false) {
     // Step along the path while no roll is needed, one step every WALK_STEP_MS; stop at the
-    // first roll for the coach to confirm. The first step goes at once.
+    // first roll for the coach to confirm. The first step goes at once, unless a command was
+    // just sent. A step after a roll waits until its dice have shown, so a Dodge is seen
+    // landing in its hex, die and all, before the player moves on.
+    const nextIn = () => Math.max(WALK_STEP_MS, diceShownAt - Date.now())
     const step = (remaining: Hex[], expected: MatchFile | null) => {
       const { game, options, file } = get()
       // Anything else that changed the match (End activation, undo, a new match) ends the walk.
@@ -635,16 +642,22 @@ export const useMatch = create<MatchStore>((set, get) => ({
         return
       }
       set({ walking: true })
-      setTimeout(() => step(rest, after), WALK_STEP_MS)
+      setTimeout(() => step(rest, after), nextIn())
     }
-    step(path, null)
+    if (!afterSend) {
+      step(path, null)
+      return
+    }
+    set({ walking: true })
+    const after = get().file
+    setTimeout(() => step(path, after), nextIn())
   },
 
   confirmGo() {
     const confirm = get().confirm
     if (!confirm) return
     get().send(confirm.command)
-    if (confirm.then.length > 0) get().walk(confirm.then)
+    if (confirm.then.length > 0) get().walk(confirm.then, true)
   },
 
   confirmBlock(choice) {
