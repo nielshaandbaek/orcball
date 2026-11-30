@@ -252,6 +252,7 @@
     },
     "drow": {
       "name": "Drow",
+      "momentum": 1,
       "positions": {
         "lineman": {
           "name": "Lineman",
