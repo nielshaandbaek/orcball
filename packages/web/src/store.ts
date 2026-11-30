@@ -45,6 +45,7 @@ import {
   rulesV32,
   rulesV33,
   rulesV34,
+  rulesV35,
   type TeamId,
   undo,
   undoBlocked,
@@ -84,10 +85,11 @@ import { clearMatch, loadComputer, loadMatch, saveComputer, saveMatch } from './
 // then, and nothing is saved: the match file never changes.
 
 /** Newest first: the start screen offers the first one. */
-export const CONFIGS: RuleConfig[] = [rulesV34, rulesV33, rulesV32, rulesV31, rulesV30, rulesV29, rulesV28, rulesV27, rulesV26, rulesV25, rulesV24, rulesV23, rulesV22, rulesV21, rulesV20, rulesV19, rulesV18, rulesV17, rulesV16, rulesV15, rulesV14, rulesV13, rulesV12, rulesV11, rulesV10]
+export const CONFIGS: RuleConfig[] = [rulesV35, rulesV34, rulesV33, rulesV32, rulesV31, rulesV30, rulesV29, rulesV28, rulesV27, rulesV26, rulesV25, rulesV24, rulesV23, rulesV22, rulesV21, rulesV20, rulesV19, rulesV18, rulesV17, rulesV16, rulesV15, rulesV14, rulesV13, rulesV12, rulesV11, rulesV10]
 
 export const CONFIG_LABELS: Record<string, string> = {
   'rules-v20': 'v20: one run of 8 rounds with 3 Momentum, and a dropped catch forgiven if your team ends up with the ball',
+  'rules-v35': 'v35: v34 with stronger Dwarves: Block for the Blockers, Guards and Troll Slayer, 3 Blockers and 1 Troll Slayer, and a Runner with Sprint (1 hex further when he Sprints)',
   'rules-v34': 'v34: v33 without the Strength Disengage: a marked player gets away with a Dodge or a Leap, or by knocking his marker away',
   'rules-v33': 'v33: v32 with the Tackle as an opposed roll: each side rolls a D10 (2 if stronger, 3 if more than twice as strong) and keeps the highest; Block +1 and no both down against it, Brace +1 to the die; a natural 10 against a roll under 10 knocks the attacker down',
   'rules-v32': 'v32: v31 with the Mummy at AG 10+, and the Lizards as 3 Warriors, 1 Shaman and 3 Geckoes, Stunty for all but the Warriors',
