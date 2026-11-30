@@ -219,7 +219,7 @@
           "st": 3,
           "ag": 7,
           "to": 9,
-          "skills": ["Tackle"]
+          "skills": ["Tackle", "Block"]
         },
         "guard": {
           "name": "Guard",
@@ -228,7 +228,7 @@
           "st": 3,
           "ag": 7,
           "to": 9,
-          "skills": ["Guard"]
+          "skills": ["Guard", "Block"]
         },
         "runner": {
           "name": "Runner",
@@ -237,7 +237,7 @@
           "st": 3,
           "ag": 6,
           "to": 8,
-          "skills": ["Sure Hands"]
+          "skills": ["Sure Hands", "Sprint"]
         },
         "troll-slayer": {
           "name": "Troll Slayer",
@@ -246,7 +246,7 @@
           "st": 3,
           "ag": 7,
           "to": 8,
-          "skills": ["Frenzy"]
+          "skills": ["Frenzy", "Block"]
         }
       }
     },

@@ -81,9 +81,9 @@ function mayLeap(player: Player, activation: Activation | null): boolean {
   return hasSkill(player, 'Leap') && !activation?.leapt && (activation === null || LEAPING_ACTIONS.has(activation.action))
 }
 
-/** Most MA a player can spend in one activation, Sprinting included. */
+/** Most MA a player can spend in one activation, Sprinting included; the Sprint skill (trial) adds 1 more. */
 export function maxMovement(state: GameState, player: Player): number {
-  return player.ma + state.config.movement.sprintBonus
+  return player.ma + state.config.movement.sprintBonus + (hasSkill(player, 'Sprint') ? 1 : 0)
 }
 
 /** Standing up costs half his MA, rounded up; nothing with Jump Up (#236). */
