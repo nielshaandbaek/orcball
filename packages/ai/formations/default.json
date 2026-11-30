@@ -274,25 +274,25 @@
       {
         "name": "Wall",
         "slots": [
-          { "position": "warrior", "col": 9, "row": 4 },
-          { "position": "warrior", "col": 9, "row": 6 },
-          { "position": "gecko", "col": 7, "row": 2 },
-          { "position": "gecko", "col": 7, "row": 8 },
-          { "position": "warrior", "col": 7, "row": 5 },
-          { "position": "gecko", "col": 5, "row": 5 },
-          { "position": "shaman", "col": 4, "row": 4 }
+          { "position": "warrior", "col": 8, "row": 2 },
+          { "position": "warrior", "col": 9, "row": 5 },
+          { "position": "warrior", "col": 8, "row": 8 },
+          { "position": "gecko", "col": 7, "row": 3 },
+          { "position": "gecko", "col": 8, "row": 5 },
+          { "position": "gecko", "col": 7, "row": 7 },
+          { "position": "shaman", "col": 7, "row": 5 }
         ]
       },
       {
         "name": "Deep",
         "slots": [
-          { "position": "warrior", "col": 7, "row": 4 },
-          { "position": "warrior", "col": 7, "row": 6 },
-          { "position": "gecko", "col": 6, "row": 2 },
-          { "position": "gecko", "col": 6, "row": 8 },
-          { "position": "warrior", "col": 5, "row": 5 },
-          { "position": "gecko", "col": 4, "row": 4 },
-          { "position": "shaman", "col": 4, "row": 6 }
+          { "position": "warrior", "col": 8, "row": 3 },
+          { "position": "warrior", "col": 8, "row": 5 },
+          { "position": "warrior", "col": 8, "row": 7 },
+          { "position": "gecko", "col": 6, "row": 4 },
+          { "position": "gecko", "col": 7, "row": 5 },
+          { "position": "gecko", "col": 6, "row": 6 },
+          { "position": "shaman", "col": 6, "row": 5 }
         ]
       }
     ],
@@ -300,25 +300,25 @@
       {
         "name": "Cage",
         "slots": [
-          { "position": "warrior", "col": 9, "row": 4 },
-          { "position": "warrior", "col": 9, "row": 6 },
+          { "position": "warrior", "col": 9, "row": 3 },
+          { "position": "warrior", "col": 9, "row": 5 },
+          { "position": "warrior", "col": 9, "row": 7 },
           { "position": "gecko", "col": 7, "row": 2 },
+          { "position": "gecko", "col": 8, "row": 5 },
           { "position": "gecko", "col": 7, "row": 8 },
-          { "position": "gecko", "col": 6, "row": 4 },
-          { "position": "warrior", "col": 5, "row": 5 },
-          { "position": "shaman", "col": 4, "row": 6 }
+          { "position": "shaman", "col": 5, "row": 5 }
         ]
       },
       {
         "name": "Spread",
         "slots": [
-          { "position": "warrior", "col": 9, "row": 4 },
-          { "position": "warrior", "col": 9, "row": 6 },
-          { "position": "gecko", "col": 7, "row": 2 },
-          { "position": "gecko", "col": 7, "row": 8 },
-          { "position": "gecko", "col": 5, "row": 3 },
-          { "position": "warrior", "col": 5, "row": 7 },
-          { "position": "shaman", "col": 3, "row": 5 }
+          { "position": "warrior", "col": 8, "row": 2 },
+          { "position": "warrior", "col": 9, "row": 5 },
+          { "position": "warrior", "col": 8, "row": 8 },
+          { "position": "gecko", "col": 7, "row": 3 },
+          { "position": "gecko", "col": 8, "row": 5 },
+          { "position": "gecko", "col": 7, "row": 7 },
+          { "position": "shaman", "col": 5, "row": 5 }
         ]
       }
     ]
