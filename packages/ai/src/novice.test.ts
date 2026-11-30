@@ -1,4 +1,4 @@
-import { apply, createMatch, currentPositionId, type GameEvent, type GameState, hexEquals, neighbours, rulesV12, rulesV18, rulesV19, rulesV26, rulesV27, rulesV28, rulesV30, rulesV31, type TeamId, toColRow } from '@orcball/engine'
+import { apply, createMatch, currentPositionId, fromColRow, type GameEvent, type GameState, hexEquals, isHalfwayHex, neighbours, rulesV12, rulesV18, rulesV19, rulesV26, rulesV27, rulesV28, rulesV30, rulesV31, rulesV33, type TeamId, toColRow, wideZoneOf } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
 import { actingTeam, chooseCommand, viewOf } from '.'
 import { formations } from './novice'
@@ -109,6 +109,37 @@ describe('Novice setup', () => {
         const hexes = formation.slots.map((s) => `${s.col},${s.row}`)
         expect(new Set(hexes).size).toBe(7)
       }
+    }
+  })
+
+  it('has no formation slot on a halfway hex, and at most one in each wide zone', () => {
+    for (const [id, set] of Object.entries(formations)) {
+      for (const formation of [...set.kick, ...set.receive]) {
+        const hexes = formation.slots.map((s) => fromColRow({ col: s.col, row: s.row }))
+        expect(hexes.filter(isHalfwayHex), `${id} ${formation.name}`).toEqual([])
+        for (const zone of ['top', 'bottom']) expect(hexes.filter((h) => wideZoneOf(h) === zone).length, `${id} ${formation.name} ${zone}`).toBeLessThanOrEqual(1)
+      }
+    }
+  })
+
+  // #314: the Lizards line up evenly, every player on his slot. In v33 the home team receives first, so home they receive and away they kick.
+  it('sets the Lizards up on their formation hexes, receiving at home and kicking away', () => {
+    const rosters = rulesV33.rosters
+    for (const pair of [
+      [rosters.lizards!, rosters.humans!],
+      [rosters.humans!, rosters.lizards!],
+    ] as const) {
+      let state = createMatch(rulesV33, [...pair], 3)
+      const team: TeamId = state.teams.home.name === 'Lizards' ? 'home' : 'away'
+      for (let i = 0; i < 60 && state.phase === 'Setup'; i++) state = apply(state, chooseCommand(viewOf(state), state.turnOwner, options).command).state
+      expect(state.kickingTeam === team).toBe(team === 'away')
+      const templates = state.kickingTeam === team ? formations.lizards!.kick : formations.lizards!.receive
+      const onPitch = Object.values(state.players).filter((p) => p.team === team && p.hex)
+      expect(onPitch).toHaveLength(7)
+      const matches = templates.some((f) =>
+        f.slots.every((slot) => onPitch.some((p) => currentPositionId(p.position) === slot.position && hexEquals(p.hex!, mirrorFor(team, slot.col, slot.row)))),
+      )
+      expect(matches).toBe(true)
     }
   })
 
