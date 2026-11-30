@@ -24,6 +24,7 @@ import rulesV31Json from '../rules/rules-v31.json' with { type: 'json' }
 import rulesV32Json from '../rules/rules-v32.json' with { type: 'json' }
 import rulesV33Json from '../rules/rules-v33.json' with { type: 'json' }
 import rulesV34Json from '../rules/rules-v34.json' with { type: 'json' }
+import rulesV35Json from '../rules/rules-v35.json' with { type: 'json' }
 import { canonicalJson } from './json'
 
 // The rule config holds every tuning number from RULES.md, so a rule-number
@@ -40,7 +41,7 @@ const target = z.int().min(2).max(10)
 const id = z.string().regex(/^[a-z0-9-]+$/, 'use lowercase letters, digits and dashes')
 
 /** Skills the engine knows. A position naming any other skill fails validation. */
-export const SKILLS = ['Block', 'Brace', 'Dodge', 'Catch', 'Guard', 'Pass', 'Leap', 'Crushing Blow', 'Sure Hands', 'Thick Skull', 'Tackle', 'Frenzy', 'Strip Ball', 'Dump-Off', 'Regeneration', 'Juggernaut', 'Jump Up', 'Stunty'] as const
+export const SKILLS = ['Block', 'Brace', 'Dodge', 'Catch', 'Guard', 'Pass', 'Leap', 'Crushing Blow', 'Sure Hands', 'Thick Skull', 'Tackle', 'Frenzy', 'Strip Ball', 'Dump-Off', 'Regeneration', 'Juggernaut', 'Jump Up', 'Stunty', 'Sprint'] as const
 export type Skill = (typeof SKILLS)[number]
 
 const PositionSchema = z.strictObject({
@@ -480,6 +481,12 @@ export const rulesV33: RuleConfig = loadRuleConfig(rulesV33Json)
  * a tackle zone with a Dodge or a Leap, or by knocking his marker away.
  */
 export const rulesV34: RuleConfig = loadRuleConfig(rulesV34Json)
+
+/**
+ * Rules v35: v34 with stronger Dwarves. Block for the Blockers, Guards and
+ * Troll Slayer, 3 Blockers and 1 Troll Slayer, and Sprint for the Runner.
+ */
+export const rulesV35: RuleConfig = loadRuleConfig(rulesV35Json)
 
 /**
  * Position ids renamed in v18, old to new. Older rules versions still use the
