@@ -42,12 +42,14 @@ export function eventIconsOf(before: GameState, command: Command, events: readon
   }
   const actor = before.activation?.playerId ?? null
   const rolled = (test: string) => events.filter((e): e is Extract<GameEvent, { type: 'rolled' }> => e.type === 'rolled' && e.test === test)
-  const bothDown = events.some((e) => e.type === 'tackleMissChosen' && e.choice === 'bothDown')
   // A Tackle rolled now, or (#140) one rolled earlier whose Momentum re-roll the coach just turned down.
   const declined =
     command.type === 'decide' && command.choice !== 'reroll' && before.pending?.kind === 'blocking.tackle'
-      ? (before.pending.data as { failed?: { natural: number } }).failed
+      ? (before.pending.data as { failed?: { natural: number; opposed?: { outcome: string } } }).failed
       : undefined
+  // Both down: chosen by the defending coach, or (v37, #325) the margin's result, now or after a declined re-roll.
+  const marginOutcome = (rolled('Tackle').find((e) => e.opposed)?.opposed?.outcome ?? declined?.opposed?.outcome) as string | undefined
+  const bothDown = events.some((e) => e.type === 'tackleMissChosen' && e.choice === 'bothDown') || (marginOutcome === 'bothDown' && events.some((e) => e.type === 'knockedDown'))
   const naturalOne = rolled('Tackle').some((e) => e.natural === 1) || declined?.natural === 1
 
   events.forEach((e, i) => {
@@ -75,6 +77,12 @@ export function eventIconsOf(before: GameState, command: Command, events: readon
   if (command.type === 'decide' && command.choice === 'shove' && before.pending?.kind === 'blocking.shoveOrTackle') {
     const pushes = events.some((e) => e.type === 'pushed') || after.pending?.kind === 'blocking.push'
     if (pushes) add((before.pending.data as { defenderId: string }).defenderId, 'shove')
+  }
+  // v37 (#325): a Shove the roll's margin gave.
+  if (marginOutcome === 'shove' && (events.some((e) => e.type === 'pushed') || after.pending?.kind === 'blocking.push')) {
+    const roll = rolled('Tackle').find((e) => e.opposed)
+    const defenderId = roll?.opposed?.defenderId
+    if (defenderId) add(defenderId, 'shove')
   }
   // A player pushed into the crowd waits just off the pitch until the follow-up is
   // decided, and is hurt after it: his icon goes on the edge hex he was pushed from.

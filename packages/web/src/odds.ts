@@ -28,8 +28,24 @@ function blockLine(odds: BlockOdds): string {
 }
 
 /** What a Brace would leave him with, as the buttons would read (#189). */
-function bracedLine(odds: BlockOdds): string {
+function bracedLine(odds: BlockOdds, margin: boolean): string {
+  if (margin) return `With Brace: Block (${percent(odds)} down)`
   return `With Brace: Shove (${shoveText(odds)}), Tackle (${percent(odds)})`
+}
+
+/** v37 (#325): what the roll can do, most likely first among the ones that happen. */
+const MARGIN_RESULTS: [string, string][] = [
+  ['success', 'Down'],
+  ['shove', 'Shove'],
+  ['nothing', 'Nothing'],
+  ['bothDown', 'Both down'],
+  ['attackerDown', 'He falls'],
+]
+function marginLine(odds: BlockOdds): string {
+  const p = (outcome: string) => odds.tackle.branches?.find((b) => b.outcome === outcome)?.p ?? 0
+  return MARGIN_RESULTS.filter(([o]) => Math.round(p(o) * 100) > 0)
+    .map(([o, name]) => `${name} ${Math.round(p(o) * 100)}%`)
+    .join(', ')
 }
 
 export function declaredOdds(game: GameState, command: Command): Declared | null {
@@ -39,14 +55,14 @@ export function declaredOdds(game: GameState, command: Command): Declared | null
     const lines = [blockLine(odds)]
     const previews = [odds.tackle]
     if (odds.braced) {
-      lines.push(bracedLine(odds.braced))
+      lines.push(bracedLine(odds.braced, game.config.blocking.marginTackle === true))
       previews.push({ ...odds.braced.tackle, test: 'Tackle if he Braces' })
     }
     // Frenzy (#213): the choice made here covers his second block too.
     const attacker = game.activation ? game.players[game.activation.playerId] : null
     if (attacker?.skills.includes('Frenzy')) lines.push('Frenzy: blocks again if he stays up')
     // Juggernaut (#235), only in a Blitz: a missed Tackle still pushes, and the crowd needs no margin.
-    if (attacker?.skills.includes('Juggernaut') && game.activation?.action === 'blitz') lines.push('Juggernaut: a missed Tackle still pushes him')
+    if (attacker?.skills.includes('Juggernaut') && game.activation?.action === 'blitz') lines.push(game.config.blocking.marginTackle ? 'Juggernaut: a natural 10 against him still pushes' : 'Juggernaut: a missed Tackle still pushes him')
     // Strip Ball (#198): a Shove that moves the carrier knocks the ball loose, unless he has Sure Hands.
     const target = game.players[command.targetId]
     if (attacker?.skills.includes('Strip Ball') && game.ball.carrier === command.targetId && !target?.skills.includes('Sure Hands')) {
@@ -54,6 +70,11 @@ export function declaredOdds(game: GameState, command: Command): Declared | null
     }
     // Dump-Off (#225): a carrier with the skill may get rid of the ball first.
     if (target && dumpOffTargets(game, target).length > 0) lines.push('Dump-Off: he may pass the ball first')
+    // v37 (#325): no Shove; one button that rolls, and a line with every result's chance.
+    if (game.config.blocking.marginTackle) {
+      lines.push(marginLine(odds))
+      return { label: 'Block', lines, previews, choices: [{ id: 'tackle', label: `Block (${percent(odds)} down)` }] }
+    }
     const tackle: DeclaredChoice = { id: 'tackle', label: `Tackle (${percent(odds)})` }
     // Too weak, the Shove is shown greyed out as N/A, so the buttons always read the same way.
     const shove: DeclaredChoice = { id: 'shove', label: `Shove (${shoveText(odds)})`, ...(odds.canShove ? {} : { disabled: true }) }

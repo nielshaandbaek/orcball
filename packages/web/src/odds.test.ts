@@ -1,4 +1,4 @@
-import { apply, createMatch, fromColRow, type GameState, rulesV21 } from '@orcball/engine'
+import { apply, createMatch, fromColRow, type GameState, rulesV21, rulesV37 } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
 import { declaredOdds } from './odds'
 
@@ -31,6 +31,19 @@ describe('declaredOdds (#180)', () => {
         { id: 'shove', label: 'Shove (100%)' },
         { id: 'tackle', label: 'Tackle (60%)' },
       ],
+    })
+  })
+
+  it('in v37 (#325) offers one Block button with the chance of knocking him down, and every result on a line', () => {
+    const state = round()
+    state.config = rulesV37
+    state.players[BLITZER]!.skills = []
+    state.players[ELF]!.skills = []
+    const active = apply(state, { type: 'activate', playerId: BLITZER, action: 'block' }).state
+    expect(declaredOdds(active, { type: 'block', targetId: ELF })).toMatchObject({
+      label: 'Block',
+      lines: ['Block: ST 3 against 3', 'Down 36%, Shove 25%, Nothing 8%, Both down 21%, He falls 10%'],
+      choices: [{ id: 'tackle', label: 'Block (36% down)' }],
     })
   })
 

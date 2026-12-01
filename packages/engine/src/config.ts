@@ -26,6 +26,7 @@ import rulesV33Json from '../rules/rules-v33.json' with { type: 'json' }
 import rulesV34Json from '../rules/rules-v34.json' with { type: 'json' }
 import rulesV35Json from '../rules/rules-v35.json' with { type: 'json' }
 import rulesV36Json from '../rules/rules-v36.json' with { type: 'json' }
+import rulesV37Json from '../rules/rules-v37.json' with { type: 'json' }
 import { canonicalJson } from './json'
 
 // The rule config holds every tuning number from RULES.md, so a rule-number
@@ -172,6 +173,15 @@ export const RuleConfigSchema = z
       blitzBlockCost: count,
       /** A Blitz block (and a Frenzy second block) paid for with Sprint MA leaves him Winded (v36, #324). Left out, it doesn't. */
       blitzBlockWinds: z.boolean().optional(),
+      /**
+       * No Shove or Tackle choice (v37, #325): every block is the opposed roll,
+       * and its margin decides. +2 or more knocks the defender down; −1 to +1
+       * is a Shove (which may push into the crowd at any strength); −2 or less
+       * is both down, but against Block exactly −2 is nothing happens. A
+       * defender's natural 10 against an attacker's natural under 10 is nothing
+       * happens (Juggernaut in a Blitz: a Shove). Needs opposedTackle.
+       */
+      marginTackle: z.boolean().optional(),
       /** How much higher the attacker's total must be for a Shove to push into the crowd. */
       shoveCrowdPushMargin: count,
       /** A Shove is only offered when the attacker's total is at least the defender's. */
@@ -496,6 +506,13 @@ export const rulesV35: RuleConfig = loadRuleConfig(rulesV35Json)
  * the player Winded, as a Sprint step does.
  */
 export const rulesV36: RuleConfig = loadRuleConfig(rulesV36Json)
+
+/**
+ * Rules v37 (#325): v36 with no Shove or Tackle choice. Every block is the
+ * opposed roll, and its margin decides: defender down, a Shove, nothing
+ * happens, both down, or the attacker down.
+ */
+export const rulesV37: RuleConfig = loadRuleConfig(rulesV37Json)
 
 /**
  * Position ids renamed in v18, old to new. Older rules versions still use the
