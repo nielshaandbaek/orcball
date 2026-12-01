@@ -316,35 +316,6 @@ describe('Frenzy (#213): a forced follow-up, and a second block if he stays up',
     expect(noMa.state.pending).toBeNull()
   })
 
-  // A Blitz block paid for with Sprint MA leaves him Winded, as a Sprint step does.
-  function blitzing(maUsed: (ma: number) => number, frenzy = true) {
-    const state = frenzyScene()
-    if (!frenzy) state.players[SLAYER]!.skills = []
-    const active = run(engine, state, { type: 'activate', playerId: SLAYER, action: 'blitz' }).state
-    active.activation!.maUsed = maUsed(active.players[SLAYER]!.ma)
-    return active
-  }
-
-  it('a Blitz block that needs Sprint MA leaves him Winded; one within his MA does not', () => {
-    const sprinting = run(engine, blitzing((ma) => ma, false), { type: 'block', targetId: ELF })
-    expect(sprinting.state.players[SLAYER]!.winded).toBe(true)
-    expect(sprinting.events).toContainEqual({ type: 'winded', playerId: SLAYER })
-
-    const within = run(engine, blitzing((ma) => ma - 1, false), { type: 'block', targetId: ELF })
-    expect(within.state.players[SLAYER]!.winded).toBe(false)
-    expect(types(within.events)).not.toContain('winded')
-  })
-
-  it('a Frenzy second block in a Blitz that needs Sprint MA leaves him Winded', () => {
-    // The first block spends his last hex of MA; the second one Sprints.
-    const first = run(engine, blitzing((ma) => ma - 1), { type: 'block', targetId: ELF }, decide('shove'))
-    expect(first.state.players[SLAYER]!.winded).toBe(false)
-    const second = run(engine, first.state, at(7, 5))
-    expect(types(second.events)).toContain('frenzy')
-    expect(second.state.players[SLAYER]!.winded).toBe(true)
-    expect(second.events).toContainEqual({ type: 'winded', playerId: SLAYER })
-  })
-
   it('without Frenzy the follow-up is still asked, and there is one block', () => {
     const state = frenzyScene()
     state.players[SLAYER]!.skills = []

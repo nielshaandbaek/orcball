@@ -441,7 +441,7 @@ function secondBlock(ctx: RuleContext, first: BlockData): void {
   ctx.emit({ type: 'frenzy', playerId: attacker.id, defenderId: defender.id })
   if (activation.action === 'blitz') {
     activation.maUsed += state.config.blocking.blitzBlockCost
-    windIfSprinted(ctx, attacker)
+    if (state.config.blocking.blitzBlockWinds) windIfSprinted(ctx, attacker)
   }
   const data: BlockData = { ...blockData(state, attacker, defender), second: true }
   ctx.emit({ type: 'blockDeclared', attackerId: attacker.id, defenderId: defender.id, attack: data.attack, defence: data.defence })
@@ -702,7 +702,7 @@ export const blocking: RuleModule = {
       const defender = state.players[targetId]!
       if (activation.action === 'blitz') {
         activation.maUsed += state.config.blocking.blitzBlockCost
-        windIfSprinted(ctx, attacker)
+        if (state.config.blocking.blitzBlockWinds) windIfSprinted(ctx, attacker)
       }
       activation.blocked = true
 
