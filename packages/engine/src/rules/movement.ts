@@ -86,6 +86,14 @@ export function maxMovement(state: GameState, player: Player): number {
   return player.ma + state.config.movement.sprintBonus + (hasSkill(player, 'Sprint') ? 1 : 0)
 }
 
+/** Once the activation has spent more than his MA (Sprint MA, on a step, a Leap or a Blitz block), he is Winded. */
+export function windIfSprinted(ctx: RuleContext, player: Player): void {
+  if (ctx.state.activation!.maUsed > player.ma && !player.winded) {
+    player.winded = true
+    ctx.emit({ type: 'winded', playerId: player.id })
+  }
+}
+
 /** Standing up costs half his MA, rounded up; nothing with Jump Up (#236). */
 export function standUpCost(state: GameState, player: Player): number {
   if (hasSkill(player, 'Jump Up')) return 0
@@ -495,10 +503,7 @@ export const movement: RuleModule = {
       player.hex = to
       if (state.ball.carrier === player.id) state.ball.hex = to
       ctx.emit({ type: 'moved', playerId: player.id, path: [from, to] })
-      if (activation.maUsed > player.ma && !player.winded) {
-        player.winded = true
-        ctx.emit({ type: 'winded', playerId: player.id })
-      }
+      windIfSprinted(ctx, player)
 
       if (disengage) {
         activation.stopped = true
@@ -531,10 +536,7 @@ export const movement: RuleModule = {
       player.hex = to
       if (state.ball.carrier === player.id) state.ball.hex = to
       ctx.emit({ type: 'moved', playerId: player.id, path: [from, to] })
-      if (activation.maUsed > player.ma && !player.winded) {
-        player.winded = true
-        ctx.emit({ type: 'winded', playerId: player.id })
-      }
+      windIfSprinted(ctx, player)
       const event = ctx.test('Leap', player.ag, [], player.id)
       if (event.success) return landed(ctx, player)
       if (!offerReroll(ctx, { kind: 'movement.leap', team: player.team, failed: event, data: { playerId: player.id } })) fall(ctx, player.id)

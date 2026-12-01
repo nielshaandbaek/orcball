@@ -6,7 +6,7 @@ import type { CommandOption, DecisionChoice, GameState, PendingDecision, Player,
 import { type BallFollowUp, bounceBall, onBallAtRest, runFollowUp } from './ball'
 import { knockDown, pushedIntoCrowd } from './injury'
 import { offerReroll, resolveReroll, spendReroll } from './momentum'
-import { maxMovement } from './movement'
+import { maxMovement, windIfSprinted } from './movement'
 import { dumpOff, passPreview } from './passing'
 import { endActivation } from './round'
 import { hasSkill } from './skills'
@@ -439,7 +439,10 @@ function secondBlock(ctx: RuleContext, first: BlockData): void {
   const attacker = state.players[first.attackerId]!
   const defender = state.players[first.defenderId]!
   ctx.emit({ type: 'frenzy', playerId: attacker.id, defenderId: defender.id })
-  if (activation.action === 'blitz') activation.maUsed += state.config.blocking.blitzBlockCost
+  if (activation.action === 'blitz') {
+    activation.maUsed += state.config.blocking.blitzBlockCost
+    if (state.config.blocking.blitzBlockWinds) windIfSprinted(ctx, attacker)
+  }
   const data: BlockData = { ...blockData(state, attacker, defender), second: true }
   ctx.emit({ type: 'blockDeclared', attackerId: attacker.id, defenderId: defender.id, attack: data.attack, defence: data.defence })
   const tooWeak = state.config.blocking.shoveNeedsEqualStrength === true && data.attack < data.defence
@@ -697,7 +700,10 @@ export const blocking: RuleModule = {
       const activation = state.activation!
       const attacker = state.players[activation.playerId]!
       const defender = state.players[targetId]!
-      if (activation.action === 'blitz') activation.maUsed += state.config.blocking.blitzBlockCost
+      if (activation.action === 'blitz') {
+        activation.maUsed += state.config.blocking.blitzBlockCost
+        if (state.config.blocking.blitzBlockWinds) windIfSprinted(ctx, attacker)
+      }
       activation.blocked = true
 
       const data = blockData(state, attacker, defender)

@@ -1,4 +1,4 @@
-import { rulesV10, rulesV11, rulesV12, rulesV13, rulesV14, rulesV15, rulesV16, rulesV17, rulesV18, rulesV19, rulesV20, rulesV21, rulesV22, rulesV23, rulesV24, rulesV25, rulesV26, rulesV27, rulesV28, rulesV29, rulesV30, rulesV31, rulesV32, rulesV33, rulesV34, rulesV35 } from '@orcball/engine'
+import { rulesV10, rulesV11, rulesV12, rulesV13, rulesV14, rulesV15, rulesV16, rulesV17, rulesV18, rulesV19, rulesV20, rulesV21, rulesV22, rulesV23, rulesV24, rulesV25, rulesV26, rulesV27, rulesV28, rulesV29, rulesV30, rulesV31, rulesV32, rulesV33, rulesV34, rulesV35, rulesV36 } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
 import { playRandomMatch } from './bot'
 import { formatReport, summarise } from './report'
@@ -11,7 +11,7 @@ import { formatReport, summarise } from './report'
 const single = process.env.RANDOM_SEED ? Number(process.env.RANDOM_SEED) : null
 const count = Number(process.env.RANDOM_MATCHES ?? 50)
 const seeds = single !== null ? [single] : Array.from({ length: count }, (_, i) => i + 1)
-const configs = [rulesV10, rulesV11, rulesV12, rulesV13, rulesV14, rulesV15, rulesV16, rulesV17, rulesV18, rulesV19, rulesV20, rulesV21, rulesV22, rulesV23, rulesV24, rulesV25, rulesV26, rulesV27, rulesV28, rulesV29, rulesV30, rulesV31, rulesV32, rulesV33, rulesV34, rulesV35].filter((c) => !process.env.RANDOM_RULES || c.id === process.env.RANDOM_RULES)
+const configs = [rulesV10, rulesV11, rulesV12, rulesV13, rulesV14, rulesV15, rulesV16, rulesV17, rulesV18, rulesV19, rulesV20, rulesV21, rulesV22, rulesV23, rulesV24, rulesV25, rulesV26, rulesV27, rulesV28, rulesV29, rulesV30, rulesV31, rulesV32, rulesV33, rulesV34, rulesV35, rulesV36].filter((c) => !process.env.RANDOM_RULES || c.id === process.env.RANDOM_RULES)
 
 describe.each(configs)('random play, $id', (config) => {
   it(`plays ${seeds.length} match${seeds.length === 1 ? '' : 'es'} to full time without a problem`, () => {
@@ -123,11 +123,11 @@ describe.each([
   ['lizards', 'undead'],
   ['dwarves', 'lizards'],
   ['lizards', 'humans'],
-] as const)('random play, rules-v35, %s against %s', (home, away) => {
-  it.skipIf(process.env.RANDOM_RULES !== undefined && process.env.RANDOM_RULES !== 'rules-v35')('plays to full time without a problem', () => {
+] as const)('random play, rules-v36, %s against %s', (home, away) => {
+  it.skipIf(process.env.RANDOM_RULES !== undefined && process.env.RANDOM_RULES !== 'rules-v36')('plays to full time without a problem', () => {
     for (const seed of seeds.slice(0, 20)) {
-      const result = playRandomMatch(seed, { config: rulesV35, rosters: [home, away] })
-      if (result.problem) throw new Error(`Seed ${seed} (rules-v35, ${home} against ${away}): ${result.problem}`)
+      const result = playRandomMatch(seed, { config: rulesV36, rosters: [home, away] })
+      if (result.problem) throw new Error(`Seed ${seed} (rules-v36, ${home} against ${away}): ${result.problem}`)
       expect(result.state.phase).toBe('FullTime')
     }
   }, 600_000)
@@ -135,9 +135,9 @@ describe.each([
 
 // A team's own Momentum (#278): the Drow with none play whole matches without
 // ever spending a token; the Humans, with the rules' 2 a drive, still do.
-describe('random play, rules-v35, the Drow with 0 Momentum against the Humans', () => {
-  const config = { ...rulesV35, rosters: { ...rulesV35.rosters, drow: { ...rulesV35.rosters.drow!, momentum: 0 } } }
-  it.skipIf(process.env.RANDOM_RULES !== undefined && process.env.RANDOM_RULES !== 'rules-v35')('never spends Momentum it has not got', () => {
+describe('random play, rules-v36, the Drow with 0 Momentum against the Humans', () => {
+  const config = { ...rulesV36, rosters: { ...rulesV36.rosters, drow: { ...rulesV36.rosters.drow!, momentum: 0 } } }
+  it.skipIf(process.env.RANDOM_RULES !== undefined && process.env.RANDOM_RULES !== 'rules-v36')('never spends Momentum it has not got', () => {
     let humansSpent = 0
     for (const seed of seeds.slice(0, 10)) {
       for (const rosters of [['drow', 'humans'], ['humans', 'drow']] as const) {

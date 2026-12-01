@@ -25,6 +25,7 @@ import rulesV32Json from '../rules/rules-v32.json' with { type: 'json' }
 import rulesV33Json from '../rules/rules-v33.json' with { type: 'json' }
 import rulesV34Json from '../rules/rules-v34.json' with { type: 'json' }
 import rulesV35Json from '../rules/rules-v35.json' with { type: 'json' }
+import rulesV36Json from '../rules/rules-v36.json' with { type: 'json' }
 import { canonicalJson } from './json'
 
 // The rule config holds every tuning number from RULES.md, so a rule-number
@@ -169,6 +170,8 @@ export const RuleConfigSchema = z
       blockNeedsStanding: z.boolean().optional(),
       assistValue: count,
       blitzBlockCost: count,
+      /** A Blitz block (and a Frenzy second block) paid for with Sprint MA leaves him Winded (v36, #324). Left out, it doesn't. */
+      blitzBlockWinds: z.boolean().optional(),
       /** How much higher the attacker's total must be for a Shove to push into the crowd. */
       shoveCrowdPushMargin: count,
       /** A Shove is only offered when the attacker's total is at least the defender's. */
@@ -487,6 +490,12 @@ export const rulesV34: RuleConfig = loadRuleConfig(rulesV34Json)
  * Troll Slayer, 3 Blockers and 1 Troll Slayer, and Sprint for the Runner.
  */
 export const rulesV35: RuleConfig = loadRuleConfig(rulesV35Json)
+
+/**
+ * Rules v36 (#324): v35 with a Blitz block paid for with Sprint MA leaving
+ * the player Winded, as a Sprint step does.
+ */
+export const rulesV36: RuleConfig = loadRuleConfig(rulesV36Json)
 
 /**
  * Position ids renamed in v18, old to new. Older rules versions still use the
