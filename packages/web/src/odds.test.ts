@@ -42,7 +42,7 @@ describe('declaredOdds (#180)', () => {
     const active = apply(state, { type: 'activate', playerId: BLITZER, action: 'block' }).state
     expect(declaredOdds(active, { type: 'block', targetId: ELF })).toMatchObject({
       label: 'Block',
-      lines: ['Block: ST 3 against 3', 'Down 36%, Shove 25%, Nothing 8%, Both down 21%, He falls 10%'],
+      lines: ['Block: ST 3 against 3', 'Down 36%, Shove 24%, Nothing 9%, Their call (both down or nothing) 21%, Both down 1%, He falls 9%'],
       choices: [{ id: 'tackle', label: 'Block (36% down)' }],
     })
   })

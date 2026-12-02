@@ -8,10 +8,11 @@ import { previewBlock } from './blocking'
 import { run, scene } from './test-helpers'
 
 // Rules v37 (#325): no Shove or Tackle choice. Every block is the opposed
-// roll, and its margin decides: +2 or more knocks the defender down, −1 to +1
-// is a Shove, −2 or less is both down (against Block, exactly −2 is nothing
-// happens). A defender's natural 10 is nothing happens; Juggernaut in a Blitz
-// makes it a Shove.
+// roll. The attacker's natural 1 knocks him down (both down against a natural
+// 1); the defender's natural 10 is nothing happens. Otherwise the margin, with
+// Block and Brace +1: +2 or more knocks the defender down, −1 to +1 is a
+// Shove, −2 or less the defender's choice of both down or nothing (Juggernaut
+// in a Blitz: a Shove).
 
 const engine = createEngine(RULE_MODULES)
 const h = (col: number, row: number): Hex => fromColRow({ col, row })
@@ -80,35 +81,50 @@ describe('one roll, the margin decides (#325)', () => {
     }
   })
 
-  it('−2 or less is both down, a failure', () => {
-    const { events } = block(blocking([3, 5, 2, 2, 2, 2]))
+  it('−2 or less: the defending coach chooses both down (a failure) or nothing', () => {
+    const beaten = block(blocking([3, 5, 2, 2, 2, 2]))
+    expect(outcome(beaten.events)).toBe('defenderWins')
+    expect(beaten.state.pending).toMatchObject({ kind: 'blocking.missChoice', team: 'away' })
+    const both = run(engine, beaten.state, decide('bothDown'))
+    expect(downs(both.events).sort()).toEqual([ORC, ELF].sort())
+    expect(failed(both.events)).toBe(true)
+    const nothing = run(engine, beaten.state, decide('nothing'))
+    expect(downs(nothing.events)).toEqual([])
+    expect(failed(nothing.events)).toBe(false)
+  })
+
+  it('Block is only +1: at −2 the defender still chooses', () => {
+    const { state, events } = block(blocking([2, 5], { skills: ['Block'] }))
+    expect(outcome(events)).toBe('defenderWins')
+    expect(state.pending?.kind).toBe('blocking.missChoice')
+    expect(outcome(block(blocking([3, 5, 2, 2], { skills: ['Block'] }), at(7, 5)).events)).toBe('shove')
+  })
+
+  it("the attacker's natural 1 knocks him down, Block or not", () => {
+    for (const skills of [[], ['Block']]) {
+      const { events } = block(blocking([1, 5, 2, 2], { skills }))
+      expect(outcome(events)).toBe('attackerDown')
+      expect(downs(events)).toEqual([ORC])
+      expect(failed(events)).toBe(true)
+    }
+  })
+
+  it('a natural 1 against a natural 1 is both down, with no choice', () => {
+    const { state, events } = block(blocking([1, 1, 2, 2, 2, 2]))
     expect(outcome(events)).toBe('bothDown')
     expect(downs(events).sort()).toEqual([ORC, ELF].sort())
     expect(failed(events)).toBe(true)
+    expect(state.pending).toBeNull()
   })
 
-  it('against Block exactly −2 is nothing happens, −3 still both down', () => {
-    const minus2 = block(blocking([2, 5], { skills: ['Block'] }))
-    expect(outcome(minus2.events)).toBe('nothing')
-    expect(downs(minus2.events)).toEqual([])
-    expect(failed(minus2.events)).toBe(false)
-    const minus3 = block(blocking([2, 6, 2, 2, 2, 2], { skills: ['Block'] }))
-    expect(outcome(minus3.events)).toBe('bothDown')
-  })
-
-  it("the attacker's natural 1 knocks him down", () => {
-    const { events } = block(blocking([1, 5, 2, 2]))
-    expect(outcome(events)).toBe('attackerDown')
-    expect(downs(events)).toEqual([ORC])
-    expect(failed(events)).toBe(true)
-  })
-
-  it("the defender's natural 10 against a natural under 10 is nothing happens; a Block action is over, not failed", () => {
-    const { state, events } = block(blocking([9, 10]))
-    expect(outcome(events)).toBe('nothing')
-    expect(downs(events)).toEqual([])
-    expect(state.activation).toBeNull()
-    expect(failed(events)).toBe(false)
+  it("the defender's natural 10 is nothing happens, even against a 10 or Block; a Block action is over, not failed", () => {
+    for (const [faces, skills] of [[[9, 10], []], [[10, 10], []], [[10, 10], ['Block']]] as [number[], string[]][]) {
+      const { state, events } = block(blocking(faces, { skills }))
+      expect(outcome(events)).toBe('nothing')
+      expect(downs(events)).toEqual([])
+      expect(state.activation).toBeNull()
+      expect(failed(events)).toBe(false)
+    }
   })
 
   it('a Shove result may push into the crowd at equal strength', () => {
@@ -122,14 +138,17 @@ describe('one roll, the margin decides (#325)', () => {
     expect(missed.state.pending?.kind).toBe('blocking.tackle')
     expect(outcome(run(engine, missed.state, decide('reroll')).events)).toBe('success')
     const accepted = run(engine, blocking([3, 5, 2, 2, 2, 2], { momentum: 1 }), { type: 'block', targetId: ELF }, decide('tackle'), decide('accept'))
-    expect(downs(accepted.events).sort()).toEqual([ORC, ELF].sort())
+    expect(accepted.state.pending?.kind).toBe('blocking.missChoice')
+    expect(downs(run(engine, accepted.state, decide('bothDown')).events).sort()).toEqual([ORC, ELF].sort())
   })
 
-  it('previews five outcomes that add up, 36% down at equal strength', () => {
+  it('previews six outcomes that add up, 36% down at equal strength', () => {
     const state = blocking([])
     const odds = previewBlock(state, ELF)!
     const branches = odds.tackle.branches!
-    expect(branches.map((b) => b.outcome).sort()).toEqual(['attackerDown', 'bothDown', 'nothing', 'shove', 'success'])
+    expect(branches.map((b) => b.outcome).sort()).toEqual(['attackerDown', 'bothDown', 'defenderWins', 'nothing', 'shove', 'success'])
+    expect(branches.find((b) => b.outcome === 'defenderWins')!.p).toBeCloseTo(0.21)
+    expect(branches.find((b) => b.outcome === 'bothDown')!.p).toBeCloseTo(0.01)
     expect(branches.reduce((s, b) => s + b.p, 0)).toBeCloseTo(1)
     expect(odds.tackle.chance).toBeCloseTo(0.36)
     expect(odds.canShove).toBe(false)
@@ -137,19 +156,22 @@ describe('one roll, the margin decides (#325)', () => {
 })
 
 describe('skills with the margin roll (#325)', () => {
-  it('Juggernaut in a Blitz: the natural 10 is a Shove; in a Block action it is nothing', () => {
-    const blitz = block(blocking([9, 10], { skills: ['Juggernaut'], action: 'blitz' }), at(7, 5))
+  it("Juggernaut in a Blitz: beaten by 2 or more is a Shove instead of the defender's choice; in a Block action it isn't", () => {
+    const blitz = block(blocking([3, 6], { skills: ['Juggernaut'], action: 'blitz' }), at(7, 5))
     expect(outcome(blitz.events)).toBe('shove')
     expect(blitz.events).toContainEqual({ type: 'juggernaut', playerId: ORC, defenderId: ELF })
     expect(blitz.events).toContainEqual(expect.objectContaining({ type: 'pushed', playerId: ELF }))
-    const plain = block(blocking([9, 10], { skills: ['Juggernaut'] }))
-    expect(outcome(plain.events)).toBe('nothing')
+    const plain = block(blocking([3, 6], { skills: ['Juggernaut'] }))
+    expect(outcome(plain.events)).toBe('defenderWins')
   })
 
-  it('Juggernaut leaves both down as it is', () => {
-    const { events } = block(blocking([3, 5, 2, 2, 2, 2], { skills: ['Juggernaut'], action: 'blitz' }))
-    expect(outcome(events)).toBe('bothDown')
-    expect(downs(events).sort()).toEqual([ORC, ELF].sort())
+  it("Juggernaut doesn't change the natural 1, two natural 1s or the defender's natural 10", () => {
+    const juggernaut = { skills: ['Juggernaut'], action: 'blitz' as const }
+    expect(outcome(block(blocking([1, 5, 2, 2], juggernaut)).events)).toBe('attackerDown')
+    expect(outcome(block(blocking([1, 1, 2, 2, 2, 2], juggernaut)).events)).toBe('bothDown')
+    const ten = block(blocking([9, 10], juggernaut))
+    expect(outcome(ten.events)).toBe('nothing')
+    expect(ten.events.some((e) => e.type === 'juggernaut')).toBe(false)
   })
 
   it('Strip Ball: a Shove result that moves the carrier knocks the ball loose', () => {

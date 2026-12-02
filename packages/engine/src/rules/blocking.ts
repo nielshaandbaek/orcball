@@ -104,10 +104,11 @@ type BlockSkills = { attackerBlock?: boolean; defenderBlock?: boolean; braced?: 
 // nothing happens.
 //
 // With blocking.marginTackle (v37, #325) there's no Shove or Tackle choice and
-// the margin decides, after the attacker's natural 1 (attacker down) and the
-// defender's natural 10 against a natural under 10 (nothing happens; Juggernaut
-// in a Blitz: a Shove): +2 or more is a success, −1 to +1 a Shove, −2 or less
-// both down, but against Block exactly −2 is nothing happens.
+// one roll decides. The attacker's natural 1 knocks him down (against the
+// defender's natural 1, both go down); the defender's natural 10 is nothing
+// happens. Otherwise the margin, with Block and Brace as +1 to the die: +2 or
+// more is a success, −1 to +1 a Shove, −2 or less the defender's choice of
+// both down or nothing (Juggernaut in a Blitz: a Shove).
 
 type OpposedSides = {
   attackDice: number
@@ -117,7 +118,7 @@ type OpposedSides = {
   natural10?: boolean
   /** blocking.marginTackle (v37). */
   margin?: boolean
-  /** Juggernaut in a Blitz: a defender's natural 10 is a Shove (v37). */
+  /** Juggernaut in a Blitz: beaten by 2 or more, he still Shoves (v37). */
   juggernaut?: boolean
 }
 
@@ -130,21 +131,27 @@ function opposedSides(state: GameState, attack: number, defence: number, skills:
 }
 
 function opposedOutcome(sides: OpposedSides, attacker: number, defender: number): OpposedOutcome {
-  if (attacker === 1) return 'attackerDown'
   if (sides.margin) return marginOutcome(sides, attacker, defender)
+  if (attacker === 1) return 'attackerDown'
   const a = attacker + sides.block
   const d = defender + sides.brace
   if (sides.natural10 ? defender === 10 && attacker < 10 : d >= 10 && a < 10) return 'attackerDown'
   return a >= d ? 'success' : 'defenderWins'
 }
 
-/** The margin decides (v37, #325); the natural 1 is dealt with already. */
+/**
+ * One roll decides (v37, #325), from the natural dice. Block and Brace only
+ * add 1 to the margin: they don't save the attacker's natural 1 or beat the
+ * defender's natural 10. `defenderWins` is the defender's choice of both down
+ * or nothing; `bothDown` (natural 1 against natural 1) is forced.
+ */
 function marginOutcome(sides: OpposedSides, attacker: number, defender: number): OpposedOutcome {
-  if (defender === 10 && attacker < 10) return sides.juggernaut ? 'shove' : 'nothing'
+  if (attacker === 1) return defender === 1 ? 'bothDown' : 'attackerDown'
+  if (defender === 10) return 'nothing'
   const margin = attacker + sides.block - (defender + sides.brace)
   if (margin >= 2) return 'success'
-  if (margin <= -2) return margin === -2 && sides.block ? 'nothing' : 'bothDown'
-  return 'shove'
+  if (margin >= -1) return 'shove'
+  return sides.juggernaut ? 'shove' : 'defenderWins'
 }
 
 const opposedMemo = new Map<string, { p: number; outcome: OpposedOutcome; faces: number[] }[]>()
@@ -206,7 +213,8 @@ function rollOpposed(ctx: RuleContext, block: BlockData, mayReroll: boolean): vo
 /**
  * Anything but a success, once no re-roll is taken (v37, #325): the attacker
  * down is a failure, and so is both down; nothing happens isn't, and a
- * Frenzied attacker blocks again; a Shove pushes as one always has.
+ * Frenzied attacker blocks again; a Shove pushes as one always has; beaten by
+ * 2 or more, the defending coach chooses both down or nothing.
  */
 function marginResult(ctx: RuleContext, block: BlockData, opposed: NonNullable<RolledEvent['opposed']>): void {
   switch (opposed.outcome) {
@@ -214,12 +222,14 @@ function marginResult(ctx: RuleContext, block: BlockData, opposed: NonNullable<R
       return knockDown(ctx, block.attackerId, { kind: 'endActivation', failed: true })
     case 'bothDown':
       return bothDown(ctx, block)
-    case 'shove':
-      // Juggernaut (v37): the defender's natural 10 is a Shove for him.
-      if (Math.max(...opposed.defender) === 10 && Math.max(...opposed.attacker) < 10) {
-        ctx.emit({ type: 'juggernaut', playerId: block.attackerId, defenderId: block.defenderId })
-      }
+    case 'shove': {
+      // Juggernaut (v37): beaten by 2 or more, he still Shoves.
+      const margin = Math.max(...opposed.attacker) + (block.attackerBlock ? 1 : 0) - Math.max(...opposed.defender) - (block.braced ? 1 : 0)
+      if (margin <= -2) ctx.emit({ type: 'juggernaut', playerId: block.attackerId, defenderId: block.defenderId })
       return startPush(ctx, block, false)
+    }
+    case 'defenderWins':
+      return askMissChoice(ctx, block)
     case 'success':
       return startPush(ctx, block, true)
     default:
@@ -562,19 +572,22 @@ function tackleFailed(ctx: RuleContext, block: BlockData, natural: number): void
   if (rules.missedTackleIsFailure !== false) return endActivation(ctx, { failed: true })
   // The opposed Tackle (v33): against an attacker with Block the defender can't choose both down.
   if (rules.opposedTackle && block.attackerBlock) return missedNothing(ctx, block)
-  if (rules.missedTackleChoice) {
-    return ctx.ask({
-      kind: 'blocking.missChoice',
-      team: ctx.state.players[block.defenderId]!.team,
-      prompt: 'Tackle missed',
-      choices: [
-        { id: 'bothDown', label: 'Both down' },
-        { id: 'nothing', label: 'Nothing happens' },
-      ],
-      data: block,
-    })
-  }
+  if (rules.missedTackleChoice) return askMissChoice(ctx, block)
   missedNothing(ctx, block)
+}
+
+/** The defending coach chooses both down or nothing happens. */
+function askMissChoice(ctx: RuleContext, block: BlockData): void {
+  ctx.ask({
+    kind: 'blocking.missChoice',
+    team: ctx.state.players[block.defenderId]!.team,
+    prompt: ctx.state.config.blocking.marginTackle ? 'Block beaten by 2' : 'Tackle missed',
+    choices: [
+      { id: 'bothDown', label: 'Both down' },
+      { id: 'nothing', label: 'Nothing happens' },
+    ],
+    data: block,
+  })
 }
 
 /** The totals and Block skill bonuses of a block about to be declared. */

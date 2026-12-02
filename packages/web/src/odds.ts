@@ -38,6 +38,7 @@ const MARGIN_RESULTS: [string, string][] = [
   ['success', 'Down'],
   ['shove', 'Shove'],
   ['nothing', 'Nothing'],
+  ['defenderWins', 'Their call (both down or nothing)'],
   ['bothDown', 'Both down'],
   ['attackerDown', 'He falls'],
 ]
@@ -62,7 +63,7 @@ export function declaredOdds(game: GameState, command: Command): Declared | null
     const attacker = game.activation ? game.players[game.activation.playerId] : null
     if (attacker?.skills.includes('Frenzy')) lines.push('Frenzy: blocks again if he stays up')
     // Juggernaut (#235), only in a Blitz: a missed Tackle still pushes, and the crowd needs no margin.
-    if (attacker?.skills.includes('Juggernaut') && game.activation?.action === 'blitz') lines.push(game.config.blocking.marginTackle ? 'Juggernaut: a natural 10 against him still pushes' : 'Juggernaut: a missed Tackle still pushes him')
+    if (attacker?.skills.includes('Juggernaut') && game.activation?.action === 'blitz') lines.push(game.config.blocking.marginTackle ? 'Juggernaut: beaten by 2, he still pushes' : 'Juggernaut: a missed Tackle still pushes him')
     // Strip Ball (#198): a Shove that moves the carrier knocks the ball loose, unless he has Sure Hands.
     const target = game.players[command.targetId]
     if (attacker?.skills.includes('Strip Ball') && game.ball.carrier === command.targetId && !target?.skills.includes('Sure Hands')) {

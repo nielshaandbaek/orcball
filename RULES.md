@@ -158,24 +158,24 @@ From v33 the Tackle above is replaced by an opposed roll. The Shove, the assists
 
 ### The margin decides (v37, #325)
 
-From v37 the attacker doesn't choose between Shove and Tackle. Every block is the opposed roll above, with the same dice, Block +1 to the attacker and Brace +1 to the defender. The result is, in order:
+From v37 the attacker doesn't choose between Shove and Tackle. Every block is the opposed roll above, with the same dice. The result is, in order:
 
-1. The attacker's **natural 1**: the attacker is Knocked Down. A failure.
-2. The defender's **natural 10** against an attacker's natural roll **under 10**: **nothing happens**. Not a failure.
-3. The attacker's total minus the defender's:
+1. The attacker's **natural 1**: the attacker is Knocked Down, a failure. If the defender also rolled a **natural 1**, **both** go down instead, still a failure.
+2. The defender's **natural 10**: **nothing happens**, whatever the attacker rolled. Not a failure.
+3. Otherwise the attacker's total minus the defender's, with **Block** +1 to the attacker's die and **Brace** +1 to the defender's:
    - **+2 or more:** the defender is pushed and Knocked Down.
    - **−1 to +1:** a **Shove**: the defender is pushed 1 hex, and the attacker may follow up. It may push into the crowd **whatever the totals**; the 2-point margin is gone.
-   - **−2 or less:** **both down**, a failure. Against an attacker with **Block**, exactly **−2** is **nothing happens** instead; −3 or worse is still both down.
+   - **−2 or less:** the defending coach chooses **both down** (a failure) or **nothing happens**.
 
-The defending coach no longer chooses after a missed Tackle. Only the attacking team may re-roll with Momentum: any result but the defender knocked down, with both sides rolling again. A Blitz goes on after any result that isn't a failure, except a Shove that moved nobody.
+Block and Brace only add 1: Block doesn't save the attacker from his natural 1 or beat the defender's natural 10, and Brace doesn't save the defender from both down on two natural 1s. Only the attacking team may re-roll with Momentum: any result but the defender knocked down, with both sides rolling again. A Blitz goes on after any result that isn't a failure, except a Shove that moved nobody.
 
-| Attacker is… | Attacker down | Both down | Nothing happens | Shove | Defender down |
-|---|---|---|---|---|---|
-| Much weaker (1 die v 3) | 10% | 31% | 22% | 24% | 13% |
-| Weaker (1 v 2) | 10% | 29% | 15% | 26% | 20% |
-| Equal (1 v 1) | 10% | 21% | 8% | 25% | 36% |
-| Stronger (2 v 1) | 1% | 13% | 8% | 26% | 52% |
-| Much stronger (3 v 1) | 0% | 8% | 7% | 25% | 60% |
+| Attacker is… | Attacker down | Both down (two 1s) | Defender's choice | Nothing happens | Shove | Defender down |
+|---|---|---|---|---|---|---|
+| Much weaker (1 die v 3) | 10% | 0% | 31% | 24% | 22% | 13% |
+| Weaker (1 v 2) | 10% | 0% | 29% | 17% | 24% | 20% |
+| Equal (1 v 1) | 9% | 1% | 21% | 9% | 24% | 36% |
+| Stronger (2 v 1) | 1% | 0% | 13% | 10% | 24% | 52% |
+| Much stronger (3 v 1) | 0% | 0% | 8% | 10% | 22% | 60% |
 
 ### Blocking skills (examples)
 
@@ -259,7 +259,7 @@ In the game so far:
 
 | Skill | Effect | Who has it |
 |---|---|---|
-| Block (v12) | +1 on his side's Tackle roll when his side has no assists (from v13, assisted or not). Not for a Shove; no protection against a natural 1. From v37: +1 on his die in the margin roll, and a −2 result is nothing happens instead of both down (§5). | Orc Blitzers; Elf Dancers (Wardancers before v18) up to v18; Human Blitzers (v24); Undead Wights (v28); Dwarf Blockers, Guards and Troll Slayers (v35) |
+| Block (v12) | +1 on his side's Tackle roll when his side has no assists (from v13, assisted or not). Not for a Shove; no protection against a natural 1. From v37: +1 on his die in the margin roll, nothing more (§5). | Orc Blitzers; Elf Dancers (Wardancers before v18) up to v18; Human Blitzers (v24); Undead Wights (v28); Dwarf Blockers, Guards and Troll Slayers (v35) |
 | Brace (v12) | When blocked before he has activated this round: +1 to his total, then he counts as activated. | Orc Linemen, Elf Linemen, Human Linemen (v24), Drow Linemen (v27), Undead Skeletons (v28); Amazon Linemen (v30) |
 | Dodge (v16) | +1 on every Dodge roll, on top of the +1 every Dodge gets. | Elf Catchers, v16 to v18; Undead Ghouls (v28); Lizard Geckoes (v30); the Amazons' team trait (v30) |
 | Catch (v16) | +1 on every catch roll (passes, hand-offs, and a loose ball he chooses to catch) and on interceptions. An accurate pass or hand-off to him unmarked still needs no roll. | Elf Catchers, Human Catchers (v24) |
@@ -273,7 +273,7 @@ In the game so far:
 | Tackle (v26) | An opponent he marks can't Strength Disengage (up to v33), and gets −1 on a Dodge out of his zone; −1 for each Tackle player marking the hex. Not while he's Winded, prone or stunned. A Leap is untouched (§4). | Dwarf Blockers (v26, #211) |
 | Thick Skull (v26) | An injury that would be Out on the lowest Out value (8 in today's bands) is Stunned instead, after modifiers; a natural 10 is still a Casualty. Every injury roll, fouls and crowd pushes too (§6). | The Dwarves' team trait (v26, #211) |
 | Regeneration (#231) | A Casualty is Out instead on a D10 6+, so he's back for the next drive. Every injury roll; no Momentum re-roll (§6). | The Undead's team trait, all but the Ghouls (v28, #229) |
-| Juggernaut (#235) | Only in a Blitz: his Shove can push into the crowd without the 2-point margin, and his missed Tackle (not a natural 1) pushes the defender back as a Shove would, even when he's weaker: no Both down choice, not a failure, and the follow-up is offered. Brace still counts against him (§5). From v37: only the defender's natural 10 becomes a Shove, instead of nothing happens; both down stays both down. | Lizard Warriors (v30, #237) |
+| Juggernaut (#235) | Only in a Blitz: his Shove can push into the crowd without the 2-point margin, and his missed Tackle (not a natural 1) pushes the defender back as a Shove would, even when he's weaker: no Both down choice, not a failure, and the follow-up is offered. Brace still counts against him (§5). From v37: beaten by 2 or more, he Shoves instead of the defending coach's choice of both down or nothing; the natural 1 and the defender's natural 10 stand. | Lizard Warriors (v30, #237) |
 | Jump Up (#236) | Standing up costs no MA. A prone player with it may take a Block action: an unmodified Agility roll (no tackle zone penalty, Momentum re-roll allowed) stands him up and the block goes ahead; on a miss he stays down and his activation ends, not a failure. A stunned player still turns face up first (§5). | Amazon Blitzers (v30, #238) |
 | Sprint (v35) | When he Sprints he may move 1 hex further: up to +2 MA in place of +1, still no roll, and still Winded (§4). | The Dwarf Runner (v35) |
 | Stunty (#270) | Enemy tackle zones on the hex he steps into don't count against his Dodge; he still rolls, and the Tackle skill still gives −1 and, up to v33, still stops his Strength Disengage (§4). +1 on the white die against him on every injury roll, fouls and crowd pushes too (§6). | The Lizards' team trait, all but the Warriors (v32, #270) |
