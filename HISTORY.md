@@ -1,6 +1,6 @@
 # OrcBall — Rules History
 
-`RULES.md` has the rules as they stand today: rules v37, the default. This file has how they got there: every rules version, the rules they replaced, and the design notes from along the way.
+`RULES.md` has the rules as they stand today: rules v38, the default. This file has how they got there: every rules version, the rules they replaced, and the design notes from along the way.
 
 The prototype keeps every rules version from v10 on as a config in `packages/engine/rules/`, so saved matches still replay under the rules they were played with. Balance results for each change are in the GitHub issues the versions name.
 
@@ -47,12 +47,17 @@ OrcBall started from the Blood Bowl Competition Rules core game, cut down and re
 - **v35 (#322):** stronger Dwarves: Block for the Blockers, Guards and Troll Slayer; 3 Blockers and 1 Troll Slayer (before: 2 Blockers with Tackle, 2 Guards with Guard, the Runner with Sure Hands and 2 Troll Slayers with Frenzy, none with Block); the new Sprint skill for the Runner.
 - **v36 (#324):** a Blitz block paid for with Sprint MA leaves the player Winded, and a Frenzy second block as well.
 - **v37 (#325, #326):** no Shove or Tackle choice: every block is one opposed roll, and its result decides (see `RULES.md` §5). Shove and Tackle as separate choices, the crowd-push margin and the Block skill's protection against both down are gone.
+- **v38 (#328):** a throw-in travels 1D6 hexes instead of 2D6, so the ball stays nearer where it went out. A block beaten by 2 or more is always both down: the defending coach no longer chooses between both down and nothing.
 
 ---
 
 ## Rules that have been replaced
 
 The rules below were in the game at some point and aren't any more. Each says which versions had it.
+
+### Throw-in distance (up to v37)
+
+A throw-in travelled **2D6** hexes (2 to 12, 7 on average) from the last hex the ball was in. From v38 (#328) it's 1D6.
 
 ### Halves and the coin toss (up to v22)
 
@@ -120,6 +125,16 @@ After the assists, the attacker chose **Shove** or **Tackle**. Strength totals w
   3. Attacker's total **at least** the defender's (ties to the attacker): the defender was pushed and Knocked Down.
   4. Otherwise the defender won, and his coach chose both down or nothing happens. Against an attacker with Block, nothing happened: no both down.
 - **Momentum re-roll:** only the attacking team, and both sides rolled again.
+
+**The defender's choice (v37):** beaten by 2 or more, the defending coach chose **both down** (a failure for the attacker) or **nothing happens**; Juggernaut in a Blitz turned that choice into a Shove. Only two natural 1s were both down with no choice. From v38 it's always both down.
+
+| v37: attacker is… | Attacker down | Both down (two 1s) | Defender's choice | Nothing happens | Shove | Defender down |
+|---|---|---|---|---|---|---|
+| Much weaker (1 die v 3) | 10% | 0% | 31% | 24% | 22% | 13% |
+| Weaker (1 v 2) | 10% | 0% | 29% | 17% | 24% | 20% |
+| Equal (1 v 1) | 9% | 1% | 21% | 9% | 24% | 36% |
+| Stronger (2 v 1) | 1% | 0% | 13% | 10% | 24% | 52% |
+| Much stronger (3 v 1) | 0% | 0% | 8% | 10% | 22% | 60% |
 
 **v37 before it was merged (#325):** the first version on the branch had the margin decide without the defender's choice: −2 or less was always both down (against Block, exactly −2 was nothing happens), the defender's natural 10 counted only against an attacker's natural under 10, and Juggernaut turned that natural 10 into a Shove. The merged v37 replaced it.
 

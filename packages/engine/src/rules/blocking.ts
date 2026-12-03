@@ -120,13 +120,15 @@ type OpposedSides = {
   margin?: boolean
   /** Juggernaut in a Blitz: beaten by 2 or more, he still Shoves (v37). */
   juggernaut?: boolean
+  /** blocking.marginBothDown (v38): beaten by 2 or more is both down, with no choice. */
+  forcedBothDown?: boolean
 }
 
 function opposedSides(state: GameState, attack: number, defence: number, skills: BlockSkills): OpposedSides {
   const strength = skills.braced ? defence - 1 : defence
   const dice = (mine: number, theirs: number) => (mine > 2 * theirs ? 3 : mine > theirs ? 2 : 1)
   const sides: OpposedSides = { attackDice: dice(attack, strength), defenceDice: dice(strength, attack), block: skills.attackerBlock ? 1 : 0, brace: skills.braced ? 1 : 0, natural10: state.config.blocking.opposedNatural10 === true }
-  if (state.config.blocking.marginTackle) Object.assign(sides, { margin: true, juggernaut: juggernautBlitz(state) })
+  if (state.config.blocking.marginTackle) Object.assign(sides, { margin: true, juggernaut: juggernautBlitz(state), forcedBothDown: state.config.blocking.marginBothDown === true })
   return sides
 }
 
@@ -143,7 +145,8 @@ function opposedOutcome(sides: OpposedSides, attacker: number, defender: number)
  * One roll decides (v37, #325), from the natural dice. Block and Brace only
  * add 1 to the margin: they don't save the attacker's natural 1 or beat the
  * defender's natural 10. `defenderWins` is the defender's choice of both down
- * or nothing; `bothDown` (natural 1 against natural 1) is forced.
+ * or nothing; `bothDown` (natural 1 against natural 1) is forced, and with
+ * blocking.marginBothDown (v38) so is beaten by 2 or more.
  */
 function marginOutcome(sides: OpposedSides, attacker: number, defender: number): OpposedOutcome {
   if (attacker === 1) return defender === 1 ? 'bothDown' : 'attackerDown'
@@ -151,14 +154,15 @@ function marginOutcome(sides: OpposedSides, attacker: number, defender: number):
   const margin = attacker + sides.block - (defender + sides.brace)
   if (margin >= 2) return 'success'
   if (margin >= -1) return 'shove'
-  return sides.juggernaut ? 'shove' : 'defenderWins'
+  if (sides.juggernaut) return 'shove'
+  return sides.forcedBothDown ? 'bothDown' : 'defenderWins'
 }
 
 const opposedMemo = new Map<string, { p: number; outcome: OpposedOutcome; faces: number[] }[]>()
 
 /** Every outcome's exact chance, with the first faces (attacker's dice, then the defender's) that give it. */
 function opposedBranches(sides: OpposedSides): { p: number; outcome: OpposedOutcome; faces: number[] }[] {
-  const key = `${sides.attackDice}/${sides.defenceDice}/${sides.block}/${sides.brace}/${sides.natural10}/${sides.margin}/${sides.juggernaut}`
+  const key = `${sides.attackDice}/${sides.defenceDice}/${sides.block}/${sides.brace}/${sides.natural10}/${sides.margin}/${sides.juggernaut}/${sides.forcedBothDown}`
   const known = opposedMemo.get(key)
   if (known) return known
   const n = sides.attackDice + sides.defenceDice
