@@ -60,7 +60,7 @@ describe('successChance', () => {
     expect(successChance(11, mods())).toBeCloseTo(0.1)
   })
 
-  it('matches the Tackle table in RULES.md §5', () => {
+  it('matches the v6–v32 Tackle table in HISTORY.md', () => {
     // 6+, +1 per point of strength difference.
     const table = { [-2]: 0.3, [-1]: 0.4, 0: 0.5, 1: 0.6, 2: 0.7, 3: 0.8 }
     for (const [diff, chance] of Object.entries(table)) {

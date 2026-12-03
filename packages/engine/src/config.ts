@@ -174,12 +174,13 @@ export const RuleConfigSchema = z
       /** A Blitz block (and a Frenzy second block) paid for with Sprint MA leaves him Winded (v36, #324). Left out, it doesn't. */
       blitzBlockWinds: z.boolean().optional(),
       /**
-       * No Shove or Tackle choice (v37, #325): every block is the opposed roll,
-       * and its margin decides. +2 or more knocks the defender down; −1 to +1
+       * No Shove or Tackle choice (v37, #325): every block is one opposed
+       * roll. The attacker's natural 1 knocks him down (both down against a
+       * natural 1); the defender's natural 10 is nothing happens. Otherwise,
+       * with Block and Brace +1: +2 or more knocks the defender down; −1 to +1
        * is a Shove (which may push into the crowd at any strength); −2 or less
-       * is both down, but against Block exactly −2 is nothing happens. A
-       * defender's natural 10 against an attacker's natural under 10 is nothing
-       * happens (Juggernaut in a Blitz: a Shove). Needs opposedTackle.
+       * the defending coach chooses both down or nothing (Juggernaut in a
+       * Blitz: a Shove). Needs opposedTackle.
        */
       marginTackle: z.boolean().optional(),
       /** How much higher the attacker's total must be for a Shove to push into the crowd. */
@@ -509,8 +510,8 @@ export const rulesV36: RuleConfig = loadRuleConfig(rulesV36Json)
 
 /**
  * Rules v37 (#325): v36 with no Shove or Tackle choice. Every block is the
- * opposed roll, and its margin decides: defender down, a Shove, nothing
- * happens, both down, or the attacker down.
+ * opposed roll: defender down, a Shove, nothing happens, the defender's
+ * choice of both down or nothing, both down, or the attacker down.
  */
 export const rulesV37: RuleConfig = loadRuleConfig(rulesV37Json)
 
