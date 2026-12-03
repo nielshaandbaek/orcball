@@ -28,6 +28,7 @@ import rulesV35Json from '../rules/rules-v35.json' with { type: 'json' }
 import rulesV36Json from '../rules/rules-v36.json' with { type: 'json' }
 import rulesV37Json from '../rules/rules-v37.json' with { type: 'json' }
 import rulesV38Json from '../rules/rules-v38.json' with { type: 'json' }
+import rulesV39Json from '../rules/rules-v39.json' with { type: 'json' }
 import { canonicalJson } from './json'
 
 // The rule config holds every tuning number from RULES.md, so a rule-number
@@ -186,6 +187,8 @@ export const RuleConfigSchema = z
       marginTackle: z.boolean().optional(),
       /** With marginTackle, beaten by 2 or more is both down, with no choice for the defending coach (v38). Left out, he chooses both down or nothing. */
       marginBothDown: z.boolean().optional(),
+      /** With marginTackle, the defender's natural 10 is a critical success (v39): beaten by 2 or more, the attacker goes down (Juggernaut doesn't help) and the defender stays up. Left out, a natural 10 is nothing happens. */
+      marginNatural10Falls: z.boolean().optional(),
       /** How much higher the attacker's total must be for a Shove to push into the crowd. */
       shoveCrowdPushMargin: count,
       /** A Shove is only offered when the attacker's total is at least the defender's. */
@@ -523,6 +526,9 @@ export const rulesV37: RuleConfig = loadRuleConfig(rulesV37Json)
  * and a block beaten by 2 or more always both down (no choice for the defender).
  */
 export const rulesV38: RuleConfig = loadRuleConfig(rulesV38Json)
+
+/** Rules v39: v38 with the defender's natural 10 a critical success: beaten by 2 or more, the attacker goes down alone. */
+export const rulesV39: RuleConfig = loadRuleConfig(rulesV39Json)
 
 /**
  * Position ids renamed in v18, old to new. Older rules versions still use the

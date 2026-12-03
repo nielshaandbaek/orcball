@@ -2,7 +2,7 @@
 
 OrcBall is a fantasy football board game, based on the Blood Bowl core game but cut down and reworked: a hex pitch, 7 players a side, alternating activations, and a D10 for every test. League play, inducements, special play cards, star players, building your own team and the full skill list are left out on purpose; the teams are fixed (§12).
 
-These are the current rules (rules v38 in the prototype). How they got here, and the rules they replaced, are in `HISTORY.md`.
+These are the current rules (rules v39 in the prototype). How they got here, and the rules they replaced, are in `HISTORY.md`.
 
 ---
 
@@ -116,23 +116,23 @@ Every block is one opposed roll.
 - **Dice:** each side rolls **1 D10**, **2** if its total is higher than the other side's, **3** if it is more than twice as high (ST 7 against 3), and keeps the highest.
 - **The result, in order:**
   1. The attacker's **natural 1**: the attacker is Knocked Down, a failure. If the defender also rolled a **natural 1**, **both down** instead.
-  2. The defender's **natural 10**: **nothing happens**, whatever the attacker rolled. Not a failure.
+  2. The defender's **natural 10**, a critical success: the defender stays standing. If the attacker is beaten by 2 or more (Block and Brace counted), the **attacker** is Knocked Down, a failure; otherwise **nothing happens**, not a failure.
   3. Otherwise the attacker's die minus the defender's, with **Block** +1 to the attacker's die and **Brace** +1 to the defender's:
      - **+2 or more:** the defender is pushed and Knocked Down. The attacker may follow up.
      - **−1 to +1:** a **Shove**: the defender is pushed 1 hex, and the attacker may follow up. It may push into the crowd.
      - **−2 or less:** **both down**.
-- **Block and Brace only add 1:** Block doesn't save the attacker from his natural 1 or beat the defender's natural 10, and Brace doesn't save the defender from both down on two natural 1s.
+- **Block and Brace only add 1:** Block doesn't save the attacker from his natural 1 or beat the defender's natural 10 (it only counts towards the margin against it), and Brace doesn't save the defender from both down on two natural 1s.
 - **Both down:** both players are Knocked Down where they stand (armour & injury rolls; whoever has the ball drops it). The attacker's activation ends, and the opponent gets a double activation.
 - **Nothing happens:** the defender stays put. Not a failure: a Blitzer may keep moving with his remaining MA, and a Block action is over.
 - **Momentum re-roll:** only the attacking team may re-roll, any result but the defender knocked down, and both sides roll again.
 
 | Attacker is… | Attacker down | Both down | Nothing happens | Shove | Defender down |
 |---|---|---|---|---|---|
-| Much weaker (1 die v 3) | 10% | 31% | 24% | 22% | 13% |
-| Weaker (1 v 2) | 10% | 29% | 17% | 24% | 20% |
-| Equal (1 v 1) | 9% | 22% | 9% | 24% | 36% |
-| Stronger (2 v 1) | 1% | 13% | 10% | 24% | 52% |
-| Much stronger (3 v 1) | 0% | 8% | 10% | 22% | 60% |
+| Much weaker (1 die v 3) | 29% | 31% | 5% | 22% | 13% |
+| Weaker (1 v 2) | 23% | 29% | 4% | 24% | 20% |
+| Equal (1 v 1) | 16% | 22% | 2% | 24% | 36% |
+| Stronger (2 v 1) | 7% | 13% | 4% | 24% | 52% |
+| Much stronger (3 v 1) | 5% | 8% | 5% | 22% | 60% |
 
 ### Pushes
 
@@ -144,7 +144,7 @@ Every block is one opposed roll.
 
 - **Frenzy:** when he blocks (a Block or a Blitz) he **must follow up** after every push, so he isn't asked. If the defender is **still standing next to him** after the block (a Shove, nothing happens, or a push that moved nobody), he **blocks him again**, once, the totals worked out afresh for where they stand. No Brace on the second block. In a Blitz it costs 1 more MA (Sprint allowed); without it the Blitz carries on as after one block. The defender down, the attacker down or both down means no second block.
 - **Strip Ball:** when a **Shove** result moves the **ball carrier he blocked**, the carrier **drops the ball in the hex he's pushed to**: after the follow-up, it bounces from there. A carrier with **Sure Hands** keeps it. A Shove that moves nobody and a player chain-pushed along strip nothing; a carrier pushed into the crowd loses the ball to a throw-in as always. It isn't a failure for either side, so a Blitz carries on. Log: "Strip Ball: Elves Catcher 1 drops the ball".
-- **Juggernaut:** only in a Blitz: beaten by 2 or more, he **Shoves** the defender instead of both going down. Not a failure, and the follow-up is offered; Strip Ball counts it. The natural 1s (both down on two natural 1s included) and the defender's natural 10 stand.
+- **Juggernaut:** only in a Blitz: beaten by 2 or more, he **Shoves** the defender instead of both going down. Not a failure, and the follow-up is offered; Strip Ball counts it. The natural 1s (both down on two natural 1s included) and the defender's natural 10 stand: beaten by 2 or more against a natural 10, he still goes down.
 - **Dump-Off:** when a player with Dump-Off **holds the ball and is blocked** (a Block, a Blitz's block, or a Frenzy's second block), his coach may first make a **quick pass** to a team-mate within the **Quick band** (1–3 hexes), before Brace and the roll. It's an ordinary pass roll (−1 per enemy tackle zone on him), it can be intercepted, and a fumble or an inaccurate pass bounces or scatters as usual. His team may re-roll it with Momentum as usual. It isn't his activation and doesn't use the team's Pass for the round; a fumble or interception is **no failure** for either side. Then the block goes on against him, now without the ball. A catch in the end zone scores once the block is over.
 
 ## 6. Knock Downs & Injuries
