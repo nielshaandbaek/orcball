@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
+import { fileURLToPath } from 'node:url'
 import { action, declare, expectLog, hex, setUp, startWithElvesKicking, tapPlayer, token, activationControl } from './helpers'
 
 // Animated sprites (#208). Each player's sprite says which animation it's
@@ -159,4 +160,26 @@ test('a failed Dodge: he trips forward and lies face down (#315)', async ({ page
   await expect(sprite).toHaveAttribute('data-anim', 'tripping')
   expect(await seen(page, BLITZER)).not.toContain('falling')
   await page.screenshot({ path: test.info().outputPath('face-down.png') })
+})
+
+test('at full time the winners celebrate where they stood and the losers slump', async ({ page }) => {
+  // The replay fixture (see replay.spec.ts): the Orcs beat the Elves 2–0 after command 534.
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Start match' }).click()
+  await page.locator('#import').setInputFiles(fileURLToPath(new URL('./fixtures/rules-v23-orcs-elves.json', import.meta.url)))
+  for (let i = 0; i < 9; i++) await page.locator('#replay-next-round').click()
+  for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight')
+  await expect(page.locator('[data-replay-at]')).toHaveText('Command 533 of 534')
+  await page.keyboard.press('ArrowRight')
+  await expect(page.locator('[data-when]')).toContainText('Full time')
+  // The players are still on the pitch, the Orcs celebrating, the Elves slumped.
+  const orcs = page.locator('.token.home [data-anim]')
+  const elves = page.locator('.token.away [data-anim]')
+  expect(await orcs.count()).toBeGreaterThan(0)
+  expect(await elves.count()).toBeGreaterThan(0)
+  for (const anim of await orcs.evaluateAll((els) => els.map((e) => e.getAttribute('data-anim')))) expect(anim).toBe('victory')
+  for (const anim of await elves.evaluateAll((els) => els.map((e) => e.getAttribute('data-anim')))) expect(anim).toBe('disappointment')
+  // Three celebrations later the winners are idle again; the losers stay slumped.
+  await expect(orcs.first()).toHaveAttribute('data-anim', 'idle', { timeout: 5_000 })
+  await expect(elves.first()).toHaveAttribute('data-anim', 'disappointment')
 })

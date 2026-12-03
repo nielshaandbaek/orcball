@@ -59,7 +59,7 @@ import { create } from 'zustand'
 import { ACTIVATION_HOLD_MS, type Caption, type CaptionTarget, type Flash, flashesOf, nextCaption, type Notice, noticeOf } from './captions'
 import { type BallSegment, ballSegments, stillSegments, totalMs } from './ballpath'
 import { scoredPosition } from './held'
-import { type Cue, RUNNING_MS, withCues as playing } from './sprites'
+import { type Cue, finaleOf, RUNNING_MS, withCues as playing } from './sprites'
 import { type DieRoll, diceOf, diceShownMs } from './dice'
 import { STRETCHER_MS, stretchered } from './stretcher'
 import { usePrefs } from './prefs'
@@ -186,6 +186,8 @@ export type MatchStore = {
   lastEvents: GameEvent[]
   /** The event icons the last command set off (art/icons/events). */
   lastEventIcons: EventIconAt[]
+  /** Where the players stood at the final whistle, shown there at full time (see sprites.ts finaleOf); null otherwise. */
+  finale: Record<string, Hex> | null
   /** The dice the last command rolled (#307). */
   lastDice: DieRoll[]
   aiming: boolean
@@ -324,7 +326,7 @@ function stretcherLeaves(icons: readonly EventIconAt[], cues: Record<string, Cue
   }))
 }
 
-const idle = { held: null, cues: {} as Record<string, Cue>, selected: null, message: null, aiming: false, leaping: false, controls: false, goMenu: null as Hex | null, confirm: null, blockChoice: null, banner: null, walking: false, ballFlight: null, ballMoving: false, preview: null, route: null, logOpen: false, caption: null, flashes: [], notice: null }
+const idle = { held: null, cues: {} as Record<string, Cue>, finale: null as Record<string, Hex> | null, selected: null, message: null, aiming: false, leaping: false, controls: false, goMenu: null as Hex | null, confirm: null, blockChoice: null, banner: null, walking: false, ballFlight: null, ballMoving: false, preview: null, route: null, logOpen: false, caption: null, flashes: [], notice: null }
 
 /** The new round's number, half and the team with the initiative; `id` tells one banner from the next. */
 export type Banner = { id: number; round: number; half: number; team: TeamId }
@@ -535,6 +537,7 @@ export const useMatch = create<MatchStore>((set, get) => ({
       lastEventIcons: eventIconsOf(before, command, events, next),
       lastDice: diceOf(before, events, next),
       cues: withCues(get().cues, events, before),
+      finale: finaleOf(before, events),
       caption: nextCaption(get().caption, before, command, events, next, null),
       flashes: flashesOf(before, events, next).map((f) => ({ ...f, id: ++shown })),
       selected: next.activation?.playerId ?? null,
@@ -595,6 +598,7 @@ export const useMatch = create<MatchStore>((set, get) => ({
         lastEventIcons: eventIconsOf(game, command, result.events, next),
         lastDice: diceOf(game, result.events, next),
         cues: withCues(get().cues, result.events, game),
+        finale: finaleOf(game, result.events),
         caption: nextCaption(get().caption, game, command, result.events, next, computerTarget),
         flashes: flashesOf(game, result.events, next).map((f) => ({ ...f, id: ++shown })),
         notice: get().notice,

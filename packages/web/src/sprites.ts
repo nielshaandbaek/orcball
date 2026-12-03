@@ -1,4 +1,4 @@
-import { currentPositionId, type GameEvent, type GameState, type Hex, type MatchFile, type Player, type TeamId } from '@orcball/engine'
+import { currentPositionId, type GameEvent, type GameState, type Hex, type MatchFile, onPitch, type Player, type TeamId } from '@orcball/engine'
 import { hexCenter } from './geometry'
 
 // Animated player sprites (#208) from art/sprites/<team>/<red|blue>/<position>.png.
@@ -14,10 +14,13 @@ import { hexCenter } from './geometry'
 // moves, blocking, stumbling when pushed, falling when knocked down, and
 // victory on a touchdown. A failed Dodge or Leap trips him forward onto his
 // face, and he lies face down until he's up again; a fouled player heaves on
-// the ground, face up (#315).
+// the ground, face up (#315). A player sent off for a foul slumps in
+// disappointment where he stood before he fades; at full time the losing team
+// slumps and the winners celebrate three times, where they stood at the
+// final whistle.
 
 /** The animations, in the order of a sheet's rows. */
-export const ANIMS = ['idle', 'running', 'blocking', 'falling', 'victory', 'winded', 'stumbling', 'tripping', 'fouled'] as const
+export const ANIMS = ['idle', 'running', 'blocking', 'falling', 'victory', 'winded', 'stumbling', 'tripping', 'fouled', 'disappointment'] as const
 export type Anim = (typeof ANIMS)[number]
 
 export const FRAMES = 4
@@ -97,6 +100,25 @@ export type Cue = {
    * for as long as he's down. The cue stays until a new one replaces it.
    */
   rest?: true
+  /** Disappointment: once it has played he holds its last frame, whatever his status. */
+  holdLast?: true
+  /** Played this many times over (the winners' celebration at full time), `ms` covering them all. */
+  repeat?: number
+}
+
+/** How many times the winners celebrate at full time. */
+export const CELEBRATIONS = 3
+
+/**
+ * Where each player stood at the final whistle, by id: the engine clears the
+ * pitch at full time, so the board shows them there from the state before
+ * the command that ended the match. Not a player hurt, sent off or pushed
+ * into the crowd by that command. Null if the events don't end the match.
+ */
+export function finaleOf(before: Pick<GameState, 'players'>, events: readonly GameEvent[]): Record<string, Hex> | null {
+  if (!events.some((e) => e.type === 'matchEnded')) return null
+  const gone = new Set(events.flatMap((e) => (e.type === 'injured' && e.result !== 'stunned') || e.type === 'ejected' ? [e.playerId] : e.type === 'pushed' && e.to === null ? [e.playerId] : []))
+  return Object.fromEntries(Object.values(before.players).flatMap((p) => (p.hex && onPitch(p.hex) && !gone.has(p.id) ? [[p.id, p.hex] as const] : [])))
 }
 
 /** The rolls whose failure trips the player forward instead of a fall (#315). */
@@ -152,6 +174,15 @@ export function cuesOf(events: readonly GameEvent[], now: number, before?: Pick<
       else cue(e.playerId, 'falling')
     } else if (e.type === 'fouled') cue(e.targetId, 'fouled')
     else if (e.type === 'touchdown') cue(e.playerId, 'victory')
+    else if (e.type === 'ejected') cues[e.playerId] = { anim: 'disappointment', start: now, ms: ONCE_MS, holdLast: true }
+    else if (e.type === 'matchEnded' && e.winner !== 'draw' && before) {
+      for (const id of Object.keys(finaleOf(before, events) ?? {})) {
+        cues[id] =
+          before.players[id]!.team === e.winner
+            ? { anim: 'victory', start: now, ms: ONCE_MS * CELEBRATIONS, repeat: CELEBRATIONS }
+            : { anim: 'disappointment', start: now, ms: ONCE_MS, holdLast: true }
+      }
+    }
   }
   return cues
 }
@@ -176,7 +207,7 @@ function tackledDown(events: readonly GameEvent[], before?: Pick<GameState, 'pen
  * doesn't fall again.
  */
 export function withCues(cues: Record<string, Cue>, events: readonly GameEvent[], now: number, before?: Pick<GameState, 'players' | 'pending'>): Record<string, Cue> {
-  const live = Object.fromEntries(Object.entries(cues).filter(([, c]) => c.start + c.ms > now || c.rest || (c.hold && c.start + HOLD_MS > now)))
+  const live = Object.fromEntries(Object.entries(cues).filter(([, c]) => c.start + c.ms > now || c.rest || c.holdLast || (c.hold && c.start + HOLD_MS > now)))
   const started = cuesOf(events, now, before)
   for (const [id, c] of Object.entries(started)) {
     const held = live[id]
@@ -206,7 +237,7 @@ export function phaseOf(playerId: string): number {
 }
 
 /** The animations played once; the others loop. */
-const ONCE: ReadonlySet<Anim> = new Set(['blocking', 'falling', 'victory', 'stumbling', 'tripping', 'fouled'])
+const ONCE: ReadonlySet<Anim> = new Set(['blocking', 'falling', 'victory', 'stumbling', 'tripping', 'fouled', 'disappointment'])
 
 /**
  * What a player's sprite shows now: the animation, its row and the frame.
@@ -232,12 +263,14 @@ export function spriteFrame(
     const second = cue.then !== undefined && elapsed >= ONCE_MS
     const anim = second ? cue.then! : cue.anim
     const into = second ? elapsed - ONCE_MS : elapsed
-    const frame = ONCE.has(anim) ? Math.min(Math.floor(into / FRAME_MS), FRAMES - 1) : reducedMotion ? 0 : loopFrame(now, phase)
+    const frame = cue.repeat ? Math.floor(into / FRAME_MS) % FRAMES : ONCE.has(anim) ? Math.min(Math.floor(into / FRAME_MS), FRAMES - 1) : reducedMotion ? 0 : loopFrame(now, phase)
     // With reduced motion a fall, trip or foul shows him lying at once, and the others their first frame.
-    const still = anim === 'falling' || anim === 'tripping' || anim === 'fouled' || cue.then === 'falling' ? FRAMES - 1 : 0
+    const still = anim === 'falling' || anim === 'tripping' || anim === 'fouled' || anim === 'disappointment' || cue.then === 'falling' ? FRAMES - 1 : 0
     const shown: Anim = reducedMotion && cue.then === 'falling' ? 'falling' : anim
     return { anim: shown, row: row(shown), frame: reducedMotion ? still : frame }
   }
+  // Slumped in disappointment: its last frame, standing or not.
+  if (cue?.holdLast && elapsed >= 0) return { anim: cue.anim, row: row(cue.anim), frame: FRAMES - 1 }
   // A held fall: lying until the engine knocks him down.
   if (cue?.hold && elapsed >= 0) return { anim: 'falling', row: row('falling'), frame: FRAMES - 1 }
   // Down after a trip: face down, its last frame (#315).

@@ -195,5 +195,16 @@ describe('eventIconsOf', () => {
       ])
       expect(icons).toEqual([{ playerId: ELF, icon: 'knocked-out', hex: fromColRow({ col: 9, row: 5 }), leaving: fromColRow({ col: 9, row: 5 }) }])
     })
+
+    it('keeps a fouler sent off where he stood, to slump and fade, with no icon drawn', () => {
+      // Red 1: the armour holds and the fouler is sent off.
+      const state = scene({ [BLITZER]: [8, 5], [ELF]: [9, 5] }, [1, 5])
+      state.players[ELF]!.status = 'prone'
+      const icons = play(state, [
+        { type: 'activate', playerId: BLITZER, action: 'foul' },
+        { type: 'foul', targetId: ELF },
+      ])
+      expect(icons).toEqual([{ playerId: BLITZER, icon: 'sent-off', hex: fromColRow({ col: 8, row: 5 }), leaving: fromColRow({ col: 8, row: 5 }) }])
+    })
   })
 })
