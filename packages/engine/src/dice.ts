@@ -5,6 +5,14 @@ import { rollDie, type RngState } from './rng'
 // always succeeds, so every test sits between 10% and 90%. Direction and
 // distance rolls stay on a D6.
 
+/**
+ * How an opposed Tackle came out. Up to v36: success, the defender wins (his
+ * coach chooses), or the attacker down. With blocking.marginTackle (v37, #325)
+ * the margin decides: success (defender down), a Shove, nothing happens, both
+ * down, or the attacker down.
+ */
+export type OpposedOutcome = 'success' | 'defenderWins' | 'attackerDown' | 'shove' | 'nothing' | 'bothDown'
+
 export type Modifier = { name: string; value: number }
 
 export type RolledEvent = {
@@ -21,7 +29,7 @@ export type RolledEvent = {
    * `target` the defender's total; the faces are each side's dice, and
    * `defenderId` whose the defender's are.
    */
-  opposed?: { attacker: number[]; defender: number[]; outcome: 'success' | 'defenderWins' | 'attackerDown'; defenderId?: string }
+  opposed?: { attacker: number[]; defender: number[]; outcome: OpposedOutcome; defenderId?: string }
 }
 
 export function rollD10(rng: RngState): { value: number; rng: RngState } {

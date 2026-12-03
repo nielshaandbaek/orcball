@@ -165,7 +165,7 @@ export function decisionReason(view: AiView, pending: PendingDecision, choice: D
     case 'kickOff.touchback':
       return `Gives the ball to ${label}`
     case 'blocking.shoveOrTackle':
-      return choice.id === 'tackle' ? label.replace(/^Tackle/, 'Tackles') : 'Shoves'
+      return choice.id === 'tackle' ? label.replace(/^Tackle/, 'Tackles').replace(/^Block/, 'Blocks') : 'Shoves'
     case 'blocking.push':
       if (choice.id === 'crowd') return 'Pushes into the crowd'
       return `${label === 'Chain-push' ? 'Chain-pushes' : 'Pushes'} to ${at}`

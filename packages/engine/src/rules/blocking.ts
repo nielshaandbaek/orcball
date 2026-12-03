@@ -1,4 +1,4 @@
-import { type Modifier, type RolledEvent, successChance } from '../dice'
+import { type Modifier, type OpposedOutcome, type RolledEvent, successChance } from '../dice'
 import type { RuleContext, RuleModule } from '../engine'
 import { distance, type Hex, hexEquals, hexKey, onPitch, pushHexes } from '../hex'
 import type { Json } from '../json'
@@ -102,17 +102,36 @@ type BlockSkills = { attackerBlock?: boolean; defenderBlock?: boolean; braced?: 
 // attacker total at least the defender's is a successful Tackle; otherwise
 // the defender wins and chooses both down or nothing, but against Block only
 // nothing happens.
+//
+// With blocking.marginTackle (v37, #325) there's no Shove or Tackle choice and
+// one roll decides. The attacker's natural 1 knocks him down (against the
+// defender's natural 1, both go down); the defender's natural 10 is nothing
+// happens. Otherwise the margin, with Block and Brace as +1 to the die: +2 or
+// more is a success, −1 to +1 a Shove, −2 or less the defender's choice of
+// both down or nothing (Juggernaut in a Blitz: a Shove).
 
-type OpposedOutcome = 'success' | 'defenderWins' | 'attackerDown'
-type OpposedSides = { attackDice: number; defenceDice: number; block: number; brace: number; natural10?: boolean }
+type OpposedSides = {
+  attackDice: number
+  defenceDice: number
+  block: number
+  brace: number
+  natural10?: boolean
+  /** blocking.marginTackle (v37). */
+  margin?: boolean
+  /** Juggernaut in a Blitz: beaten by 2 or more, he still Shoves (v37). */
+  juggernaut?: boolean
+}
 
 function opposedSides(state: GameState, attack: number, defence: number, skills: BlockSkills): OpposedSides {
   const strength = skills.braced ? defence - 1 : defence
   const dice = (mine: number, theirs: number) => (mine > 2 * theirs ? 3 : mine > theirs ? 2 : 1)
-  return { attackDice: dice(attack, strength), defenceDice: dice(strength, attack), block: skills.attackerBlock ? 1 : 0, brace: skills.braced ? 1 : 0, natural10: state.config.blocking.opposedNatural10 === true }
+  const sides: OpposedSides = { attackDice: dice(attack, strength), defenceDice: dice(strength, attack), block: skills.attackerBlock ? 1 : 0, brace: skills.braced ? 1 : 0, natural10: state.config.blocking.opposedNatural10 === true }
+  if (state.config.blocking.marginTackle) Object.assign(sides, { margin: true, juggernaut: juggernautBlitz(state) })
+  return sides
 }
 
 function opposedOutcome(sides: OpposedSides, attacker: number, defender: number): OpposedOutcome {
+  if (sides.margin) return marginOutcome(sides, attacker, defender)
   if (attacker === 1) return 'attackerDown'
   const a = attacker + sides.block
   const d = defender + sides.brace
@@ -120,11 +139,26 @@ function opposedOutcome(sides: OpposedSides, attacker: number, defender: number)
   return a >= d ? 'success' : 'defenderWins'
 }
 
+/**
+ * One roll decides (v37, #325), from the natural dice. Block and Brace only
+ * add 1 to the margin: they don't save the attacker's natural 1 or beat the
+ * defender's natural 10. `defenderWins` is the defender's choice of both down
+ * or nothing; `bothDown` (natural 1 against natural 1) is forced.
+ */
+function marginOutcome(sides: OpposedSides, attacker: number, defender: number): OpposedOutcome {
+  if (attacker === 1) return defender === 1 ? 'bothDown' : 'attackerDown'
+  if (defender === 10) return 'nothing'
+  const margin = attacker + sides.block - (defender + sides.brace)
+  if (margin >= 2) return 'success'
+  if (margin >= -1) return 'shove'
+  return sides.juggernaut ? 'shove' : 'defenderWins'
+}
+
 const opposedMemo = new Map<string, { p: number; outcome: OpposedOutcome; faces: number[] }[]>()
 
 /** Every outcome's exact chance, with the first faces (attacker's dice, then the defender's) that give it. */
 function opposedBranches(sides: OpposedSides): { p: number; outcome: OpposedOutcome; faces: number[] }[] {
-  const key = `${sides.attackDice}/${sides.defenceDice}/${sides.block}/${sides.brace}/${sides.natural10}`
+  const key = `${sides.attackDice}/${sides.defenceDice}/${sides.block}/${sides.brace}/${sides.natural10}/${sides.margin}/${sides.juggernaut}`
   const known = opposedMemo.get(key)
   if (known) return known
   const n = sides.attackDice + sides.defenceDice
@@ -172,7 +206,35 @@ function rollOpposed(ctx: RuleContext, block: BlockData, mayReroll: boolean): vo
   if (event.success) return startPush(ctx, block, true)
   const team = ctx.state.players[block.attackerId]!.team
   if (mayReroll && offerReroll(ctx, { kind: 'blocking.tackle', team, failed: event, data: block })) return
+  if (sides.margin) return marginResult(ctx, block, event.opposed!)
   tackleFailed(ctx, block, outcome === 'attackerDown' ? 1 : 0)
+}
+
+/**
+ * Anything but a success, once no re-roll is taken (v37, #325): the attacker
+ * down is a failure, and so is both down; nothing happens isn't, and a
+ * Frenzied attacker blocks again; a Shove pushes as one always has; beaten by
+ * 2 or more, the defending coach chooses both down or nothing.
+ */
+function marginResult(ctx: RuleContext, block: BlockData, opposed: NonNullable<RolledEvent['opposed']>): void {
+  switch (opposed.outcome) {
+    case 'attackerDown':
+      return knockDown(ctx, block.attackerId, { kind: 'endActivation', failed: true })
+    case 'bothDown':
+      return bothDown(ctx, block)
+    case 'shove': {
+      // Juggernaut (v37): beaten by 2 or more, he still Shoves.
+      const margin = Math.max(...opposed.attacker) + (block.attackerBlock ? 1 : 0) - Math.max(...opposed.defender) - (block.braced ? 1 : 0)
+      if (margin <= -2) ctx.emit({ type: 'juggernaut', playerId: block.attackerId, defenderId: block.defenderId })
+      return startPush(ctx, block, false)
+    }
+    case 'defenderWins':
+      return askMissChoice(ctx, block)
+    case 'success':
+      return startPush(ctx, block, true)
+    default:
+      return missedNothing(ctx, block)
+  }
 }
 
 function tackleModifiers(state: GameState, attack: number, defence: number, skills: BlockSkills): Modifier[] {
@@ -229,13 +291,20 @@ function juggernaut(state: GameState, block: BlockData): boolean {
   return state.activation?.action === 'blitz' && hasSkill(state.players[block.attackerId]!, 'Juggernaut')
 }
 
+/** Juggernaut for the active player's block: he Blitzes and has the skill. */
+function juggernautBlitz(state: GameState): boolean {
+  const a = state.activation
+  return a?.action === 'blitz' && hasSkill(state.players[a.playerId]!, 'Juggernaut')
+}
+
 /** The push a Shove or Tackle starts, before any choice. */
 function newPushJob(state: GameState, block: BlockData, tackle: boolean): PushJob {
   const attacker = state.players[block.attackerId]!
   return {
     block,
     tackle,
-    allowCrowd: tackle || juggernaut(state, block) || block.attack - block.defence >= state.config.blocking.shoveCrowdPushMargin,
+    // v37 (#325): a Shove result may push into the crowd whatever the totals.
+    allowCrowd: tackle || juggernaut(state, block) || state.config.blocking.marginTackle === true || block.attack - block.defence >= state.config.blocking.shoveCrowdPushMargin,
     stack: [{ victimId: block.defenderId, pusher: attacker.hex! }],
     moves: [],
   }
@@ -503,19 +572,22 @@ function tackleFailed(ctx: RuleContext, block: BlockData, natural: number): void
   if (rules.missedTackleIsFailure !== false) return endActivation(ctx, { failed: true })
   // The opposed Tackle (v33): against an attacker with Block the defender can't choose both down.
   if (rules.opposedTackle && block.attackerBlock) return missedNothing(ctx, block)
-  if (rules.missedTackleChoice) {
-    return ctx.ask({
-      kind: 'blocking.missChoice',
-      team: ctx.state.players[block.defenderId]!.team,
-      prompt: 'Tackle missed',
-      choices: [
-        { id: 'bothDown', label: 'Both down' },
-        { id: 'nothing', label: 'Nothing happens' },
-      ],
-      data: block,
-    })
-  }
+  if (rules.missedTackleChoice) return askMissChoice(ctx, block)
   missedNothing(ctx, block)
+}
+
+/** The defending coach chooses both down or nothing happens. */
+function askMissChoice(ctx: RuleContext, block: BlockData): void {
+  ctx.ask({
+    kind: 'blocking.missChoice',
+    team: ctx.state.players[block.defenderId]!.team,
+    prompt: ctx.state.config.blocking.marginTackle ? 'Block beaten by 2' : 'Tackle missed',
+    choices: [
+      { id: 'bothDown', label: 'Both down' },
+      { id: 'nothing', label: 'Nothing happens' },
+    ],
+    data: block,
+  })
 }
 
 /** The totals and Block skill bonuses of a block about to be declared. */
@@ -580,11 +652,12 @@ function offerBraceOrChoose(ctx: RuleContext, data: BlockData): void {
   const defender = state.players[data.defenderId]!
   const { attack, defence } = data
   if (!canBrace(defender)) return askShoveOrTackle(ctx, data)
+  const braced = Math.round(tacklePreview(state, attack, defence + 1, { ...data, braced: true }).chance * 100)
   ctx.ask({
     kind: 'blocking.brace',
     team: defender.team,
-    // What the attacker is left with if he Braces (#189).
-    prompt: `Brace? Shove (${shoveOdds(state, { ...data, defence: defence + 1 })}), Tackle (${Math.round(tacklePreview(state, attack, defence + 1, { ...data, braced: true }).chance * 100)}%)`,
+    // What the attacker is left with if he Braces (#189); v37 has no Shove choice.
+    prompt: state.config.blocking.marginTackle ? `Brace? Block (${braced}% down)` : `Brace? Shove (${shoveOdds(state, { ...data, defence: defence + 1 })}), Tackle (${braced}%)`,
     choices: [
       { id: 'brace', label: 'Brace (+1)' },
       { id: 'no', label: "Don't brace" },
@@ -617,8 +690,8 @@ export function previewBlock(state: GameState, targetId: string): (BlockOdds & {
     attack: data.attack,
     defence,
     tackle: tacklePreview(state, data.attack, defence, { ...data, braced }),
-    canShove: !(state.config.blocking.shoveNeedsEqualStrength === true && data.attack < defence),
-    shove: shoveOdds(state, { ...data, defence }),
+    canShove: !state.config.blocking.marginTackle && !(state.config.blocking.shoveNeedsEqualStrength === true && data.attack < defence),
+    shove: state.config.blocking.marginTackle ? 'N/A' : shoveOdds(state, { ...data, defence }),
   })
   return { ...odds(data.defence), braced: canBrace(defender) ? odds(data.defence + 1, true) : null }
 }
@@ -627,7 +700,9 @@ export function previewBlock(state: GameState, targetId: string): (BlockOdds & {
 function askShoveOrTackle(ctx: RuleContext, data: BlockData): void {
   const { attack, defence } = data
   const chance = Math.round(tacklePreview(ctx.state, attack, defence, data).chance * 100)
-  const tackleChoice = { id: 'tackle', label: `Tackle (${chance}%)` }
+  // v37 (#325): no choice, one button that rolls; its chance is the defender knocked down.
+  const margin = ctx.state.config.blocking.marginTackle === true
+  const tackleChoice = { id: 'tackle', label: margin ? `Block (${chance}% down)` : `Tackle (${chance}%)` }
   // v11: no Shove for a weaker attacker, only the Tackle.
   const noShove = ctx.state.config.blocking.shoveNeedsEqualStrength === true && attack < defence
   ctx.ask({
@@ -635,7 +710,7 @@ function askShoveOrTackle(ctx: RuleContext, data: BlockData): void {
     team: ctx.state.players[data.attackerId]!.team,
     // The buttons say the rest: no Shove button when too weak (#189).
     prompt: `${data.braced ? 'Braced' : 'Block'}: ST ${attack} against ${defence}`,
-    choices: noShove ? [tackleChoice] : [{ id: 'shove', label: shoveLabel(ctx.state, data) }, tackleChoice],
+    choices: noShove || margin ? [tackleChoice] : [{ id: 'shove', label: shoveLabel(ctx.state, data) }, tackleChoice],
     data,
   })
 }
@@ -755,6 +830,7 @@ export const blocking: RuleModule = {
           spendReroll(ctx, pending.team)
           return rollOpposed(ctx, block, false)
         }
+        if (ctx.state.config.blocking.marginTackle) return marginResult(ctx, block, failed.opposed!)
         return tackleFailed(ctx, block, failed.opposed?.outcome === 'attackerDown' ? 1 : 0)
       }
       const { event, data } = resolveReroll(ctx, pending, choice)

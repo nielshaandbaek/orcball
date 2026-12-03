@@ -70,7 +70,15 @@ export function describeEvent(event: GameEvent, state: GameState, file: MatchFil
       if (event.opposed) {
         const { attacker, defender, outcome } = event.opposed
         const block = event.modifiers.length > 0 ? ' +1 Block' : ''
-        const result = outcome === 'success' ? 'success' : outcome === 'attackerDown' ? 'failed, attacker down' : 'failed, defender wins'
+        const result = {
+          success: 'success',
+          attackerDown: 'failed, attacker down',
+          defenderWins: 'failed, defender wins',
+          // v37 (#325): the margin's results.
+          shove: 'Shove',
+          nothing: 'nothing happens',
+          bothDown: 'both down',
+        }[outcome]
         return `Tackle: ${attacker.join(', ')}${block} against ${defender.join(', ')} (total ${event.target}): ${result}`
       }
       const total = event.modifiers.reduce((s, m) => s + m.value, 0)
