@@ -49,6 +49,7 @@ import {
   rulesV36,
   rulesV37,
   rulesV38,
+  rulesV39,
   type TeamId,
   undo,
   undoBlocked,
@@ -88,10 +89,11 @@ import { clearMatch, loadComputer, loadMatch, saveComputer, saveMatch } from './
 // then, and nothing is saved: the match file never changes.
 
 /** Newest first: the start screen offers the first one. */
-export const CONFIGS: RuleConfig[] = [rulesV38, rulesV37, rulesV36, rulesV35, rulesV34, rulesV33, rulesV32, rulesV31, rulesV30, rulesV29, rulesV28, rulesV27, rulesV26, rulesV25, rulesV24, rulesV23, rulesV22, rulesV21, rulesV20, rulesV19, rulesV18, rulesV17, rulesV16, rulesV15, rulesV14, rulesV13, rulesV12, rulesV11, rulesV10]
+export const CONFIGS: RuleConfig[] = [rulesV39, rulesV38, rulesV37, rulesV36, rulesV35, rulesV34, rulesV33, rulesV32, rulesV31, rulesV30, rulesV29, rulesV28, rulesV27, rulesV26, rulesV25, rulesV24, rulesV23, rulesV22, rulesV21, rulesV20, rulesV19, rulesV18, rulesV17, rulesV16, rulesV15, rulesV14, rulesV13, rulesV12, rulesV11, rulesV10]
 
 export const CONFIG_LABELS: Record<string, string> = {
   'rules-v20': 'v20: one run of 8 rounds with 3 Momentum, and a dropped catch forgiven if your team ends up with the ball',
+  'rules-v39': 'v39: v38 with the defender\'s natural 10 a critical success: if the attacker is beaten by 2 or more, he goes down alone (Juggernaut doesn\'t help)',
   'rules-v38': 'v38: v37 with a throw-in travelling 1D6 hexes instead of 2D6, and a block beaten by 2 or more always both down (no choice for the defender)',
   'rules-v37': 'v37: v36 with no Shove or Tackle choice: every block is one opposed roll. Attacker\'s natural 1: he goes down (both down against a natural 1); defender\'s natural 10: nothing happens; otherwise +2 or more: defender down; −1 to +1: a Shove; −2 or less: the defender chooses both down or nothing',
   'rules-v36': 'v36: v35 with a Blitz block paid for with Sprint MA leaving the player Winded',

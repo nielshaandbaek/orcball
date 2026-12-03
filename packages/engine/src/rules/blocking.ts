@@ -108,7 +108,9 @@ type BlockSkills = { attackerBlock?: boolean; defenderBlock?: boolean; braced?: 
 // defender's natural 1, both go down); the defender's natural 10 is nothing
 // happens. Otherwise the margin, with Block and Brace as +1 to the die: +2 or
 // more is a success, −1 to +1 a Shove, −2 or less the defender's choice of
-// both down or nothing (Juggernaut in a Blitz: a Shove).
+// both down or nothing (Juggernaut in a Blitz: a Shove). v38 makes that both
+// down; v39 makes the defender's natural 10, beaten by 2 or more, the attacker
+// down alone.
 
 type OpposedSides = {
   attackDice: number
@@ -122,13 +124,15 @@ type OpposedSides = {
   juggernaut?: boolean
   /** blocking.marginBothDown (v38): beaten by 2 or more is both down, with no choice. */
   forcedBothDown?: boolean
+  /** blocking.marginNatural10Falls (v39): the defender's natural 10, beaten by 2 or more, knocks the attacker down. */
+  natural10Falls?: boolean
 }
 
 function opposedSides(state: GameState, attack: number, defence: number, skills: BlockSkills): OpposedSides {
   const strength = skills.braced ? defence - 1 : defence
   const dice = (mine: number, theirs: number) => (mine > 2 * theirs ? 3 : mine > theirs ? 2 : 1)
   const sides: OpposedSides = { attackDice: dice(attack, strength), defenceDice: dice(strength, attack), block: skills.attackerBlock ? 1 : 0, brace: skills.braced ? 1 : 0, natural10: state.config.blocking.opposedNatural10 === true }
-  if (state.config.blocking.marginTackle) Object.assign(sides, { margin: true, juggernaut: juggernautBlitz(state), forcedBothDown: state.config.blocking.marginBothDown === true })
+  if (state.config.blocking.marginTackle) Object.assign(sides, { margin: true, juggernaut: juggernautBlitz(state), forcedBothDown: state.config.blocking.marginBothDown === true, natural10Falls: state.config.blocking.marginNatural10Falls === true })
   return sides
 }
 
@@ -146,12 +150,15 @@ function opposedOutcome(sides: OpposedSides, attacker: number, defender: number)
  * add 1 to the margin: they don't save the attacker's natural 1 or beat the
  * defender's natural 10. `defenderWins` is the defender's choice of both down
  * or nothing; `bothDown` (natural 1 against natural 1) is forced, and with
- * blocking.marginBothDown (v38) so is beaten by 2 or more.
+ * blocking.marginBothDown (v38) so is beaten by 2 or more. With
+ * blocking.marginNatural10Falls (v39) the defender's natural 10 beating the
+ * attacker by 2 or more knocks the attacker down.
  */
 function marginOutcome(sides: OpposedSides, attacker: number, defender: number): OpposedOutcome {
   if (attacker === 1) return defender === 1 ? 'bothDown' : 'attackerDown'
-  if (defender === 10) return 'nothing'
   const margin = attacker + sides.block - (defender + sides.brace)
+  // v39: the natural 10 is a critical success; beaten by 2 or more, the attacker falls (no Juggernaut).
+  if (defender === 10) return sides.natural10Falls && margin <= -2 ? 'attackerDown' : 'nothing'
   if (margin >= 2) return 'success'
   if (margin >= -1) return 'shove'
   if (sides.juggernaut) return 'shove'
@@ -162,7 +169,7 @@ const opposedMemo = new Map<string, { p: number; outcome: OpposedOutcome; faces:
 
 /** Every outcome's exact chance, with the first faces (attacker's dice, then the defender's) that give it. */
 function opposedBranches(sides: OpposedSides): { p: number; outcome: OpposedOutcome; faces: number[] }[] {
-  const key = `${sides.attackDice}/${sides.defenceDice}/${sides.block}/${sides.brace}/${sides.natural10}/${sides.margin}/${sides.juggernaut}/${sides.forcedBothDown}`
+  const key = `${sides.attackDice}/${sides.defenceDice}/${sides.block}/${sides.brace}/${sides.natural10}/${sides.margin}/${sides.juggernaut}/${sides.forcedBothDown}/${sides.natural10Falls}`
   const known = opposedMemo.get(key)
   if (known) return known
   const n = sides.attackDice + sides.defenceDice
