@@ -2,7 +2,7 @@
 
 OrcBall is a fantasy football board game, based on the Blood Bowl core game but cut down and reworked: a hex pitch, 7 players a side, alternating activations, and a D10 for every test. League play, inducements, special play cards, star players, building your own team and the full skill list are left out on purpose; the teams are fixed (§12).
 
-These are the current rules (rules v37 in the prototype). How they got here, and the rules they replaced, are in `HISTORY.md`.
+These are the current rules (rules v38 in the prototype). How they got here, and the rules they replaced, are in `HISTORY.md`.
 
 ---
 
@@ -28,7 +28,7 @@ These are the current rules (rules v37 in the prototype). How they got here, and
 - **Natural 1 always fails, natural 10 always succeeds,** whatever the modifiers. So every test sits between 10% and 90%.
 - Each point of modifier is worth exactly **10%**.
 - **Modifiers:** each source (a tackle zone, an accurate pass, a range band, an assist) is worth **±1**. They stack. Range bands and interception just count several steps.
-- **Still on a D6:** scatter, bounce and throw-in direction (one face per hex side), plus throw-in distance (2D6) and kick-off distance (the lower of 2D6).
+- **Still on a D6:** scatter, bounce and throw-in direction (one face per hex side), plus throw-in distance (1D6) and kick-off distance (the lower of 2D6).
 
 ## 2. Setup & Kick-Off
 
@@ -115,24 +115,24 @@ Every block is one opposed roll.
 
 - **Dice:** each side rolls **1 D10**, **2** if its total is higher than the other side's, **3** if it is more than twice as high (ST 7 against 3), and keeps the highest.
 - **The result, in order:**
-  1. The attacker's **natural 1**: the attacker is Knocked Down, a failure. If the defender also rolled a **natural 1**, **both** go down instead, still a failure.
+  1. The attacker's **natural 1**: the attacker is Knocked Down, a failure. If the defender also rolled a **natural 1**, **both down** instead.
   2. The defender's **natural 10**: **nothing happens**, whatever the attacker rolled. Not a failure.
   3. Otherwise the attacker's die minus the defender's, with **Block** +1 to the attacker's die and **Brace** +1 to the defender's:
      - **+2 or more:** the defender is pushed and Knocked Down. The attacker may follow up.
      - **−1 to +1:** a **Shove**: the defender is pushed 1 hex, and the attacker may follow up. It may push into the crowd.
-     - **−2 or less:** the defending coach chooses **both down** (a failure for the attacker) or **nothing happens**.
+     - **−2 or less:** **both down**.
 - **Block and Brace only add 1:** Block doesn't save the attacker from his natural 1 or beat the defender's natural 10, and Brace doesn't save the defender from both down on two natural 1s.
 - **Both down:** both players are Knocked Down where they stand (armour & injury rolls; whoever has the ball drops it). The attacker's activation ends, and the opponent gets a double activation.
 - **Nothing happens:** the defender stays put. Not a failure: a Blitzer may keep moving with his remaining MA, and a Block action is over.
 - **Momentum re-roll:** only the attacking team may re-roll, any result but the defender knocked down, and both sides roll again.
 
-| Attacker is… | Attacker down | Both down (two 1s) | Defender's choice | Nothing happens | Shove | Defender down |
-|---|---|---|---|---|---|---|
-| Much weaker (1 die v 3) | 10% | 0% | 31% | 24% | 22% | 13% |
-| Weaker (1 v 2) | 10% | 0% | 29% | 17% | 24% | 20% |
-| Equal (1 v 1) | 9% | 1% | 21% | 9% | 24% | 36% |
-| Stronger (2 v 1) | 1% | 0% | 13% | 10% | 24% | 52% |
-| Much stronger (3 v 1) | 0% | 0% | 8% | 10% | 22% | 60% |
+| Attacker is… | Attacker down | Both down | Nothing happens | Shove | Defender down |
+|---|---|---|---|---|---|
+| Much weaker (1 die v 3) | 10% | 31% | 24% | 22% | 13% |
+| Weaker (1 v 2) | 10% | 29% | 17% | 24% | 20% |
+| Equal (1 v 1) | 9% | 22% | 9% | 24% | 36% |
+| Stronger (2 v 1) | 1% | 13% | 10% | 24% | 52% |
+| Much stronger (3 v 1) | 0% | 8% | 10% | 22% | 60% |
 
 ### Pushes
 
@@ -144,7 +144,7 @@ Every block is one opposed roll.
 
 - **Frenzy:** when he blocks (a Block or a Blitz) he **must follow up** after every push, so he isn't asked. If the defender is **still standing next to him** after the block (a Shove, nothing happens, or a push that moved nobody), he **blocks him again**, once, the totals worked out afresh for where they stand. No Brace on the second block. In a Blitz it costs 1 more MA (Sprint allowed); without it the Blitz carries on as after one block. The defender down, the attacker down or both down means no second block.
 - **Strip Ball:** when a **Shove** result moves the **ball carrier he blocked**, the carrier **drops the ball in the hex he's pushed to**: after the follow-up, it bounces from there. A carrier with **Sure Hands** keeps it. A Shove that moves nobody and a player chain-pushed along strip nothing; a carrier pushed into the crowd loses the ball to a throw-in as always. It isn't a failure for either side, so a Blitz carries on. Log: "Strip Ball: Elves Catcher 1 drops the ball".
-- **Juggernaut:** only in a Blitz: when the defending coach would choose both down or nothing (beaten by 2 or more), the defender is **Shoved** instead. Not a failure, and the follow-up is offered; Strip Ball counts it. The natural 1s and the defender's natural 10 stand.
+- **Juggernaut:** only in a Blitz: beaten by 2 or more, he **Shoves** the defender instead of both going down. Not a failure, and the follow-up is offered; Strip Ball counts it. The natural 1s (both down on two natural 1s included) and the defender's natural 10 stand.
 - **Dump-Off:** when a player with Dump-Off **holds the ball and is blocked** (a Block, a Blitz's block, or a Frenzy's second block), his coach may first make a **quick pass** to a team-mate within the **Quick band** (1–3 hexes), before Brace and the roll. It's an ordinary pass roll (−1 per enemy tackle zone on him), it can be intercepted, and a fumble or an inaccurate pass bounces or scatters as usual. His team may re-roll it with Momentum as usual. It isn't his activation and doesn't use the team's Pass for the round; a fumble or interception is **no failure** for either side. Then the block goes on against him, now without the ball. A catch in the end zone scores once the block is over.
 
 ## 6. Knock Downs & Injuries
@@ -191,7 +191,7 @@ Every block is one opposed roll.
 - **Hand-off:** no throw roll; catch as above.
 - **Bounce:** ball moves 1 hex in a random D6 direction. Lands on a standing player → catch or let it bounce, as above; lands on a prone or stunned player → bounces on; repeats until caught or settled.
 - **Scatter and throw-in:** a ball that ends on an empty hex bounces once, as on a kick-off.
-- **Throw-in:** ball off the pitch → from the last hex it was in, roll D6 for direction (re-roll any direction pointing off the pitch), then it travels 2D6 hexes.
+- **Throw-in:** ball off the pitch → from the last hex it was in, roll D6 for direction (re-roll any direction pointing off the pitch), then it travels 1D6 hexes.
 
 ## 8. Fouls
 
@@ -226,7 +226,7 @@ OrcBall skills never give re-rolls: each gives +1 on one kind of roll or a new a
 | Tackle | An opponent he marks gets −1 on a Dodge out of his zone; −1 for each Tackle player marking the hex. Not while he's Winded, prone or stunned. A Leap is untouched (§4). | Dwarf Blockers |
 | Thick Skull | An injury that would be Out on the lowest Out value (8 in today's bands) is Stunned instead, after modifiers; a natural 10 is still a Casualty. Every injury roll, fouls and crowd pushes too (§6). | The Dwarves' team trait |
 | Regeneration | A Casualty is Out instead on a D10 6+, so he's back for the next drive. Every injury roll; no Momentum re-roll (§6). | The Undead's team trait, all but the Ghouls |
-| Juggernaut | Only in a Blitz: beaten by 2 or more, he Shoves the defender instead of the defending coach choosing both down or nothing (§5). | Lizard Warriors |
+| Juggernaut | Only in a Blitz: beaten by 2 or more, he Shoves the defender instead of both going down (§5). | Lizard Warriors |
 | Jump Up | Standing up costs no MA. A prone player with it may take a Block action: an unmodified Agility roll (no tackle zone penalty, Momentum re-roll allowed) stands him up and the block goes ahead; on a miss he stays down and his activation ends, not a failure. A stunned player still turns face up first (§3). | Amazon Blitzers |
 | Sprint | When he Sprints he may move 1 hex further: up to +2 MA in place of +1, still no roll, and still Winded (§4). | Dwarf Runner |
 | Stunty | Enemy tackle zones on the hex he steps into don't count against his Dodge; he still rolls, and the Tackle skill still gives −1 (§4). +1 on the white die against him on every injury roll, fouls and crowd pushes too (§6). | The Lizards' team trait, all but the Warriors |
