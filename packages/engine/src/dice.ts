@@ -8,8 +8,8 @@ import { rollDie, type RngState } from './rng'
 /**
  * How an opposed Tackle came out. Up to v36: success, the defender wins (his
  * coach chooses), or the attacker down. With blocking.marginTackle (v37, #325)
- * the margin decides: success (defender down), a Shove, nothing happens, both
- * down, or the attacker down.
+ * also a Shove, nothing happens, and both down (two natural 1s); the defender
+ * wins when he beats the attacker by 2 or more.
  */
 export type OpposedOutcome = 'success' | 'defenderWins' | 'attackerDown' | 'shove' | 'nothing' | 'bothDown'
 

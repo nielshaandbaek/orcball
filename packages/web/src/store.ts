@@ -91,7 +91,7 @@ export const CONFIGS: RuleConfig[] = [rulesV37, rulesV36, rulesV35, rulesV34, ru
 
 export const CONFIG_LABELS: Record<string, string> = {
   'rules-v20': 'v20: one run of 8 rounds with 3 Momentum, and a dropped catch forgiven if your team ends up with the ball',
-  'rules-v37': 'v37: v36 with no Shove or Tackle choice: every block is the opposed roll, and its margin decides. +2 or more: defender down; −1 to +1: a Shove; −2 or less: both down (against Block, −2 is nothing happens); a defender\'s natural 10: nothing happens',
+  'rules-v37': 'v37: v36 with no Shove or Tackle choice: every block is one opposed roll. Attacker\'s natural 1: he goes down (both down against a natural 1); defender\'s natural 10: nothing happens; otherwise +2 or more: defender down; −1 to +1: a Shove; −2 or less: the defender chooses both down or nothing',
   'rules-v36': 'v36: v35 with a Blitz block paid for with Sprint MA leaving the player Winded',
   'rules-v35': 'v35: v34 with stronger Dwarves: Block for the Blockers, Guards and Troll Slayer, 3 Blockers and 1 Troll Slayer, and a Runner with Sprint (1 hex further when he Sprints)',
   'rules-v34': 'v34: v33 without the Strength Disengage: a marked player gets away with a Dodge or a Leap, or by knocking his marker away',

@@ -20,7 +20,7 @@ describe('rules-v10.json', () => {
     expect(rulesV10.id).toBe('rules-v10')
   })
 
-  it('matches the numbers in RULES.md', () => {
+  it('matches the v10 numbers in HISTORY.md', () => {
     const c = rulesV10
     // §1 Basics and §3 Rounds & Activations
     expect(c.match).toEqual({ halves: 2, roundsPerHalf: 4, playersOnPitch: 7, doubleActivationPlayers: 2 })
