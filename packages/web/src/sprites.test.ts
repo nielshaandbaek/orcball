@@ -1,6 +1,6 @@
 import { apply, type Command, createMatch, fromColRow, type GameEvent, rulesV10, rulesV23, rulesV24, rulesV33, forcedRng, type GameState } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
-import { ANIMS, bySheet, cuesOf, FRAME_MS, FRAMES, frameId, HOLD_MS, ONCE_MS, phaseOf, RUNNING_MS, sheetFor, spriteFrame, withCues } from './sprites'
+import { ANIMS, bySheet, CELEBRATIONS, cuesOf, finaleOf, FRAME_MS, FRAMES, frameId, HOLD_MS, ONCE_MS, phaseOf, RUNNING_MS, sheetFor, spriteFrame, withCues } from './sprites'
 
 const standing = { status: 'standing', winded: false } as const
 /** A moment that's the start of a loop: 60 frames in. */
@@ -343,5 +343,64 @@ describe('a fouled player heaves on the ground, then lies face up (#315)', () =>
     expect(spriteFrame(down, cue, NOW + FRAME_MS + 1, 0)).toMatchObject({ anim: 'fouled', row: ANIMS.indexOf('fouled'), frame: 1 })
     // Over: lying face up, the fall's last frame.
     expect(spriteFrame(down, cue, NOW + ONCE_MS + 1, 0)).toMatchObject({ anim: 'falling', frame: FRAMES - 1 })
+  })
+})
+
+describe('disappointment: sent off, and the losers at full time', () => {
+  const at = (col: number, row: number) => fromColRow({ col, row })
+  const ended = (winner: 'home' | 'away' | 'draw'): GameEvent => ({ type: 'matchEnded', score: { home: 1, away: 0 }, winner })
+  /** Two Orcs and an Elf on the pitch, one Elf in the reserves. */
+  function lineup(): Pick<GameState, 'players' | 'pending'> {
+    const state = createMatch(rulesV24, [rulesV24.rosters.orcs!, rulesV24.rosters.elves!], 1)
+    for (const p of Object.values(state.players)) p.hex = null
+    state.players['home-lineman-1']!.hex = at(9, 5)
+    state.players['home-blitzer-1']!.hex = at(9, 6)
+    state.players['away-lineman-1']!.hex = at(10, 5)
+    return state
+  }
+
+  it('is the last row of every sheet', () => {
+    expect(ANIMS.at(-1)).toBe('disappointment')
+    expect(ANIMS.indexOf('disappointment')).toBe(9)
+  })
+
+  it('a fouler sent off slumps, then holds the last frame though he is out of the match', () => {
+    const cue = cuesOf([{ type: 'ejected', playerId: 'f' }], NOW).f!
+    expect(cue).toEqual({ anim: 'disappointment', start: NOW, ms: ONCE_MS, holdLast: true })
+    const ejected = { status: 'ejected', winded: false } as const
+    expect(spriteFrame(ejected, cue, NOW + FRAME_MS + 1, 0)).toEqual({ anim: 'disappointment', row: 9, frame: 1 })
+    expect(spriteFrame(ejected, cue, NOW + 10 * ONCE_MS, 0)).toEqual({ anim: 'disappointment', row: 9, frame: FRAMES - 1 })
+    // Kept while he fades, long after it has played.
+    expect(withCues({ f: cue }, [], NOW + 10 * ONCE_MS).f).toEqual(cue)
+  })
+
+  it('with reduced motion he slumps at once', () => {
+    const cue = { anim: 'disappointment' as const, start: NOW, ms: ONCE_MS, holdLast: true as const }
+    expect(spriteFrame(standing, cue, NOW + 1, 0, { reducedMotion: true }).frame).toBe(FRAMES - 1)
+  })
+
+  it('at full time the winners celebrate three times and the losers slump', () => {
+    const cues = cuesOf([ended('home')], NOW, lineup())
+    expect(Object.keys(cues).sort()).toEqual(['away-lineman-1', 'home-blitzer-1', 'home-lineman-1'])
+    expect(cues['home-lineman-1']).toEqual({ anim: 'victory', start: NOW, ms: ONCE_MS * CELEBRATIONS, repeat: CELEBRATIONS })
+    expect(cues['away-lineman-1']).toMatchObject({ anim: 'disappointment', holdLast: true })
+    // The celebration's frames go round three times, then he's back to idle.
+    const cue = cues['home-lineman-1']!
+    const frames = Array.from({ length: FRAMES * CELEBRATIONS }, (_, i) => spriteFrame(standing, cue, NOW + i * FRAME_MS + 1, 0))
+    expect(frames.map((f) => f.frame)).toEqual([0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3])
+    expect(new Set(frames.map((f) => f.anim))).toEqual(new Set(['victory']))
+    expect(spriteFrame(standing, cue, NOW + ONCE_MS * CELEBRATIONS + 1, 0).anim).toBe('idle')
+  })
+
+  it('a draw: neither', () => {
+    expect(cuesOf([ended('draw')], NOW, lineup())).toEqual({})
+  })
+
+  it('finaleOf: where each stood at the whistle, not one hurt or sent off by the last command', () => {
+    const before = lineup()
+    expect(finaleOf(before, [])).toBeNull()
+    expect(finaleOf(before, [ended('home')])).toEqual({ 'home-lineman-1': at(9, 5), 'home-blitzer-1': at(9, 6), 'away-lineman-1': at(10, 5) })
+    const hurt: GameEvent = { type: 'injured', playerId: 'away-lineman-1', result: 'out' }
+    expect(Object.keys(finaleOf(before, [hurt, { type: 'ejected', playerId: 'home-blitzer-1' }, ended('home')])!)).toEqual(['home-lineman-1'])
   })
 })

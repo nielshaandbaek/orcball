@@ -165,6 +165,11 @@ export function spriteTransform(mirrored: boolean, down: boolean, x: number, y: 
   return parts.join(' ')
 }
 
+/** The players at full time, those at the final whistle back where they stood, on their feet. */
+function finalePlayers(players: Record<string, Player>, finale: Record<string, Hex>): Record<string, Player> {
+  return Object.fromEntries(Object.entries(players).map(([id, p]) => [id, finale[id] ? { ...p, hex: finale[id], status: 'standing' as const, winded: false } : p]))
+}
+
 /**
  * A player's animated sprite (#208): the frame of his animation on the
  * sprite clock, pixelated, standing on his hex. Away players are mirrored to
@@ -418,6 +423,7 @@ export function Board() {
   const game = useMatch((s) => s.held ?? s.game)!
   const file = useMatch((s) => s.file)!
   const foundIcons = useMatch((s) => s.lastEventIcons)
+  const finale = useMatch((s) => s.finale)
   const spritesOn = usePrefs((s) => s.icons)
   const motion = !useReducedMotion()
   // Goblins carry off a player Out or a Casualty (#317); not with initials, nor with reduced motion: he fades as before.
@@ -498,7 +504,9 @@ export function Board() {
     [game, preview, route, walking, confirm, aiming, leaping, computer, options],
   )
 
-  const players = Object.values(game.players)
+  // At full time the engine has cleared the pitch: the players stand where they were at the final whistle, to celebrate or slump.
+  const shown = finale && game.phase === 'FullTime' ? finalePlayers(game.players, finale) : game.players
+  const players = Object.values(shown)
     .filter((p) => p.hex)
     .sort((a, b) => tokenCenter(a.hex!).y - tokenCenter(b.hex!).y || tokenCenter(a.hex!).x - tokenCenter(b.hex!).x)
   // Players just taken off the pitch, still shown where they fell until their icon is over (#303).

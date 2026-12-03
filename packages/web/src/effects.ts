@@ -8,7 +8,7 @@ import { type Command, type GameEvent, type GameState, type Hex, hexEquals, type
 // two after the Tackle itself). When the armour breaks, the injury (Stunned,
 // Out or Casualty) shows in place of the knock-down (#147).
 
-export type EventIcon = 'pow' | 'skull' | 'both-down' | 'fumble' | 'shove' | 'stumble' | 'stunned' | 'knocked-out' | 'injured'
+export type EventIcon = 'sent-off' | 'pow' | 'skull' | 'both-down' | 'fumble' | 'shove' | 'stumble' | 'stunned' | 'knocked-out' | 'injured'
 /**
  * `hex` is where it happened: a player hurt badly enough leaves the pitch in
  * the same command. Then `leaving` is where he was shown before it, where the
@@ -21,7 +21,7 @@ export type EventIconAt = { playerId: string; icon: EventIcon; hex: Hex; leaving
 export const EVENT_ICON_MS = 1_500
 
 /** Where a player has more than one, the one that shows. */
-const PRIORITY: readonly EventIcon[] = ['injured', 'knocked-out', 'stunned', 'both-down', 'skull', 'pow', 'stumble', 'fumble', 'shove']
+const PRIORITY: readonly EventIcon[] = ['sent-off', 'injured', 'knocked-out', 'stunned', 'both-down', 'skull', 'pow', 'stumble', 'fumble', 'shove']
 
 /** What the engine keeps in a follow-up decision: the pushes, `to` null for the crowd. */
 type FollowUpData = { job: { moves: { playerId: string; from: Hex; to: Hex | null }[] } | null }
@@ -62,6 +62,8 @@ export function eventIconsOf(before: GameState, command: Command, events: readon
     // Pushed into the crowd and only Stunned: the engine sends him to the reserves instead.
     if (e.type === 'toReserves') add(e.playerId, 'stunned')
     if (e.type === 'fumbled') add(e.playerId, 'fumble')
+    // Sent off: no icon is drawn (none in art), but he stays where he stood, slumped, until he fades (see sprites.ts).
+    if (e.type === 'ejected') add(e.playerId, 'sent-off')
     if (e.type === 'rolled' && !e.success && !rerollOffered(after)) {
       // A dropped ball bounces from the catcher's hex; a pick-up is the mover's.
       if (e.test === 'Catch') {
