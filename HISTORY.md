@@ -1,6 +1,6 @@
 # OrcBall — Rules History
 
-`RULES.md` has the rules as they stand today: rules v39, the default. This file has how they got there: every rules version, the rules they replaced, and the design notes from along the way.
+`RULES.md` has the rules as they stand today: rules v40, the default. This file has how they got there: every rules version, the rules they replaced, and the design notes from along the way.
 
 The prototype keeps every rules version from v10 on as a config in `packages/engine/rules/`, so saved matches still replay under the rules they were played with. Balance results for each change are in the GitHub issues the versions name.
 
@@ -49,6 +49,7 @@ OrcBall started from the Blood Bowl Competition Rules core game, cut down and re
 - **v37 (#325, #326):** no Shove or Tackle choice: every block is one opposed roll, and its result decides (see `RULES.md` §5). Shove and Tackle as separate choices, the crowd-push margin and the Block skill's protection against both down are gone.
 - **v38 (#328):** a throw-in travels 1D6 hexes instead of 2D6, so the ball stays nearer where it went out. A block beaten by 2 or more is always both down: the defending coach no longer chooses between both down and nothing.
 - **v39:** the defender's natural 10 is a critical success. If the attacker is beaten by 2 or more, he goes down alone (Juggernaut doesn't help); otherwise nothing happens, as before.
+- **v40 (#276):** a ninth team, the Ratmen, fast and fragile: Linemen (Brace), a Thrower (Pass), a Runner at MA 8 (Dodge) and Blitzers at MA 7 (Block); no team trait.
 
 ---
 
