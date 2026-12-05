@@ -55,3 +55,18 @@ test('a pass flies once it leaves his hands, its shadow on the pitch; a failed o
   expect(runs.filter((p) => p === 'flight')).toHaveLength(1)
   expect(phases.at(-1)).toBe('rest')
 })
+
+test('with players as initials the ball is a plain circle, with sprites the ball sprite (#337)', async ({ page }) => {
+  await startWithElvesKicking(page)
+  await setUp(page, [['Lineman 1', 16, 9]])
+  await setUp(page, [['Thrower 1', 5, 5]])
+  await hex(page, 1, 1).click()
+  // Touchback: the Thrower gets the ball.
+  await tapPlayer(page, THROWER)
+  await expect(page.locator('image.ball[data-ball]')).toHaveCount(1)
+  await expect(page.locator('circle.ball')).toHaveCount(0)
+  await page.locator('#menu-button').click()
+  await page.locator('#icons').click()
+  await expect(page.locator('circle.ball[data-ball]')).toHaveCount(1)
+  await expect(page.locator('image.ball')).toHaveCount(0)
+})

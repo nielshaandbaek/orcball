@@ -197,6 +197,8 @@ h2 { font-size: 1.1rem; }
 .replay-at { font-size: 0.9rem; font-weight: 400; color: var(--muted); margin-left: 0.4rem; font-variant-numeric: tabular-nums; }
 .token.done text { fill: #c3c9ba; }
 .ball { pointer-events: none; } /* Its outline is the SVG filter #ball-glow in Board.tsx (#115). */
+/* With players as initials, a plain leather-brown circle with a light rim (#337), as before the sprite. */
+.ball.plain { fill: #8a4b1f; stroke: #f4e2c8; stroke-width: 2; }
 /* The ball on its way (#171) and its shadow on the pitch while it's in the air. */
 .ball-flight { pointer-events: none; }
 .ball-shadow { fill: #000; }
