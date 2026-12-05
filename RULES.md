@@ -2,7 +2,7 @@
 
 OrcBall is a fantasy football board game, based on the Blood Bowl core game but cut down and reworked: a hex pitch, 7 players a side, alternating activations, and a D10 for every test. League play, inducements, special play cards, star players, building your own team and the full skill list are left out on purpose; the teams are fixed (§12).
 
-These are the current rules (rules v39 in the prototype). How they got here, and the rules they replaced, are in `HISTORY.md`.
+These are the current rules (rules v40 in the prototype). How they got here, and the rules they replaced, are in `HISTORY.md`.
 
 ---
 
@@ -338,3 +338,14 @@ All as quick and agile as Human Linemen, and all hard to pin down (Dodge for all
 | Lineman | 2 | 5 | 3 | 5+ | 8 | Brace |
 
 **Team trait:** Dodge, for every player.
+
+### Ratmen
+
+Fast and fragile: every Ratman has MA 6 or more, and the Runner is the fastest player in the game. They win by running around the opposition, not through it.
+
+| Position | Count | MA | ST | AG | TO | Skill |
+|---|---|---|---|---|---|---|
+| Lineman | 3 | 6 | 3 | 6+ | 7 | Brace |
+| Thrower | 1 | 6 | 3 | 6+ | 7 | Pass |
+| Runner | 1 | 8 | 2 | 4+ | 7 | Dodge |
+| Blitzer | 2 | 7 | 3 | 6+ | 8 | Block |

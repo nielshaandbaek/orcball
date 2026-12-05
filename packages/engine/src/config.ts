@@ -29,6 +29,7 @@ import rulesV36Json from '../rules/rules-v36.json' with { type: 'json' }
 import rulesV37Json from '../rules/rules-v37.json' with { type: 'json' }
 import rulesV38Json from '../rules/rules-v38.json' with { type: 'json' }
 import rulesV39Json from '../rules/rules-v39.json' with { type: 'json' }
+import rulesV40Json from '../rules/rules-v40.json' with { type: 'json' }
 import { canonicalJson } from './json'
 
 // The rule config holds every tuning number from RULES.md, so a rule-number
@@ -529,6 +530,13 @@ export const rulesV38: RuleConfig = loadRuleConfig(rulesV38Json)
 
 /** Rules v39: v38 with the defender's natural 10 a critical success: beaten by 2 or more, the attacker goes down alone. */
 export const rulesV39: RuleConfig = loadRuleConfig(rulesV39Json)
+
+/**
+ * Rules v40: v39 with a ninth team, the Ratmen (#276): 3 Linemen (Brace),
+ * 1 Thrower (Pass), 1 Runner (MA 8, ST 2, AG 4+, Dodge) and 2 Blitzers
+ * (MA 7, Block). Fast and fragile.
+ */
+export const rulesV40: RuleConfig = loadRuleConfig(rulesV40Json)
 
 /**
  * Position ids renamed in v18, old to new. Older rules versions still use the
