@@ -12,7 +12,7 @@ export type Declared = { label: string; lines: string[]; previews: RollPreview[]
  * `outcome` is the engine's branch, which also picks the segment's colour.
  */
 export type OddsSegment = { outcome: string; name: string; p: number }
-/** A bar of a block's results, best for the attacker first (#334); `label` names a bar that isn't the block as it stands (If he Braces). */
+/** A bar of a block's results, best for the attacker first (#334); `label` names a bar that isn't the block as it stands (With Brace). */
 export type OddsBar = { label?: string; segments: OddsSegment[] }
 
 /**
@@ -87,7 +87,7 @@ export function declaredOdds(game: GameState, command: Command): Declared | null
     // v37 (#325): no Shove; one button that rolls. Every result's chance is on a bar (#334), so the button just says Block.
     if (margin) {
       const bars = [marginBar(odds)]
-      if (odds.braced) bars.push(marginBar(odds.braced, 'If he Braces'))
+      if (odds.braced) bars.push(marginBar(odds.braced, 'With Brace'))
       return { label: 'Block', lines, previews, choices: [{ id: 'tackle', label: 'Block' }], bars }
     }
     const tackle: DeclaredChoice = { id: 'tackle', label: `Tackle (${percent(odds)})` }

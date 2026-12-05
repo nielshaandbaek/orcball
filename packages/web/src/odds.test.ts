@@ -57,7 +57,7 @@ describe('declaredOdds (#180)', () => {
     const active = apply(state, { type: 'activate', playerId: BLITZER, action: 'block' }).state
     const declared = declaredOdds(active, { type: 'block', targetId: ELF })!
     expect(declared.lines).toEqual(['Block: ST 3 against 3'])
-    expect(declared.bars!.map((b) => b.label)).toEqual([undefined, 'If he Braces'])
+    expect(declared.bars!.map((b) => b.label)).toEqual([undefined, 'With Brace'])
     const down = (i: number) => declared.bars![i]!.segments.find((s) => s.outcome === 'success')?.p ?? 0
     expect(down(1)).toBeLessThan(down(0))
   })
