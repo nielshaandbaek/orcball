@@ -5,7 +5,15 @@ import { type BlockOdds, type Command, dumpOffTargets, type GameState, previewBl
  * dice, so the engine's roll preview is empty and the coach would only see
  * them once it's too late to back out. `label` names the button that sends it.
  */
-export type Declared = { label: string; lines: string[]; previews: RollPreview[]; choices?: DeclaredChoice[]; button?: string }
+export type Declared = { label: string; lines: string[]; previews: RollPreview[]; choices?: DeclaredChoice[]; button?: string; bars?: OddsBar[] }
+
+/**
+ * One result of a block and its chance, a segment of an odds bar (#334).
+ * `outcome` is the engine's branch, which also picks the segment's colour.
+ */
+export type OddsSegment = { outcome: string; name: string; p: number }
+/** A bar of a block's results, best for the attacker first (#334); `label` names a bar that isn't the block as it stands (If he Braces). */
+export type OddsBar = { label?: string; segments: OddsSegment[] }
 
 /**
  * For a block, Shove and Tackle are offered with the odds, so one prompt
@@ -28,25 +36,28 @@ function blockLine(odds: BlockOdds): string {
 }
 
 /** What a Brace would leave him with, as the buttons would read (#189). */
-function bracedLine(odds: BlockOdds, margin: boolean): string {
-  if (margin) return `With Brace: Block (${percent(odds)} down)`
+function bracedLine(odds: BlockOdds): string {
   return `With Brace: Shove (${shoveText(odds)}), Tackle (${percent(odds)})`
 }
 
-/** v37 (#325): what the roll can do, most likely first among the ones that happen. */
+/**
+ * v37 (#325): what the roll can do, best for the attacker first, as a bar
+ * (#334). Results that round to 0% are left out.
+ */
 const MARGIN_RESULTS: [string, string][] = [
   ['success', 'Down'],
   ['shove', 'Shove'],
   ['nothing', 'Nothing'],
-  ['defenderWins', 'Their call (both down or nothing)'],
+  ['defenderWins', 'Their call'],
   ['bothDown', 'Both down'],
   ['attackerDown', 'He falls'],
 ]
-function marginLine(odds: BlockOdds): string {
+/** The results in the bars' order, best for the attacker first: the order of a bar's key (#334). */
+export const OUTCOME_ORDER: readonly string[] = MARGIN_RESULTS.map(([o]) => o)
+function marginBar(odds: BlockOdds, label?: string): OddsBar {
   const p = (outcome: string) => odds.tackle.branches?.find((b) => b.outcome === outcome)?.p ?? 0
-  return MARGIN_RESULTS.filter(([o]) => Math.round(p(o) * 100) > 0)
-    .map(([o, name]) => `${name} ${Math.round(p(o) * 100)}%`)
-    .join(', ')
+  const segments = MARGIN_RESULTS.filter(([o]) => Math.round(p(o) * 100) > 0).map(([outcome, name]) => ({ outcome, name, p: p(outcome) }))
+  return label ? { label, segments } : { segments }
 }
 
 export function declaredOdds(game: GameState, command: Command): Declared | null {
@@ -55,8 +66,10 @@ export function declaredOdds(game: GameState, command: Command): Declared | null
     if (!odds) return null
     const lines = [blockLine(odds)]
     const previews = [odds.tackle]
+    const margin = game.config.blocking.marginTackle === true
     if (odds.braced) {
-      lines.push(bracedLine(odds.braced, game.config.blocking.marginTackle === true))
+      // With the margin rules the Brace is a second bar (#334), not a line.
+      if (!margin) lines.push(bracedLine(odds.braced))
       previews.push({ ...odds.braced.tackle, test: 'Tackle if he Braces' })
     }
     // Frenzy (#213): the choice made here covers his second block too.
@@ -71,10 +84,11 @@ export function declaredOdds(game: GameState, command: Command): Declared | null
     }
     // Dump-Off (#225): a carrier with the skill may get rid of the ball first.
     if (target && dumpOffTargets(game, target).length > 0) lines.push('Dump-Off: he may pass the ball first')
-    // v37 (#325): no Shove; one button that rolls, and a line with every result's chance.
-    if (game.config.blocking.marginTackle) {
-      lines.push(marginLine(odds))
-      return { label: 'Block', lines, previews, choices: [{ id: 'tackle', label: `Block (${percent(odds)} down)` }] }
+    // v37 (#325): no Shove; one button that rolls. Every result's chance is on a bar (#334), so the button just says Block.
+    if (margin) {
+      const bars = [marginBar(odds)]
+      if (odds.braced) bars.push(marginBar(odds.braced, 'If he Braces'))
+      return { label: 'Block', lines, previews, choices: [{ id: 'tackle', label: 'Block' }], bars }
     }
     const tackle: DeclaredChoice = { id: 'tackle', label: `Tackle (${percent(odds)})` }
     // Too weak, the Shove is shown greyed out as N/A, so the buttons always read the same way.

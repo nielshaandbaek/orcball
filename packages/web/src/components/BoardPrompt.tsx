@@ -7,6 +7,7 @@ import { onlyEndLeft } from '../interaction'
 import { computerToAct, useMatch } from '../store'
 import { Commands } from './Commands'
 import { ReasonButton } from './ReasonButton'
+import { type OddsBar, type OddsSegment, OUTCOME_ORDER } from '../odds'
 import { ACTION_NAMES } from '../labels'
 import { rollSummary } from './RollLine'
 import { PEEK_MS } from './SetupPanel'
@@ -114,6 +115,7 @@ export function BoardPrompt() {
             {line}
           </div>
         ))}
+        {confirm.declared.bars && <OddsBars bars={confirm.declared.bars} />}
         <div className="choices">
           {choices ? (
             choices.map((choice) => (
@@ -215,6 +217,49 @@ export function BoardPrompt() {
           })}
         </div>
       )}
+    </div>
+  )
+}
+
+/** A segment this wide or wider (a share of the bar) has its percentage written on it. */
+const LABELLED_SEGMENT = 0.14
+
+/** What a result means, for its tooltip and the screen reader, where the name alone is too short. */
+const OUTCOME_HINTS: Record<string, string> = { defenderWins: 'Their call (both down or nothing)' }
+
+/**
+ * A block's results as coloured bars (#334): a segment per result, as wide as
+ * its chance, best for the attacker on the left. The wide ones carry their
+ * percentage; every one has it in its tooltip, and the bar says it all to a
+ * screen reader. A key under the bars names the colours.
+ */
+export function OddsBars({ bars }: { bars: OddsBar[] }) {
+  const pct = (p: number) => `${Math.round(p * 100)}%`
+  const name = (s: OddsSegment) => OUTCOME_HINTS[s.outcome] ?? s.name
+  // The key: every result on any of the bars, once, best for the attacker first.
+  const rank = (s: OddsSegment) => (OUTCOME_ORDER.indexOf(s.outcome) + OUTCOME_ORDER.length + 1) % (OUTCOME_ORDER.length + 1)
+  const key = [...new Map(bars.flatMap((b) => b.segments).map((s) => [s.outcome, s])).values()].sort((a, b) => rank(a) - rank(b))
+  return (
+    <div className="odds-bars">
+      {bars.map((bar, i) => (
+        <div key={i} className={`odds-bar${bar.label ? ' alt' : ''}`}>
+          {bar.label && <div className="odds-bar-label">{bar.label}</div>}
+          <div className="odds-bar-track" role="img" aria-label={`${bar.label ? `${bar.label}: ` : ''}${bar.segments.map((s) => `${name(s)} ${pct(s.p)}`).join(', ')}`}>
+            {bar.segments.map((s) => (
+              <span key={s.outcome} className="odds-seg" data-outcome={s.outcome} style={{ flexGrow: s.p }} title={`${name(s)} ${pct(s.p)}`}>
+                {s.p >= LABELLED_SEGMENT ? pct(s.p) : ''}
+              </span>
+            ))}
+          </div>
+        </div>
+      ))}
+      <div className="odds-key" aria-hidden="true">
+        {key.map((s) => (
+          <span key={s.outcome} data-outcome={s.outcome}>
+            {s.name}
+          </span>
+        ))}
+      </div>
     </div>
   )
 }
