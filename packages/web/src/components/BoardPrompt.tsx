@@ -85,6 +85,8 @@ export function BoardPrompt() {
   const goMenu = useMatch((s) => s.goMenu)
   const replaying = useMatch((s) => s.replay !== null)
   const held = useMatch((s) => s.held !== null)
+  // Nor while a block plays out (#336).
+  const staging = useMatch((s) => s.stage?.playing === true)
   // Peek hides the prompt for a moment, to see the pitch under it (#225).
   const [peeking, setPeeking] = useState(false)
   useEffect(() => {
@@ -93,7 +95,7 @@ export function BoardPrompt() {
     return () => clearTimeout(timer)
   }, [peeking])
   // A replay is only watched (#188), and a touchdown being shown waits: no prompts to answer.
-  if (replaying || held || computerToAct(game, computer) || ballMoving) return null
+  if (replaying || held || computerToAct(game, computer) || ballMoving || staging) return null
   // Undo, Wait and Momentum on an empty hex the coach tapped (#258).
   if (goMenu && !confirm && !game.pending && game.phase === 'Round' && !game.activation) return <GoPrompt hex={goMenu} />
   const hex = anchorHex()

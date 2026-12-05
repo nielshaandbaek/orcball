@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 import { fileURLToPath } from 'node:url'
-import { action, declare, expectLog, hex, setUp, startWithElvesKicking, tapPlayer, token, activationControl } from './helpers'
+import { action, declare, expectLog, hex, setUp, startWithElvesKicking, tapPlayer, token, activationControl, blockPlayed } from './helpers'
 
 // Animated sprites (#208). Each player's sprite says which animation it's
 // showing in data-anim. The one-off animations last well under a second, so
@@ -84,8 +84,59 @@ test('a Tackle: the attacker blocks, the player knocked down falls and lies ther
 
   await expect(token(page, BLACK_ORC).locator('[data-anim]')).toHaveAttribute('data-anim', 'idle')
   expect(await seen(page, BLACK_ORC)).toEqual(['idle', 'blocking', 'idle'])
-  // Pushed back, he stumbles and falls at once, and lies there while the follow-up is asked.
+  // Once the block is decided (#336), pushed back, he stumbles and falls.
   expect(await seen(page, ELF)).toEqual(['idle', 'stumbling', 'falling'])
+})
+
+test('a block plays once it is decided: nothing moves while the push and follow-up are chosen, then the swing, the stumble and fall (#336)', async ({ page }) => {
+  await startWithElvesKicking(page)
+  await setUp(page, [['Lineman 1', 10, 5]])
+  await setUp(page, [['Black Orc 1', 9, 5]])
+  await hex(page, 1, 1).click()
+  await tapPlayer(page, BLACK_ORC)
+  await tapPlayer(page, BLACK_ORC)
+  await action(page, 'Block').click()
+  await tapPlayer(page, ELF)
+  // Every animation either player shows, in order, with the time it started.
+  await page.evaluate((ids) => {
+    const log: string[] = []
+    ;(window as unknown as { order: string[] }).order = log
+    for (const id of ids) {
+      const token = document.querySelector(`[data-player="${id}"]`)!
+      let last = ''
+      new MutationObserver(() => {
+        const anim = token.querySelector('[data-anim]')?.getAttribute('data-anim') ?? ''
+        if (anim !== last) log.push(`${id}:${anim}`)
+        last = anim
+      }).observe(token, { attributes: true, subtree: true, attributeFilter: ['data-anim'] })
+    }
+  }, [BLACK_ORC, ELF])
+  const centreOf = () => token(page, ELF).locator('circle').evaluate((c) => `${c.getAttribute('cx')},${c.getAttribute('cy')}`)
+  const before = await centreOf()
+  await declare(page, 'Tackle')
+  await hex(page, 11, 5).click()
+  // The follow-up is being asked: the Elf is pushed in the game, but still drawn standing where he was, and nobody has moved.
+  await expect(page.locator('.board-prompt').getByRole('button', { name: 'Stay' })).toBeVisible()
+  expect(await centreOf()).toBe(before)
+  await expect(token(page, ELF)).not.toHaveClass(/\bprone\b/)
+  expect(await page.evaluate(() => (window as unknown as { order: string[] }).order)).toEqual([])
+  await page.locator('.board-prompt').getByRole('button', { name: 'Stay' }).click()
+  // Now it plays: the swing, then the stumble back and the fall; the armour die (his) once he has fallen.
+  const playing = await page.evaluate((elf) => ({
+    staging: document.querySelectorAll('[data-staging]').length,
+    armour: document.querySelectorAll(`[data-die][data-for="${elf}"]`).length,
+  }), ELF)
+  expect(playing).toEqual({ staging: 1, armour: 0 })
+  const armour = page.locator(`[data-die][data-for="${ELF}"]`).first()
+  await expect(armour).toBeVisible({ timeout: 5_000 })
+  await expect(page.locator('[data-staging]')).toHaveCount(0)
+  await blockPlayed(page)
+  const order = await page.evaluate(() => (window as unknown as { order: string[] }).order)
+  expect(order.indexOf(`${BLACK_ORC}:blocking`)).toBe(0)
+  expect(order.indexOf(`${ELF}:stumbling`)).toBeGreaterThan(0)
+  expect(order.indexOf(`${ELF}:falling`)).toBeGreaterThan(order.indexOf(`${ELF}:stumbling`))
+  expect(await centreOf()).not.toBe(before)
+  await expect(token(page, ELF)).toHaveClass(/\bprone\b/)
 })
 
 test('the scorer celebrates his touchdown before the pitch is cleared (#208)', async ({ page }) => {
@@ -130,6 +181,7 @@ test('a Shove: the attacker blocks, the player shoved stumbles and stands again 
   await hex(page, 11, 5).click()
   await page.locator('.board-prompt').getByRole('button', { name: 'Stay' }).click()
   await expectLog(page, 'Elves Lineman 1 is pushed to (11, 5)')
+  await blockPlayed(page)
   await expect(token(page, ELF).locator('[data-anim]')).toHaveAttribute('data-anim', 'idle')
   await expect(token(page, BLACK_ORC).locator('[data-anim]')).toHaveAttribute('data-anim', 'idle')
   expect(await seen(page, BLACK_ORC)).toEqual(['idle', 'blocking', 'idle'])
