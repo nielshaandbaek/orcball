@@ -17,7 +17,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Player } from '@orcball/engine'
 import { BOARD_HEIGHT, BOARD_WIDTH, HEX_SIZE, HEX_WIDTH, hexCenter, hexPoints, tokenCenter } from '../geometry'
-import { canStep, type Route, routeFrom, routeTo, targetHexes } from '../interaction'
+import { canMove, type Route, routeFrom, routeTo, targetHexes } from '../interaction'
 import { ballAt as flightAt, type BallSegment } from '../ballpath'
 import ballSprite from '../../../../art/icons/ball/default.png'
 import { EVENT_ICON_MS, type EventIconAt } from '../effects'
@@ -456,7 +456,8 @@ export function Board() {
   // Reachable hexes for the mover, shaded by what getting there takes.
   const reach = useMemo(() => {
     // Before activating, how far he could go; once activated, only while his action lets him move.
-    if (!mover || aiming || leaping || (game.activation && !canStep(options))) return []
+    // Down, where he could go once up: the cost of standing is counted in (#335).
+    if (!mover || aiming || leaping || (game.activation && !canMove(game, options))) return []
     return reachableHexes(game, mover).map((r) => ({
       hex: r.hex,
       kind: r.dodges > 0 ? 'dodge' : r.sprint ? 'sprint' : r.disengages > 0 ? 'disengage' : 'normal',
@@ -499,7 +500,7 @@ export function Board() {
         confirming: confirm?.command.type === 'move',
         aiming: aiming || leaping,
         computerActing: computerToAct(game, computer),
-        stepping: canStep(options),
+        stepping: canMove(game, options),
       }),
     [game, preview, route, walking, confirm, aiming, leaping, computer, options],
   )

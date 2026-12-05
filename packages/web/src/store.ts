@@ -66,7 +66,7 @@ import { STRETCHER_MS, stretchered } from './stretcher'
 import { usePrefs } from './prefs'
 import { type EventIconAt, eventIconsOf } from './effects'
 import { askComputer } from './computer'
-import { nextStep, onlyEndLeft, type Route, routeTo, setupSelection, tapHex } from './interaction'
+import { nextStep, onlyEndLeft, type Route, routeTo, setupSelection, standsToStep, standUpOption, tapHex } from './interaction'
 import { type Declared, type DeclaredChoice, declaredOdds } from './odds'
 import { clearMatch, loadComputer, loadMatch, saveComputer, saveMatch } from './storage'
 
@@ -171,6 +171,8 @@ export type Confirm = {
   stopInstead: Command | null
   /** The rest of a path to walk after this step. */
   then: Hex[]
+  /** A hex to tap once this is sent, if the activation goes on (#335): the target of a player who stands up with a roll first. */
+  thenTap?: Hex
   /** For a block or foul, which rolls nothing itself: the odds of what it leads to (#180). */
   declared?: Declared
 }
@@ -268,7 +270,7 @@ export type MatchStore = {
   /** Send a command; the computer passes its plan's target, for the caption (#126). */
   send(command: Command, computerTarget?: CaptionTarget | null): void
   /** Send a command, or hold it for confirmation if it rolls dice. */
-  dispatch(command: Command, then?: Hex[]): void
+  dispatch(command: Command, then?: Hex[], thenTap?: Hex): void
   confirmGo(): void
   /** Declare the block being confirmed and choose Shove or Tackle in one go (#189). */
   confirmBlock(choice: DeclaredChoice['id']): void
@@ -342,6 +344,23 @@ function bannerFor(events: GameEvent[]): Banner | null {
 /** Whether the computer's team must act now: its go, its activation, or a decision addressed to it. */
 export function computerToAct(game: GameState | null, computer: Computer | null): boolean {
   return computer !== null && game !== null && game.phase !== 'FullTime' && actingTeam(viewOf(game)) === computer.team
+}
+
+/**
+ * Taps a hex once a command has been sent (#293, #335): the target of the
+ * action just started, or of a player who has just stood up. Only if the
+ * activation goes on with nothing to decide, and never a hex while a touch
+ * would only preview it: the target is a player, so a tap acts.
+ */
+function tapOn(hex: Hex | undefined): void {
+  const { game } = useMatch.getState()
+  if (hex && game?.activation && !game.pending) useMatch.getState().tapHex(hex)
+}
+
+/** What the message line says when the coach activates a player: down, how he gets up (#335); else where his controls are. */
+function activatedHint(next: GameState, options: CommandOption[]): string {
+  if (!standUpOption(options)?.available) return 'Tap the player again for End activation and his other options'
+  return standsToStep(next, options) ? 'Tap a hex to stand up and go there, or tap him to just stand up' : 'Tap him to stand up'
 }
 
 function undoReasonFor(file: MatchFile, config: RuleConfig, computer: Computer | null): string | null {
@@ -606,7 +625,7 @@ export const useMatch = create<MatchStore>((set, get) => ({
         notice: get().notice,
         // On a phone the panel is out of sight, so say where the activation's controls are.
         // Not when the computer activates: the hint is for the human's own player.
-        message: command.type === 'activate' && !computerToAct(game, get().computer) ? 'Tap the player again for End activation and his other options' : null,
+        message: command.type === 'activate' && !computerToAct(game, get().computer) ? activatedHint(next, options) : null,
         confirm: null,
         preview: null,
         // Follow the active player; drop the selection when the go moves on. At setup, the next player on the bench (#151).
@@ -633,7 +652,7 @@ export const useMatch = create<MatchStore>((set, get) => ({
     drive()
   },
 
-  dispatch(command, then = []) {
+  dispatch(command, then = [], thenTap) {
     const { game, computer, replay: replaying } = get()
     if (!game || replaying) return
     if (computerToAct(game, computer)) return
@@ -645,11 +664,12 @@ export const useMatch = create<MatchStore>((set, get) => ({
     }
     const previews = previewRolls(game, command)
     if (previews.length > 0) {
-      set({ confirm: { command, previews, stopInstead: null, then } })
+      set({ confirm: { command, previews, stopInstead: null, then, ...(thenTap && { thenTap }) } })
       return
     }
     get().send(command)
     if (then.length > 0) get().walk(then, true)
+    tapOn(thenTap)
   },
 
   walk(path, afterSend = false) {
@@ -706,6 +726,7 @@ export const useMatch = create<MatchStore>((set, get) => ({
     if (!confirm) return
     get().send(confirm.command)
     if (confirm.then.length > 0) get().walk(confirm.then, true)
+    tapOn(confirm.thenTap)
   },
 
   confirmBlock(choice) {
@@ -776,8 +797,15 @@ export const useMatch = create<MatchStore>((set, get) => ({
     }
     if (confirm) set({ confirm: null })
     // Tapping the active player opens or closes his controls; any other tap closes them.
+    // Down, the tap stands him up instead (#335); tapped again, his controls open.
     const active = game.activation ? game.players[game.activation.playerId]!.hex : null
     if (!game.pending && active && hexEquals(active, hex)) {
+      const stand = standUpOption(options)
+      if (stand?.available && !aiming && !leaping) {
+        set({ controls: false, message: null })
+        get().dispatch(stand.command)
+        return
+      }
       set({ controls: !get().controls, message: null })
       return
     }
@@ -790,13 +818,15 @@ export const useMatch = create<MatchStore>((set, get) => ({
     const busy = get().goMenu !== null || selected !== null || confirm !== null
     set({ goMenu: emptyHexMenu(game, hex, result) && !busy ? hex : null })
     set({ message: result.message ?? null, preview: result.preview ?? null, route: null })
-    if (result.command) get().dispatch(result.command)
-    // A shortcut from the actions pop-up (#293): his Move started, show the way to the hex; his Block or Foul started, tap the target.
+    // A prone player standing up to go somewhere shows the way he'll go (#335).
+    if (result.command && result.then) set({ route: routeTo(game, hex) })
+    // A shortcut from the actions pop-up (#293): his Move started, show the way to the hex; his Block or Foul
+    // started, tap the target. A prone player stands up, then taps his target (#335).
+    if (result.command) get().dispatch(result.command, result.then ?? [], result.follow === 'tap' ? hex : undefined)
     if (result.command && result.follow === 'path') {
       const after = get().game
       if (after?.activation) set({ preview: hex, message: 'Tap the hex again to move there' })
     }
-    if (result.command && result.follow === 'tap' && get().game?.activation) get().tapHex(hex, touch)
     if (result.path) {
       set({ route: routeTo(game, hex) })
       get().walk(result.path)
