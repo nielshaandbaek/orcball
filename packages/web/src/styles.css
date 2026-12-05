@@ -258,9 +258,9 @@ h2 { font-size: 1.1rem; }
 .odds-bar.alt .odds-bar-track { height: 0.9rem; font-size: 0.7rem; }
 .odds-seg { flex: 1 1 0; min-width: 3px; display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; font-size: 0.8rem; font-weight: 600; font-variant-numeric: tabular-nums; color: #10140d; text-shadow: none; }
 .odds-seg + .odds-seg { border-left: 1px solid rgba(0, 0, 0, 0.35); }
-.odds-key { display: flex; flex-wrap: wrap; gap: 0.15rem 0.6rem; font-size: 0.72rem; color: var(--muted); }
-.odds-key span { display: inline-flex; align-items: center; gap: 0.25rem; }
-.odds-key span::before { content: ''; width: 0.6rem; height: 0.6rem; border-radius: 2px; background: var(--seg); }
+.odds-key { display: flex; flex-wrap: wrap; gap: 0.15rem 0.7rem; font-size: 0.95rem; line-height: 1; }
+/* Each result's symbol in its segment's colour (#334). */
+.odds-key span { color: var(--seg); font-variant-emoji: text; }
 [data-outcome='success'] { --seg: #4cb85c; }
 [data-outcome='shove'] { --seg: #a6cf4f; }
 [data-outcome='nothing'] { --seg: #9aa094; }

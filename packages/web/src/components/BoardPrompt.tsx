@@ -224,6 +224,22 @@ export function BoardPrompt() {
 /** A segment this wide or wider (a share of the bar) has its percentage written on it. */
 const LABELLED_SEGMENT = 0.14
 
+/**
+ * The key's symbol for each result, in its colour (#334): a star for down, an
+ * arrow for a shove, a cross for nothing, a star and a skull for both down, a
+ * skull for the attacker falling. The defender's call is both down or
+ * nothing, so it shows both. U+FE0E keeps the skull a text glyph, not an
+ * emoji, on Safari.
+ */
+const OUTCOME_SYMBOLS: Record<string, string> = {
+  success: '★',
+  shove: '➜',
+  nothing: '✖\uFE0E',
+  defenderWins: '★☠\uFE0E/✖\uFE0E',
+  bothDown: '★☠\uFE0E',
+  attackerDown: '☠\uFE0E',
+}
+
 /** What a result means, for its tooltip and the screen reader, where the name alone is too short. */
 const OUTCOME_HINTS: Record<string, string> = { defenderWins: 'Their call (both down or nothing)' }
 
@@ -231,7 +247,7 @@ const OUTCOME_HINTS: Record<string, string> = { defenderWins: 'Their call (both 
  * A block's results as coloured bars (#334): a segment per result, as wide as
  * its chance, best for the attacker on the left. The wide ones carry their
  * percentage; every one has it in its tooltip, and the bar says it all to a
- * screen reader. A key under the bars names the colours.
+ * screen reader. A key under the bars gives each colour a symbol, its name in the tooltip.
  */
 export function OddsBars({ bars }: { bars: OddsBar[] }) {
   const pct = (p: number) => `${Math.round(p * 100)}%`
@@ -255,8 +271,8 @@ export function OddsBars({ bars }: { bars: OddsBar[] }) {
       ))}
       <div className="odds-key" aria-hidden="true">
         {key.map((s) => (
-          <span key={s.outcome} data-outcome={s.outcome}>
-            {s.name}
+          <span key={s.outcome} data-outcome={s.outcome} title={name(s)}>
+            {OUTCOME_SYMBOLS[s.outcome] ?? s.name}
           </span>
         ))}
       </div>
