@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { action, ballLanded, expectLog, hex, tapPlayer, token } from './helpers'
+import { action, ballLanded, expectLog, hex, tapPlayer, token, blockPlayed } from './helpers'
 
 // Rules v26 (#211): the Dwarves, with Thick Skull for the whole team, and
 // a team must field 7 at setup (#200). A Troll Slayer's Frenzy (#213).
@@ -60,6 +60,7 @@ test('rules v26: the Dwarves at home against the Elves; 7 to field, Thick Skull 
   await expectLog(page, 'Elves Lineman 1 is pushed to (12, 5)')
   // Never asked to follow up: no Stay anywhere.
   await expect(page.getByRole('button', { name: 'Stay' })).toHaveCount(0)
+  await blockPlayed(page)
   // Two hexes forward: the Troll Slayer stands on (11,5).
   const circle = (await token(page, SLAYER).locator('circle').boundingBox())!
   const target = (await hex(page, 11, 5).boundingBox())!

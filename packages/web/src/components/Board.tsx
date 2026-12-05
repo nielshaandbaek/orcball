@@ -443,6 +443,7 @@ export function Board() {
   const ballFlight = useMatch((s) => s.ballFlight)
   const preview = useMatch((s) => s.preview)
   const route = useMatch((s) => s.route)
+  const stage = useMatch((s) => s.stage)
   const hover = useMatch((s) => s.hover)
   const computer = useMatch((s) => s.computer)
   // Whether the last press on the board was a touch (or pen): then a first tap only shows the path.
@@ -505,7 +506,8 @@ export function Board() {
   )
 
   // At full time the engine has cleared the pitch: the players stand where they were at the final whistle, to celebrate or slump.
-  const shown = finale && game.phase === 'FullTime' ? finalePlayers(game.players, finale) : game.players
+  // While a block is staged (#336), the players as the block has them so far: as they stood before it, until it plays.
+  const shown = finale && game.phase === 'FullTime' ? finalePlayers(game.players, finale) : (stage?.players ?? game.players)
   const players = Object.values(shown)
     .filter((p) => p.hex)
     .sort((a, b) => tokenCenter(a.hex!).y - tokenCenter(b.hex!).y || tokenCenter(a.hex!).x - tokenCenter(b.hex!).x)
@@ -516,11 +518,14 @@ export function Board() {
     ? [...new Set([...players, ...leavers.map((s) => game.players[s.playerId]!), ...stretchers.flatMap((s) => game.players[s.playerId] ?? [])].flatMap((p) => sheetFor(file, p) ?? []))]
     : []
   // Where the ball rests; while it's on its way the flight draws it instead (#171).
-  const ballHex = game.ball.hex
+  // With a block staged (#336), a carried ball goes with its carrier as drawn, and a loose one stays put until the block has played.
+  const stagedBall = stage?.ball ?? game.ball
+  const ballHex = stage && stagedBall.carrier ? (stage.players[stagedBall.carrier]?.hex ?? stagedBall.hex) : stagedBall.hex
   const ball = ballHex ? tokenCenter(ballHex) : null
 
   return (
-    <div className={walking ? 'board-frame walking' : 'board-frame'}>
+    // data-staging: a block playing out (#336), for the e2e tests.
+    <div className={walking ? 'board-frame walking' : 'board-frame'} data-staging={stage?.playing || undefined}>
       <svg
         className="board"
         viewBox={`0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`}

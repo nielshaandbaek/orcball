@@ -61,6 +61,7 @@ import { ACTIVATION_HOLD_MS, type Caption, type CaptionTarget, type Flash, flash
 import { type BallSegment, ballSegments, stillSegments, totalMs } from './ballpath'
 import { scoredPosition } from './held'
 import { type Cue, finaleOf, RUNNING_MS, withCues as playing } from './sprites'
+import { type Beat, beats, blockOpen, type SceneStep, splitEvents } from './scene'
 import { type DieRoll, diceOf, diceShownMs } from './dice'
 import { STRETCHER_MS, stretchered } from './stretcher'
 import { usePrefs } from './prefs'
@@ -175,6 +176,9 @@ export type Confirm = {
   declared?: Declared
 }
 
+/** A block being staged (#336): the players (and, while it plays, the ball) the board draws, and the block's commands so far. */
+export type Stage = { players: GameState['players']; ball: GameState['ball'] | null; steps: SceneStep[]; playing: boolean; run: number }
+
 export type MatchStore = {
   screen: Screen
   config: RuleConfig
@@ -231,6 +235,12 @@ export type MatchStore = {
    * pitch is cleared and the Touchdown banner shows: taps and the computer wait.
    */
   held: GameState | null
+  /**
+   * A block being staged (#336): while its decisions are open, the board draws
+   * the players as they stood before it; once decided, it plays the block's
+   * beats one after another (`playing`), then lets go.
+   */
+  stage: Stage | null
   /** The one-off sprite animations the last commands started, by player (#208): running, blocking, falling... */
   cues: Record<string, Cue>
   /** The hex whose path is shown before moving: hovered with a mouse, or tapped once on touch (#113). */
@@ -328,7 +338,7 @@ function stretcherLeaves(icons: readonly EventIconAt[], cues: Record<string, Cue
   }))
 }
 
-const idle = { held: null, cues: {} as Record<string, Cue>, finale: null as Record<string, Hex> | null, selected: null, message: null, aiming: false, leaping: false, controls: false, goMenu: null as Hex | null, confirm: null, blockChoice: null, banner: null, walking: false, ballFlight: null, ballMoving: false, preview: null, route: null, logOpen: false, caption: null, flashes: [], notice: null }
+const idle = { held: null, stage: null as Stage | null, cues: {} as Record<string, Cue>, finale: null as Record<string, Hex> | null, selected: null, message: null, aiming: false, leaping: false, controls: false, goMenu: null as Hex | null, confirm: null, blockChoice: null, banner: null, walking: false, ballFlight: null, ballMoving: false, preview: null, route: null, logOpen: false, caption: null, flashes: [], notice: null }
 
 /** The new round's number, half and the team with the initiative; `id` tells one banner from the next. */
 export type Banner = { id: number; round: number; half: number; team: TeamId }
@@ -527,6 +537,7 @@ export const useMatch = create<MatchStore>((set, get) => ({
       set({ ...view, ...idle, logOpen: get().logOpen, message: null, lastEvents: [], lastEventIcons: [], lastDice: [] })
       return
     }
+    finishScene()
     // Forward shows the command as it was played: the ball's path, captions, flashes and banners.
     const before = current.states[current.at]!
     const command = current.commands[current.at]!
@@ -535,17 +546,10 @@ export const useMatch = create<MatchStore>((set, get) => ({
     set({
       ...view,
       message: null,
-      lastEvents: events,
-      lastEventIcons: eventIconsOf(before, command, events, next),
-      lastDice: diceOf(before, events, next),
-      cues: withCues(get().cues, events, before),
-      finale: finaleOf(before, events),
-      caption: nextCaption(get().caption, before, command, events, next, null),
-      flashes: flashesOf(before, events, next).map((f) => ({ ...f, id: ++shown })),
+      ...shownAfter(before, command, events, next, null),
       selected: next.activation?.playerId ?? null,
     })
-    playBall(ballSegments(before, events))
-    showAfterHold(before, events, noticeOf(events, next, view.file, null), bannerFor(events))
+    afterShown(before, events, next, view.file)
   },
 
   replayJump(kind, direction) {
@@ -586,6 +590,8 @@ export const useMatch = create<MatchStore>((set, get) => ({
     if (!file || !game || replaying) return
     const resume = walkOn?.at === file ? walkOn.path : null
     walkOn = null
+    // A block still playing out finishes at once, so what follows shows after it (#336).
+    finishScene()
     try {
       const result = record(file, game, command, Date.now())
       const next = result.state
@@ -596,13 +602,7 @@ export const useMatch = create<MatchStore>((set, get) => ({
         game: next,
         options,
         undoReason: undoReasonFor(result.file, get().config, get().computer),
-        lastEvents: result.events,
-        lastEventIcons: eventIconsOf(game, command, result.events, next),
-        lastDice: diceOf(game, result.events, next),
-        cues: withCues(get().cues, result.events, game),
-        finale: finaleOf(game, result.events),
-        caption: nextCaption(get().caption, game, command, result.events, next, computerTarget),
-        flashes: flashesOf(game, result.events, next).map((f) => ({ ...f, id: ++shown })),
+        ...shownAfter(game, command, result.events, next, computerTarget),
         notice: get().notice,
         // On a phone the panel is out of sight, so say where the activation's controls are.
         // Not when the computer activates: the hint is for the human's own player.
@@ -619,12 +619,9 @@ export const useMatch = create<MatchStore>((set, get) => ({
         controls: false,
         goMenu: null,
       })
-      playBall(ballSegments(game, result.events))
-      showAfterHold(game, result.events, noticeOf(result.events, next, result.file, get().computer?.team ?? null), bannerFor(result.events))
       lastSent = Date.now()
       lastSentType = command.type
-      diceShownAt = usePrefs.getState().dice ? lastSent + diceShownMs(get().lastDice) : 0
-      stretcherGoneAt = stretcherLeaves(get().lastEventIcons, get().cues)
+      afterShown(game, result.events, next, result.file)
       if (resume && next.activation && !next.pending) get().walk(resume, true)
       if (sendBlockChoice()) return
     } catch (error) {
@@ -765,7 +762,8 @@ export const useMatch = create<MatchStore>((set, get) => ({
   tapHex(hex, touch = false) {
     const { game, options, selected, confirm, aiming, leaping, computer, walking, ballMoving, preview, replay: replaying } = get()
     // Taps wait while a player walks, the ball is still on its way (#161) or a touchdown is shown. A replay is only watched (#188).
-    if (!game || walking || ballMoving || get().held) return
+    // And while a block plays out (#336).
+    if (!game || walking || ballMoving || get().held || get().stage?.playing) return
     if (replaying) {
       set({ message: 'This is a replay: step through it with the replay controls' })
       return
@@ -836,6 +834,120 @@ async function autoPlay(run: number): Promise<void> {
 }
 
 /**
+ * What the board shows after a command (#336): its events, icons, dice, cues
+ * and flashes, unless it is part of a block being staged. Then only the
+ * block's own roll shows now (the coach needs it to decide); the rest waits
+ * for the block to play out (see playScene).
+ */
+function shownAfter(before: GameState, command: Command, events: GameEvent[], next: GameState, computerTarget: CaptionTarget | null) {
+  const { stage, caption, cues } = useMatch.getState()
+  const common = { lastEvents: events, finale: finaleOf(before, events), caption: nextCaption(caption, before, command, events, next, computerTarget) }
+  const staged = command.type === 'block' || (stage !== null && !stage.playing)
+  if (!staged) {
+    return {
+      ...common,
+      lastEventIcons: eventIconsOf(before, command, events, next),
+      lastDice: diceOf(before, events, next),
+      cues: withCues(cues, events, before),
+      flashes: flashesOf(before, events, next).map((f) => ({ ...f, id: ++shown })),
+    }
+  }
+  const steps = [...(stage?.steps ?? []), { before, command, events, after: next }]
+  const players = stage?.players ?? before.players
+  return { ...common, lastDice: diceOf(before, splitEvents(events).now, next), stage: { players, ball: null, steps, playing: false, run: stage?.run ?? ++sceneRun } }
+}
+
+/**
+ * The rest of showing a command, once the store has it (#336): the ball's way,
+ * the notice, and when the dice and stretchers are done. A block's last
+ * command plays the block instead, and those wait for it.
+ */
+function afterShown(before: GameState, events: GameEvent[], next: GameState, file: MatchFile): void {
+  const stage = useMatch.getState().stage
+  if (stage && !stage.playing && !blockOpen(next)) {
+    playScene(stage, file)
+  } else if (stage && !stage.playing) {
+    // A decision in the block: only a ball that moves now (a Dump-Off's pass) shows.
+    playBall(ballSegments(before, events))
+  } else {
+    playBall(ballSegments(before, events))
+    showAfterHold(before, events, noticeOf(events, next, file, useMatch.getState().computer?.team ?? null), bannerFor(events))
+  }
+  diceShownAt = usePrefs.getState().dice ? Date.now() + diceShownMs(useMatch.getState().lastDice) : 0
+  stretcherGoneAt = stretcherLeaves(useMatch.getState().lastEventIcons, useMatch.getState().cues)
+}
+
+/** Numbers staged blocks, so a timer from one that was undone (or replaced) does nothing. */
+let sceneRun = 0
+/** Plays the rest of the block playing out at once, if one is (#336). */
+let sceneFinish: (() => void) | null = null
+
+/** Finish a block still playing out at once (#336): a new command or replay step comes after it. */
+function finishScene(): void {
+  const finish = sceneFinish
+  sceneFinish = null
+  finish?.()
+}
+
+/**
+ * Play a decided block (#336): each beat at its time, the players moving to
+ * where it leaves them; then the icons, the armour and injury dice, the ball
+ * and the notice, and the board shows the match as it is again.
+ */
+function playScene(stage: Stage, file: MatchFile): void {
+  const steps = stage.steps
+  const last = steps.at(-1)!
+  const list = beats(steps)
+  const run = stage.run
+  const current = () => useMatch.getState().stage?.run === run
+  const start = Date.now()
+  // When the last cue the beats start is over: a dry run of them.
+  let dry: Record<string, Cue> = {}
+  for (const beat of list) dry = playing(dry, beat.events, start + beat.at, beat.before)
+  const reduced = typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
+  const ends = Object.values(dry).filter((c) => c.start >= start).map((c) => c.start + c.ms)
+  const endAt = reduced ? start : Math.max(start, ...ends)
+  useMatch.setState({ stage: { ...stage, ball: last.before.ball, playing: true } })
+  const beat = (b: Beat) => {
+    if (!current()) return
+    const now = useMatch.getState()
+    useMatch.setState({ stage: { ...now.stage!, players: b.after.players }, cues: playing(now.cues, b.events, Date.now(), b.before) })
+  }
+  const pending: Beat[] = [...list]
+  const beatNow = (b: Beat) => {
+    const i = pending.indexOf(b)
+    if (i < 0) return
+    pending.splice(i, 1)
+    beat(b)
+  }
+  const finish = () => {
+    if (sceneFinish === finish) sceneFinish = null
+    if (!current()) return
+    // Beats not played yet (the block was cut short) show at once.
+    for (const b of [...pending]) beatNow(b)
+    const icons = steps.flatMap((s) => eventIconsOf(s.before, s.command, s.events, s.after))
+    const dice = steps.flatMap((s) => diceOf(s.before, splitEvents(s.events).later, s.after))
+    const flashes = steps.flatMap((s) => flashesOf(s.before, s.events, s.after)).map((f) => ({ ...f, id: ++shown }))
+    useMatch.setState({ stage: null, lastEventIcons: icons, lastDice: dice, flashes })
+    playBall(ballSegments(last.before, last.events))
+    showAfterHold(last.before, [...last.events], noticeOf([...last.events], last.after, file, useMatch.getState().computer?.team ?? null), bannerFor([...last.events]))
+    diceShownAt = usePrefs.getState().dice ? Date.now() + diceShownMs(dice) : 0
+    stretcherGoneAt = stretcherLeaves(icons, useMatch.getState().cues)
+    drive()
+  }
+  sceneFinish = finish
+  if (reduced) {
+    finish()
+    return
+  }
+  for (const b of list) {
+    if (b.at === 0) beatNow(b)
+    else setTimeout(() => beatNow(b), b.at)
+  }
+  setTimeout(finish, endAt - start)
+}
+
+/**
  * Play the ball's way (#171): the board draws it from `ballFlight`, and the
  * ball counts as moving (taps, prompts and the computer wait) until it has
  * come to rest. With reduced motion it's one short slide.
@@ -891,7 +1003,7 @@ function showAfterHold(before: GameState, events: GameEvent[], notice: Notice | 
 
 /** Resolves once the ball has stopped stepping (#161) and a touchdown has been shown: the computer waits for both. */
 function ballStopped(): Promise<void> {
-  return settled((s) => !s.ballMoving && !s.held)
+  return settled((s) => !s.ballMoving && !s.held && !s.stage?.playing)
 }
 
 /** Resolves once the store meets the condition. */
@@ -991,7 +1103,7 @@ let autoEnd: { file: MatchFile; timer: ReturnType<typeof setTimeout> } | null = 
  */
 function nothingLeft(s: MatchStore): boolean {
   const { game, file } = s
-  if (!game || !file || s.replay || s.walking || s.ballMoving || s.held || s.confirm) return false
+  if (!game || !file || s.replay || s.walking || s.ballMoving || s.held || s.confirm || s.stage?.playing) return false
   return onlyEndLeft(game, s.options) && !computerToAct(game, s.computer)
 }
 

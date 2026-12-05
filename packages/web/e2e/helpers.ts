@@ -38,7 +38,13 @@ export function action(page: Page, name: string) {
 
 export async function tapPlayer(page: Page, playerId: string): Promise<void> {
   await ballLanded(page)
+  await blockPlayed(page)
   await token(page, playerId).click()
+}
+
+/** Wait for a block to have played out (#336): the board waits for it, so a test must too. */
+export async function blockPlayed(page: Page): Promise<void> {
+  await expect(page.locator('[data-staging]')).toHaveCount(0, { timeout: 10_000 })
 }
 
 /** Wait for the ball to come to rest (#171): taps on the board wait while it's in the air, so a test must too. */

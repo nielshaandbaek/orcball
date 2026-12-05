@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { action, centre, declare, expectLog, hex, inLog, setUp, startWithElvesKicking, tapPlayer, token, activationControl } from './helpers'
+import { action, centre, declare, expectLog, hex, inLog, setUp, startWithElvesKicking, tapPlayer, token, activationControl, blockPlayed } from './helpers'
 
 // A handful of end-to-end flows, deterministic through the fixed seed. The
 // rules themselves are tested in the engine; these check the UI drives them.
@@ -218,6 +218,7 @@ test('see the odds of a foul before kicking: armour and ejection (#180)', async 
   await hex(page, 11, 5).click()
   await prompt.getByRole('button', { name: 'Stay' }).click()
   await expectLog(page, 'Elves Lineman 1 is knocked down')
+  await blockPlayed(page)
   await page.getByRole('button', { name: 'Wait', exact: true }).click()
 
   // The Orc Lineman walks up and kicks him.
@@ -296,6 +297,7 @@ test('blitz, then keep moving', async ({ page }) => {
   const prompt = page.locator('.board-prompt')
   await hex(page, 12, 5).click()
   await prompt.getByRole('button', { name: 'Follow up' }).click()
+  await blockPlayed(page)
   await expect(page.locator('.card.active')).toContainText('MA used 2 of 6')
 
   // Back two hexes, Disengaging from the Elf: 3 more MA.
