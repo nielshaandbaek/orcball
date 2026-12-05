@@ -1,6 +1,6 @@
-import { availableCommands, createMatch, engine, fromColRow, type Command, type GameState, hexEquals, reachableHexes, rulesV10, rulesV19, stepKinds } from '@orcball/engine'
+import { availableCommands, createMatch, engine, fromColRow, type Command, type GameState, hexEquals, reachableHexes, rulesV10, rulesV19, rulesV40, stepKinds } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
-import { canStep, nextStep, onlyEndLeft, routeFrom, routeTo, setupSelection, stunnedToTurn, targetHexes, tapHex } from './interaction'
+import { canMove, canStep, nextStep, onlyEndLeft, routeFrom, routeTo, setupSelection, stunnedToTurn, targetHexes, tapHex } from './interaction'
 
 const { orcs, elves } = rulesV10.rosters as Record<'orcs' | 'elves', (typeof rulesV10.rosters)[string]>
 const h = (col: number, row: number) => fromColRow({ col, row })
@@ -329,5 +329,59 @@ describe('stunnedToTurn: the Wait button asks first while a stunned player could
     theirs.players['away-lineman-1']!.status = 'stunned'
     theirs.players['home-blitzer-1']!.status = 'standing'
     expect(stunnedToTurn(theirs, availableCommands(theirs))).toEqual([])
+  })
+})
+
+describe('a prone player stands up from a tap on the board (#335)', () => {
+  /** Round 1 under v40: an Orc Blitzer down at (5,5), activated for a Blitz; an Elf Lineman at (6,5) next to him. */
+  function prone(action: 'blitz' | 'move' = 'blitz'): GameState {
+    const config = rulesV40
+    const state = createMatch(config, [config.rosters.orcs!, config.rosters.elves!], 1)
+    for (const p of Object.values(state.players)) p.hex = null
+    state.players['home-blitzer-1']!.hex = h(5, 5)
+    state.players['home-blitzer-1']!.status = 'prone'
+    state.players['away-lineman-1']!.hex = h(6, 5)
+    Object.assign(state, { pending: null, phase: 'Round', round: 1, turnOwner: 'home', kickingTeam: 'away', openingKicker: 'away', firstGo: 'home', ball: { hex: h(2, 2), carrier: null } })
+    return engine.apply(state, { type: 'activate', playerId: 'home-blitzer-1', action }).state
+  }
+
+  it('can move once up, though only Stand up is offered now', () => {
+    const state = prone()
+    const options = availableCommands(state)
+    expect(canStep(options)).toBe(false)
+    expect(canMove(state, options)).toBe(true)
+  })
+
+  it('a reachable hex stands him up, then walks the way there', () => {
+    const state = prone()
+    const result = tapHex(state, availableCommands(state), 'home-blitzer-1', h(4, 5))
+    expect(result.command).toEqual({ type: 'standUp' })
+    expect(result.then!.at(-1)).toEqual(h(4, 5))
+  })
+
+  it('on touch, the first tap only shows the way', () => {
+    const state = prone()
+    expect(tapHex(state, availableCommands(state), 'home-blitzer-1', h(4, 5), null, { touch: true, previewed: null })).toEqual({
+      preview: h(4, 5),
+      message: 'Tap the hex again to move there',
+    })
+  })
+
+  it('an adjacent opponent on a Blitz stands him up, then taps the opponent to block', () => {
+    const state = prone()
+    expect(tapHex(state, availableCommands(state), 'home-blitzer-1', h(6, 5))).toEqual({ command: { type: 'standUp' }, follow: 'tap' })
+  })
+
+  it('an opponent he couldn’t block once up is not a reason to stand', () => {
+    const state = prone('move')
+    expect(tapHex(state, availableCommands(state), 'home-blitzer-1', h(6, 5))).toEqual({ message: 'Nothing to do with that player on this action' })
+  })
+
+  it('a hex out of his reach cancels the activation, before he has done anything', () => {
+    const state = prone()
+    expect(tapHex(state, availableCommands(state), 'home-blitzer-1', h(16, 1))).toEqual({ command: { type: 'cancelActivation' } })
+    // Once he has stood up, it only says so.
+    const up = engine.apply(state, { type: 'standUp' }).state
+    expect(tapHex(up, availableCommands(up), 'home-blitzer-1', h(16, 1))).toEqual({ message: "Can't reach that hex this activation" })
   })
 })

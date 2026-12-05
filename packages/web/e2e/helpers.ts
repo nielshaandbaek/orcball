@@ -63,7 +63,7 @@ export async function centre(page: Page, playerId: string): Promise<string> {
 }
 
 /**
- * A control of the active player's activation (End activation, Cancel, Aim pass, Stand up, Leap), in
+ * A control of the active player's activation (End activation, Cancel, Aim pass, Leap), in
  * his pop-up on the board (#253): tapping him opens it if it isn't open already.
  */
 export async function activationControl(page: Page, name: string): Promise<Locator> {
