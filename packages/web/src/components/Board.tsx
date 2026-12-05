@@ -96,6 +96,32 @@ const BALL = HEX_SIZE * 1.0
 const SPIN_PER_SECOND = 720
 const HOP_SPIN = 120
 
+/** The plain ball's radius, as a share of BALL: the size of the circle before the sprite (#110). */
+const PLAIN_BALL_R = 0.24
+
+/**
+ * The ball, centred on (x, y) and `size` across: the sprite with players as
+ * sprites, a plain circle with players as initials (#337). `spin` turns the
+ * sprite; a circle has nothing to turn. `ball` is its data-ball, for the e2e tests.
+ */
+function BallMark({ x, y, size, spin = 0, ball }: { x: number; y: number; size: number; spin?: number; ball: string }) {
+  const sprites = usePrefs((s) => s.icons)
+  if (!sprites) return <circle className="ball plain" data-ball={ball} cx={x} cy={y} r={size * PLAIN_BALL_R} />
+  return (
+    <image
+      href={ballSprite}
+      className="ball"
+      data-ball={ball}
+      filter="url(#ball-glow)"
+      x={x - size / 2}
+      y={y - size / 2}
+      width={size}
+      height={size}
+      transform={spin ? `rotate(${spin.toFixed(1)} ${x} ${y})` : undefined}
+    />
+  )
+}
+
 /**
  * The ball on its way (#171): each animation frame, where it is on its
  * segments, how high, and its shadow on the pitch below. In the air it flies
@@ -125,18 +151,8 @@ function BallInFlight({ flight }: { flight: { segments: BallSegment[]; start: nu
     <g className="ball-flight" data-ball-phase={segment.kind}>
       {/* The shadow stays on the pitch, smaller and fainter the higher the ball is. */}
       {lift > 0.5 && <ellipse className="ball-shadow" cx={at.x} cy={at.y + BALL * 0.3} rx={BALL * 0.32 * (1 - 0.35 * p)} ry={BALL * 0.11 * (1 - 0.35 * p)} opacity={0.35 * (1 - 0.5 * p)} />}
-      <image
-        href={ballSprite}
-        className="ball"
-        // data-ball: the hex it's heading for, or "crowd" while it's off the pitch, for the e2e tests.
-        data-ball={hex ? `${hex.col},${hex.row}` : 'crowd'}
-        filter="url(#ball-glow)"
-        x={at.x - size / 2}
-        y={at.y - lift - size / 2}
-        width={size}
-        height={size}
-        transform={spin ? `rotate(${spin.toFixed(1)} ${at.x} ${at.y - lift})` : undefined}
-      />
+      {/* data-ball: the hex it's heading for, or "crowd" while it's off the pitch. */}
+      <BallMark x={at.x} y={at.y - lift} size={size} spin={spin} ball={hex ? `${hex.col},${hex.row}` : 'crowd'} />
     </g>
   )
 }
@@ -714,16 +730,7 @@ export function Board() {
         {ball && !ballFlight && !held && (
           // data-ball: the hex it's shown in, for the e2e tests.
           // In the middle of its hex, in front of the carrier if there is one.
-          <image
-            href={ballSprite}
-            className="ball"
-            data-ball={`${toColRow(ballHex!).col},${toColRow(ballHex!).row}`}
-            filter="url(#ball-glow)"
-            x={ball.x - BALL / 2}
-            y={ball.y - BALL / 2}
-            width={BALL}
-            height={BALL}
-          />
+          <BallMark x={ball.x} y={ball.y} size={BALL} ball={`${toColRow(ballHex!).col},${toColRow(ballHex!).row}`} />
         )}
         {Object.values(eventIcons).map(({ playerId, icon, hex, delay }) => {
           const href = EVENT_ICONS[icon]
