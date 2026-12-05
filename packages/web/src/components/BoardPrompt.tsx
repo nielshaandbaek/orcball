@@ -36,7 +36,8 @@ function playerHex(): { hex: Hex; kind: 'actions' | 'activation' | 'info' } | nu
   if (!game || game.pending) return null
   if (game.phase === 'Activation' && game.activation) {
     // Open when the coach taps the player, or by itself once there's nothing left to do on the board.
-    const onBoard = options.some((o) => o.available && (o.command.type === 'move' || o.command.type === 'pass' || 'targetId' in o.command))
+    // Standing up is on the board too (#335): a tap on him or a hex stands him up.
+    const onBoard = options.some((o) => o.available && (o.command.type === 'move' || o.command.type === 'pass' || o.command.type === 'standUp' || 'targetId' in o.command))
     const hex = game.players[game.activation.playerId]!.hex
     // With only End activation left it ends by itself (#294): no pop-up for it, unless the coach taps him.
     if (!controls && onlyEndLeft(game, options)) return null
@@ -414,7 +415,7 @@ function PlayerLine({ playerId, stats = true }: { playerId: string; stats?: bool
   )
 }
 
-/** The selected player's actions, or the active player's controls (Stand up, Aim pass, Leap, End activation, Cancel; only Cancel while aiming), or a player's stats only. */
+/** The selected player's actions, or the active player's controls (Aim pass, Leap, End activation, Cancel; only Cancel while aiming), or a player's stats only. Standing up is a tap on the board (#335). */
 function PlayerPrompt({ hex, kind }: { hex: Hex; kind: 'actions' | 'activation' | 'info' }) {
   const game = useMatch((s) => s.game)!
   const file = useMatch((s) => s.file)!
@@ -461,15 +462,12 @@ function PlayerPrompt({ hex, kind }: { hex: Hex; kind: 'actions' | 'activation' 
   }
 
   const activation = game.activation!
-  const standUp = find('standUp')
-  // Jump Up (#236): on a Block action he stands with an Agility roll.
-  const jumpUp = standUp ? previewRolls(game, standUp.command)[0] : undefined
   const cancel = find('cancelActivation')
   // End activation shows greyed out too, with the reason as a tooltip, as in the bar, unless Cancel is the way out (#298).
   const end = shownEnd(options.find((o) => o.command.type === 'endActivation'), cancel)
   const canPass = options.some((o) => o.command.type === 'pass')
   const canLeap = options.some((o) => o.available && o.command.type === 'leap')
-  if (!standUp && !end && !cancel && !canPass && !canLeap) return null
+  if (!end && !cancel && !canPass && !canLeap) return null
   // Clear of the players he can block, foul or hand off to.
   const targets = options.flatMap((o) => ('targetId' in o.command ? [game.players[o.command.targetId]?.hex ?? null] : [])).filter((h): h is Hex => h !== null)
   const { style, flip } = placeBehind(hex, game.players[activation.playerId]!.team, targets)
@@ -486,17 +484,12 @@ function PlayerPrompt({ hex, kind }: { hex: Hex; kind: 'actions' | 'activation' 
       </div>
     )
   }
-  // Two buttons, such as Stand up and Cancel, fit on one row (#298).
-  const buttons = [standUp, canPass, canLeap, end, cancel].filter(Boolean).length
+  // Two buttons, such as Leap and Cancel, fit on one row (#298).
+  const buttons = [canPass, canLeap, end, cancel].filter(Boolean).length
   return (
     <div ref={(el) => keepOnScreen(el)} className={`board-prompt player-prompt${flip}`} style={style} role="dialog" aria-label="Activation" data-player-prompt="activation" data-one-row={buttons <= 2 ? '' : undefined}>
       <PlayerLine playerId={activation.playerId} stats={false} />
       <div className="choices">
-        {standUp && (
-          <button type="button" onClick={() => dispatch(standUp.command)} title={jumpUp ? rollSummary(jumpUp) : undefined}>
-            {jumpUp ? `Jump up (${Math.round(jumpUp.chance * 100)}%)` : 'Stand up'}
-          </button>
-        )}
         {canPass && (
           <button type="button" onClick={() => setAiming(true)}>
             Aim pass

@@ -7,6 +7,7 @@ import {
   type GameState,
   type Hex,
   hexEquals,
+  previewRolls,
   reachableHexes,
   type StepKind,
   stepKinds,
@@ -24,9 +25,11 @@ import {
 /**
  * `follow`, with a command: what to do on the same hex once it's sent (#293).
  * 'path' shows the way there, 'tap' taps the hex again (the target of the
- * action just started).
+ * action just started, or of a player who has just stood up, #335). `then`,
+ * with a command: the path to walk once it's sent (a prone player stands up
+ * and goes, #335).
  */
-export type TapResult = { command?: Command; select?: string | null; message?: string; path?: Hex[]; preview?: Hex; follow?: 'path' | 'tap' }
+export type TapResult = { command?: Command; select?: string | null; message?: string; path?: Hex[]; preview?: Hex; follow?: 'path' | 'tap'; then?: Hex[] }
 
 /** How the tap was made: by touch (or pen), and the hex whose path a first tap is showing, if any. */
 export type Pointer = { touch: boolean; previewed: Hex | null }
@@ -39,6 +42,30 @@ export type Route = { hexes: Hex[]; steps: StepKind[] }
 /** Whether the engine lets the active player take a step now: his action involves moving and he has MA left. */
 export function canStep(options: CommandOption[]): boolean {
   return options.some((o) => o.available && o.command.type === 'move')
+}
+
+/**
+ * The active player's Stand up, when a tap on the board can stand him up
+ * (#335): he's down and may stand. Null otherwise.
+ */
+export function standUpOption(options: CommandOption[]): CommandOption | null {
+  return find(options, (c) => c.type === 'standUp') ?? null
+}
+
+/**
+ * Whether the active player is down and, once up, could step (#335): a tap
+ * on a hex he can reach stands him up and moves him there. Not when standing
+ * takes a roll (Jump Up on a Block action, which doesn't move anyway).
+ */
+export function standsToStep(state: GameState, options: CommandOption[]): boolean {
+  const stand = standUpOption(options)
+  if (!stand?.available || previewRolls(state, stand.command).length > 0) return false
+  return canStep(availableCommands(apply(state, stand.command).state))
+}
+
+/** Whether a tap on a hex can move the active player there: he can step, or stand up and step (#335). */
+export function canMove(state: GameState, options: CommandOption[]): boolean {
+  return canStep(options) || standsToStep(state, options)
 }
 
 /** The route the active player would take to a hex, as the engine would walk it, or null if he can't get there. */
@@ -136,20 +163,39 @@ export function tapHex(
       return option?.available ? { command: option.command } : { message: 'He can only leap to a highlighted hex, 1 or 2 away' }
     }
     const occupant = playerAt(state, hex)
+    // Down, he stands up when tapped (#335); the store sends that.
     if (occupant?.id === activeId) return {}
+    const stand = standUpOption(options)
     if (occupant) {
       const option = find(options, (c) => TARGETED.has(c.type) && 'targetId' in c && c.targetId === occupant.id)
-      return option ? { command: option.command } : { message: 'Nothing to do with that player on this action' }
+      if (option) return { command: option.command }
+      // Down, a tap on the player he'd block, foul or hand off to stands him up first, if he could then (#335).
+      // Standing up with a roll (Jump Up) isn't tried on a copy, which would give its result away: any opponent will do.
+      const rolls = stand?.available && previewRolls(state, stand.command).length > 0
+      if (stand?.available && (rolls ? occupant.team !== state.players[activeId]!.team : targetAfter(state, stand.command, occupant.id))) return { command: stand.command, follow: 'tap' }
+      return { message: 'Nothing to do with that player on this action' }
     }
-    if (!canStep(options)) return { message: 'This action doesn’t move the player' }
+    // Before he has done anything, a tap where he can't go cancels the activation (#335).
+    const cancel = find(options, (c) => c.type === 'cancelActivation')
+    const outOfReach = cancel?.available ? { command: cancel.command } : null
+    const standing = canStep(options)
+    if (!standing && !standsToStep(state, options)) return outOfReach ?? { message: 'This action doesn’t move the player' }
+    // Down, the way there starts with standing up (#335): reachableHexes counts it in.
     const reach = reachableHexes(state, activeId).find((r) => hexEquals(r.hex, hex))
-    if (!reach) return { message: "Can't reach that hex this activation" }
+    if (!reach) return outOfReach ?? { message: "Can't reach that hex this activation" }
     // On touch the first tap only shows the way; the second tap on the same hex goes.
     if (pointer.touch && !(pointer.previewed && hexEquals(pointer.previewed, hex))) return { preview: hex, message: 'Tap the hex again to move there' }
-    return { path: reach.path }
+    return standing ? { path: reach.path } : { command: stand!.command, then: reach.path }
   }
 
   return {}
+}
+
+/** Whether, once the command is sent, the active player could act on this player (block, foul or hand off to him). */
+function targetAfter(state: GameState, command: Command, targetId: string): boolean {
+  const next = apply(state, command).state
+  if (!next.activation || next.pending) return false
+  return availableCommands(next).some((o) => o.available && TARGETED.has(o.command.type) && 'targetId' in o.command && o.command.targetId === targetId)
 }
 
 /**
