@@ -228,16 +228,17 @@ const LABELLED_SEGMENT = 0.14
  * The key's symbol for each result, in its colour (#334): a star for down, an
  * arrow for a shove, a cross for nothing, a star and a skull for both down, a
  * skull for the attacker falling. The defender's call is both down or
- * nothing, so it shows both. U+FE0E keeps the skull a text glyph, not an
- * emoji, on Safari.
+ * nothing, so it shows both. The skull is U+1F480, an emoji in its own
+ * colours; U+FE0E keeps the cross a text glyph on Safari.
  */
+const SKULL = '\u{1F480}'
 const OUTCOME_SYMBOLS: Record<string, string> = {
   success: '★',
   shove: '➜',
   nothing: '✖\uFE0E',
-  defenderWins: '★☠\uFE0E/✖\uFE0E',
-  bothDown: '★☠\uFE0E',
-  attackerDown: '☠\uFE0E',
+  defenderWins: `★${SKULL}/✖\uFE0E`,
+  bothDown: `★${SKULL}`,
+  attackerDown: SKULL,
 }
 
 /** What a result means, for its tooltip and the screen reader, where the name alone is too short. */
