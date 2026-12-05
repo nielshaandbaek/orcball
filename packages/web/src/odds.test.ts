@@ -34,17 +34,32 @@ describe('declaredOdds (#180)', () => {
     })
   })
 
-  it('in v37 (#325) offers one Block button with the chance of knocking him down, and every result on a line', () => {
+  it('in v37 (#325) offers one Block button, and every result on a bar, best for the attacker first (#334)', () => {
     const state = round()
     state.config = rulesV37
     state.players[BLITZER]!.skills = []
     state.players[ELF]!.skills = []
     const active = apply(state, { type: 'activate', playerId: BLITZER, action: 'block' }).state
-    expect(declaredOdds(active, { type: 'block', targetId: ELF })).toMatchObject({
-      label: 'Block',
-      lines: ['Block: ST 3 against 3', 'Down 36%, Shove 24%, Nothing 9%, Their call (both down or nothing) 21%, Both down 1%, He falls 9%'],
-      choices: [{ id: 'tackle', label: 'Block (36% down)' }],
-    })
+    const declared = declaredOdds(active, { type: 'block', targetId: ELF })
+    expect(declared).toMatchObject({ label: 'Block', lines: ['Block: ST 3 against 3'], choices: [{ id: 'tackle', label: 'Block' }] })
+    expect(declared!.bars).toHaveLength(1)
+    const [bar] = declared!.bars!
+    expect(bar!.label).toBeUndefined()
+    expect(bar!.segments.map((s) => `${s.name} ${Math.round(s.p * 100)}%`)).toEqual(['Down 36%', 'Shove 24%', 'Nothing 9%', 'Their call 21%', 'Both down 1%', 'He falls 9%'])
+    expect(bar!.segments.reduce((sum, s) => sum + s.p, 0)).toBeCloseTo(1, 1)
+  })
+
+  it('in v37 shows a Brace as a second bar, not a line (#334)', () => {
+    const state = round()
+    state.config = rulesV37
+    state.players[BLITZER]!.skills = []
+    state.players[ELF]!.skills = ['Brace']
+    const active = apply(state, { type: 'activate', playerId: BLITZER, action: 'block' }).state
+    const declared = declaredOdds(active, { type: 'block', targetId: ELF })!
+    expect(declared.lines).toEqual(['Block: ST 3 against 3'])
+    expect(declared.bars!.map((b) => b.label)).toEqual([undefined, 'With Brace'])
+    const down = (i: number) => declared.bars![i]!.segments.find((s) => s.outcome === 'success')?.p ?? 0
+    expect(down(1)).toBeLessThan(down(0))
   })
 
   it('says a Frenzied attacker blocks again if the defender stays up (#213)', () => {
