@@ -40,7 +40,7 @@ describe('sheetFor: a player draws from art/sprites/<team>/<colour>/<position>.p
 
   it('has every team in blue and red in the app', () => {
     const real = bySheet(import.meta.glob<string>('../../../art/sprites/*/*/*.png', { eager: true, import: 'default', query: '?url' }))
-    expect(Object.keys(real).sort()).toEqual(['amazons', 'drow', 'dwarves', 'elves', 'humans', 'lizards', 'orcs', 'undead'])
+    expect(Object.keys(real).sort()).toEqual(['amazons', 'drow', 'dwarves', 'elves', 'humans', 'lizards', 'orcs', 'ratmen', 'undead'])
     expect(Object.keys(real.orcs!.blue!).sort()).toEqual(['blitzer', 'brute', 'lineman', 'thrower'])
     expect(Object.keys(real.elves!.blue!).sort()).toEqual(['catcher', 'dancer', 'lineman', 'thrower'])
     expect(Object.keys(real.dwarves!.blue!).sort()).toEqual(['blocker', 'guard', 'runner', 'troll-slayer'])
@@ -58,6 +58,8 @@ describe('sheetFor: a player draws from art/sprites/<team>/<colour>/<position>.p
     expect(Object.keys(real.elves!.red!).sort()).toEqual(['catcher', 'dancer', 'lineman', 'thrower'])
     expect(Object.keys(real.humans!.red!).sort()).toEqual(['blitzer', 'catcher', 'lineman', 'thrower'])
     expect(Object.keys(real.humans!.blue!).sort()).toEqual(['blitzer', 'catcher', 'lineman', 'thrower'])
+    expect(Object.keys(real.ratmen!.blue!).sort()).toEqual(['blitzer', 'lineman', 'runner', 'thrower'])
+    expect(Object.keys(real.ratmen!.red!).sort()).toEqual(['blitzer', 'lineman', 'runner', 'thrower'])
   })
 })
 
