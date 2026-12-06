@@ -21,7 +21,8 @@ test('select a player, Move and end the activation without scrolling', async ({ 
   await tapPlayer(page, BLITZER)
   const actions = page.locator('[data-player-prompt="actions"]')
   await expect(actions).toContainText('Blitzer 1')
-  await expect(actions.getByRole('button')).toHaveText(['Move', 'Block', 'Blitz', 'Pass', 'Hand-off', 'Foul'])
+  // As icons in a ring around him (#342), clockwise from the top, named for their actions.
+  expect(await actions.getByRole('button').evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label')))).toEqual(['Move', 'Block', 'Blitz', 'Pass', 'Hand-off', 'Foul'])
   await actions.getByRole('button', { name: 'Move' }).click()
   await expect(actions).toHaveCount(0)
   await expect(page.locator('.message')).toHaveText('Tap the player again for End activation and his other options')
@@ -100,4 +101,39 @@ test('a touchback asks for a tap on a player, in a small prompt that covers none
   }
   await tapPlayer(page, 'home-thrower-1')
   await expect(page.locator('.team-box.on-go .team-name')).toHaveText('Orcs')
+})
+
+test('the ring of actions: icons big enough to tap, all on the screen, for a player on the edge of the pitch (#342)', async ({ page }) => {
+  await startWithElvesKicking(page)
+  await setUp(page, [['Lineman 1', 16, 9]])
+  await setUp(page, [
+    ['Blitzer 1', 9, 5],
+    ['Lineman 1', 9, 9],
+  ])
+  await hex(page, 1, 1).click()
+  await tapPlayer(page, BLITZER)
+  await page.evaluate(() => window.scrollTo(0, 0))
+
+  // The icons pop out from his centre: measured without the animation, they're at their full size at once.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  // The Lineman stands on the bottom row.
+  await tapPlayer(page, 'home-lineman-1')
+  const ring = page.locator('[data-player-prompt="actions"]')
+  await expect(ring).toContainText('Lineman 1')
+  const icons = ring.getByRole('button')
+  await expect(icons).toHaveCount(6)
+  const { width, height } = page.viewportSize()!
+  for (const icon of await icons.all()) {
+    const box = (await icon.boundingBox())!
+    expect(box.width).toBeGreaterThanOrEqual(44)
+    expect(box.height).toBeGreaterThanOrEqual(44)
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.y).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(width)
+    expect(box.y + box.height).toBeLessThanOrEqual(height)
+  }
+  // His Move is in the slot at the top, above his token.
+  const move = (await ring.getByRole('button', { name: 'Move', exact: true }).boundingBox())!
+  const him = (await token(page, 'home-lineman-1').boundingBox())!
+  expect(move.y + move.height).toBeLessThanOrEqual(him.y + him.height / 2)
 })
