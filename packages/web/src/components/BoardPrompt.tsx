@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { type CSSProperties, useEffect, useState } from 'react'
 import { type Hex, previewRolls, fromColRow, TEAM_SIDES, type TeamId, toColRow } from '@orcball/engine'
-import { BOARD_HEIGHT, BOARD_WIDTH, hexCenter } from '../geometry'
+import { ACTION_ICONS, inRingOrder, ringSlot } from '../actionRing'
+import { BOARD_HEIGHT, BOARD_WIDTH, HEX_WIDTH, hexCenter } from '../geometry'
 import { playerName, skillsText } from '../labels'
 import { usePrefs } from '../prefs'
 import { onlyEndLeft } from '../interaction'
@@ -328,6 +329,16 @@ function keepOnScreen(el: HTMLDivElement | null): void {
   el.style.marginTop = `${shiftInto(top, bottom, window.innerHeight)}px`
 }
 
+/**
+ * Gives the ring of actions (#342) a hex's width on the screen as --hex, from
+ * the board it sits on, before keepOnScreen measures it.
+ */
+function sizeRing(el: HTMLDivElement | null): HTMLDivElement | null {
+  const board = el?.parentElement
+  if (el && board) el.style.setProperty('--hex', `${(board.clientWidth * HEX_WIDTH) / BOARD_WIDTH}px`)
+  return el
+}
+
 /** How far to move a span from..to so it lies within 0..size, less a margin; the start wins if it can't fit. */
 export function shiftInto(from: number, to: number, size: number, margin = 4): number {
   if (from < margin) return margin - from
@@ -444,20 +455,31 @@ function PlayerPrompt({ hex, kind }: { hex: Hex; kind: 'actions' | 'activation' 
 
   if (kind === 'actions') {
     const player = game.players[selected!]!
-    // Every action he could take, the ones not allowed now greyed out with the reason as a tooltip (#128).
-    const actions = options.filter((o) => o.command.type === 'activate' && o.command.playerId === player.id)
-    const { style, flip } = placeBehind(hex, player.team, [])
+    // Every action he could take, as icons in a ring around him (#342), each always in the same
+    // place; the ones not allowed now greyed out with the reason as a tooltip (#128).
+    const actions = inRingOrder(
+      options.flatMap((o) => (o.command.type === 'activate' && o.command.playerId === player.id ? [{ option: o, command: o.command }] : [])),
+      (a) => a.command.action,
+    )
+    const { x, y } = hexCenter(hex)
+    const style = { left: `${(x / BOARD_WIDTH) * 100}%`, top: `${(y / BOARD_HEIGHT) * 100}%` } as CSSProperties
     return (
-      <div ref={(el) => keepOnScreen(el)} className={`board-prompt player-prompt${flip}`} style={style} role="dialog" aria-label={`${playerName(file, player)}: actions`} data-player-prompt="actions">
-        <PlayerLine playerId={player.id} />
-        <div className="choices">
-          {actions.map((o) =>
-            o.command.type === 'activate' ? (
-              <ReasonButton key={o.command.action} reason={o.available ? null : o.reason} onClick={() => dispatch(o.command)}>
-                {ACTION_NAMES[o.command.action]}
-              </ReasonButton>
-            ) : null,
-          )}
+      <div ref={(el) => keepOnScreen(sizeRing(el))} className="board-prompt player-prompt action-ring" style={style} role="dialog" aria-label={`${playerName(file, player)}: actions`} data-player-prompt="actions">
+        <div className="ring">
+          {actions.map(({ option, command }) => {
+            const slot = ringSlot(command.action)
+            const name = ACTION_NAMES[command.action]
+            return (
+              <span key={command.action} className="ring-slot" style={{ '--x': slot.x, '--y': slot.y } as CSSProperties} data-action={command.action}>
+                <ReasonButton reason={option.available ? null : option.reason} title={name} label={name} onClick={() => dispatch(command)}>
+                  <img src={ACTION_ICONS[command.action]} alt="" draggable={false} />
+                </ReasonButton>
+              </span>
+            )
+          })}
+        </div>
+        <div className="ring-caption">
+          <PlayerLine playerId={player.id} />
         </div>
       </div>
     )

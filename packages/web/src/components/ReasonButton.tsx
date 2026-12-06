@@ -13,6 +13,7 @@ export function ReasonButton({
   className,
   id,
   title,
+  label,
   children,
 }: {
   /** Why it isn't allowed, or null when it is. */
@@ -22,6 +23,8 @@ export function ReasonButton({
   id?: string
   /** The tooltip when it is allowed. */
   title?: string
+  /** Its accessible name, for a button that shows an icon rather than text (#342). */
+  label?: string
   children: ReactNode
 }) {
   const off = reason != null
@@ -30,6 +33,7 @@ export function ReasonButton({
       type="button"
       id={id}
       className={`${className ?? ''}${off ? ' off' : ''}`.trim() || undefined}
+      aria-label={label}
       aria-disabled={off || undefined}
       title={off ? reason : title}
       data-reason={off ? reason : undefined}
