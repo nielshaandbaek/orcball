@@ -471,7 +471,7 @@ h2 { font-size: 1.1rem; }
 /*
  * The selected player's actions as icons in a ring around him (#342), sized by
  * --hex, a hex's width on the screen (set by sizeRing). The box is centred
- * on his hex, with the name under the ring. Only the icons and the name catch taps, so the hexes between them still do.
+ * on his hex, with the name under the ring. Only the icons catch taps, so the hexes between and under the rest (the name too) still do.
  */
 .board-prompt.player-prompt.action-ring {
   --icon: clamp(44px, calc(var(--hex) * 0.9), 72px);
@@ -498,10 +498,11 @@ h2 { font-size: 1.1rem; }
 .board-prompt.action-ring .ring .ring-slot button:hover:not(.off) { background: color-mix(in srgb, #273022 85%, transparent); border-color: var(--ink); }
 .action-ring .ring-slot img { width: 78%; height: 78%; object-fit: contain; pointer-events: none; }
 /* Not allowed now: greyed out in its own slot, the reason as its tooltip (#128). */
-.action-ring .ring-slot button.off { border-color: var(--line); }
+/* As specific as the rule above, or its gold border wins. */
+.board-prompt.action-ring .ring .ring-slot button.off { border-color: var(--line); }
 .action-ring .ring-slot button.off img { filter: grayscale(1); }
 .action-ring .ring-caption {
-  pointer-events: auto; max-width: min(20rem, 60vw);
+  pointer-events: none; max-width: min(20rem, 60vw);
   background: color-mix(in srgb, #10140d 60%, transparent); border: 1px solid var(--accent); border-radius: 6px; padding: 0.2rem 0.5rem;
 }
 /* The icons pop out from his centre. */

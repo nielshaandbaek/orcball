@@ -114,6 +114,8 @@ test('the ring of actions: icons big enough to tap, all on the screen, for a pla
   await tapPlayer(page, BLITZER)
   await page.evaluate(() => window.scrollTo(0, 0))
 
+  // The icons pop out from his centre: measured without the animation, they're at their full size at once.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   // The Lineman stands on the bottom row.
   await tapPlayer(page, 'home-lineman-1')
   const ring = page.locator('[data-player-prompt="actions"]')
