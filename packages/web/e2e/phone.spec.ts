@@ -66,9 +66,30 @@ test('tapping elsewhere closes the actions, and another player moves them', asyn
   await expect(actions).toContainText('Blitzer 1')
   await tapPlayer(page, 'home-lineman-1')
   await expect(actions).toContainText('Lineman 1')
-  await hex(page, 12, 7).click()
+  // A hex well clear of his ring of actions (#342), which on a phone reaches a few hexes out.
+  await hex(page, 3, 2).click()
   await expect(actions).toHaveCount(0)
   expect(await scrolled(page)).toBe(0)
+})
+
+test('a second tap on the selected player closes his actions, and sends nothing (#347)', async ({ page }) => {
+  await startWithElvesKicking(page)
+  await setUp(page, [['Lineman 1', 16, 9]])
+  await setUp(page, [
+    ['Blitzer 1', 9, 5],
+    ['Lineman 1', 9, 9],
+  ])
+  await hex(page, 1, 1).click()
+  await tapPlayer(page, BLITZER)
+  await page.evaluate(() => window.scrollTo(0, 0))
+
+  await tapPlayer(page, BLITZER)
+  const actions = page.locator('[data-player-prompt="actions"]')
+  await expect(actions).toContainText('Blitzer 1')
+  await tapPlayer(page, BLITZER)
+  await expect(actions).toHaveCount(0)
+  // Nobody was activated: both his players are still to go.
+  await expect(page.locator('.team-box.on-go')).toContainText('2 activations')
 })
 
 test('a touchback asks for a tap on a player, in a small prompt that covers none of them', async ({ page }) => {

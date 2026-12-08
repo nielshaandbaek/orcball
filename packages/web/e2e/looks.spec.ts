@@ -45,4 +45,14 @@ test.describe('on a phone in landscape', () => {
     await tapPlayer(page, ELF)
     await expect(info).toBeVisible()
   })
+
+  test('a second tap on an opponent while his stats show deselects him: the pop-up and his reach go (#347)', async ({ page }) => {
+    await orcsToGo(page)
+    await tapPlayer(page, ELF)
+    const info = page.locator('[data-player-prompt="info"]')
+    await expect(info).toBeVisible()
+    await tapPlayer(page, ELF)
+    await expect(info).toHaveCount(0)
+    await expect(page.locator('.board .reach.opponent')).toHaveCount(0)
+  })
 })

@@ -440,14 +440,16 @@ function PlayerPrompt({ hex, kind }: { hex: Hex; kind: 'actions' | 'activation' 
   const dispatch = useMatch((s) => s.dispatch)
   const setAiming = useMatch((s) => s.setAiming)
   const setLeaping = useMatch((s) => s.setLeaping)
+  const infoFadedOut = useMatch((s) => s.infoFadedOut)
   const find = (type: string) => options.find((o) => o.available && o.command.type === type)
 
   if (kind === 'info') {
     const player = game.players[selected!]!
     const { style, flip } = placeBehind(hex, player.team, [])
-    // Stats only: it fades out by itself after a moment (#291), and shows afresh on each tap on him.
+    // Stats only: it fades out by itself after a moment (#291), and shows afresh on a tap on him once it has;
+    // while it shows, a tap on him deselects him (#347).
     return (
-      <div key={selectTaps} ref={(el) => keepOnScreen(el)} className={`board-prompt player-prompt info fading${flip}`} style={style} role="dialog" aria-label={`${playerName(file, player)}`} data-player-prompt="info">
+      <div key={selectTaps} ref={(el) => keepOnScreen(el)} onAnimationEnd={infoFadedOut} className={`board-prompt player-prompt info fading${flip}`} style={style} role="dialog" aria-label={`${playerName(file, player)}`} data-player-prompt="info">
         <PlayerLine playerId={player.id} />
       </div>
     )

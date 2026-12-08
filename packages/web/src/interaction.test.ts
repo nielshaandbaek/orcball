@@ -136,6 +136,20 @@ describe('tapping during play', () => {
     expect(tapHex(state, availableCommands(state), 'home-blitzer-1', h(16, 5))).toEqual({ select: null })
   })
 
+  it('a second tap on the selected player deselects him, whoever he is (#347)', () => {
+    const state = { ...moving(), phase: 'Round' as const, activation: null }
+    const options = availableCommands(state)
+    // One of his who can act: his actions close.
+    expect(tapHex(state, options, 'home-blitzer-1', h(5, 5))).toEqual({ select: null })
+    // An opponent: his info box closes.
+    expect(tapHex(state, options, 'away-lineman-1', h(8, 5))).toEqual({ select: null })
+    // One of his who can't act any more this round.
+    const done = { ...state, players: { ...state.players, 'home-blitzer-1': { ...state.players['home-blitzer-1']!, activatedThisRound: true } } }
+    expect(tapHex(done, availableCommands(done), 'home-blitzer-1', h(5, 5))).toEqual({ select: null })
+    // Another player is still selected by a tap.
+    expect(tapHex(state, options, 'away-lineman-1', h(5, 5))).toEqual({ select: 'home-blitzer-1' })
+  })
+
   describe('shortcuts from the actions pop-up (#293)', () => {
     /** Round 1, between activations: the Orc Blitzer at (5,5) selected, nobody activated yet, an Elf where given. */
     function between(elf: [number, number], status: 'standing' | 'prone' = 'standing'): GameState {

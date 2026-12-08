@@ -223,7 +223,6 @@ test('see the odds of a foul before kicking: armour and ejection (#180)', async 
 
   // The Orc Lineman walks up and kicks him.
   await tapPlayer(page, ORC_LINEMAN)
-  await tapPlayer(page, ORC_LINEMAN)
   await action(page, 'Foul').click()
   await hex(page, 10, 5).click()
   await expect(page.locator('.card.active')).toContainText('MA used 2 of 5') // there, his walk done

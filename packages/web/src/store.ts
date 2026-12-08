@@ -190,6 +190,8 @@ export type MatchStore = {
   selected: string | null
   /** Counts taps that select a player, so his stats pop-up shows afresh on each (#291). */
   selectTaps: number
+  /** His stats pop-up has faded out (#291): a tap on him then shows it again rather than deselecting him (#347). */
+  infoFaded: boolean
   message: string | null
   lastEvents: GameEvent[]
   /** The event icons the last command set off (art/icons/events). */
@@ -293,6 +295,8 @@ export type MatchStore = {
   walk(path: Hex[], afterSend?: boolean): void
   select(playerId: string | null): void
   setAiming(aiming: boolean): void
+  /** The selected player's stats pop-up has faded out (#291). */
+  infoFadedOut(): void
   setLeaping(leaping: boolean): void
   /** The mouse is over this hex of the pitch, or has left it (null). */
   hover(hex: Hex | null): void
@@ -340,7 +344,7 @@ function stretcherLeaves(icons: readonly EventIconAt[], cues: Record<string, Cue
   }))
 }
 
-const idle = { held: null, stage: null as Stage | null, cues: {} as Record<string, Cue>, finale: null as Record<string, Hex> | null, selected: null, message: null, aiming: false, leaping: false, controls: false, goMenu: null as Hex | null, confirm: null, blockChoice: null, banner: null, walking: false, ballFlight: null, ballMoving: false, preview: null, route: null, logOpen: false, caption: null, flashes: [], notice: null }
+const idle = { held: null, stage: null as Stage | null, cues: {} as Record<string, Cue>, finale: null as Record<string, Hex> | null, selected: null, infoFaded: false, message: null, aiming: false, leaping: false, controls: false, goMenu: null as Hex | null, confirm: null, blockChoice: null, banner: null, walking: false, ballFlight: null, ballMoving: false, preview: null, route: null, logOpen: false, caption: null, flashes: [], notice: null }
 
 /** The new round's number, half and the team with the initiative; `id` tells one banner from the next. */
 export type Banner = { id: number; round: number; half: number; team: TeamId }
@@ -769,6 +773,10 @@ export const useMatch = create<MatchStore>((set, get) => ({
     set({ aiming, leaping: false, message: null })
   },
 
+  infoFadedOut() {
+    set({ infoFaded: true })
+  },
+
   setLeaping(leaping) {
     set({ leaping, aiming: false, message: null })
   },
@@ -809,7 +817,9 @@ export const useMatch = create<MatchStore>((set, get) => ({
     }
     set({ controls: false })
     const result = tapHex(game, options, selected, hex, aiming ? 'pass' : leaping ? 'leap' : null, { touch, previewed: preview })
-    if (result.select !== undefined) set({ selected: result.select, ...(result.select !== null && { selectTaps: get().selectTaps + 1 }) })
+    // A second tap on him deselects him (#347), unless his stats pop-up has already faded: then it shows it again (#291).
+    if (result.select === null && selected && get().infoFaded && game.players[selected]?.hex && hexEquals(game.players[selected]!.hex!, hex)) result.select = selected
+    if (result.select !== undefined) set({ selected: result.select, infoFaded: false, ...(result.select !== null && { selectTaps: get().selectTaps + 1 }) })
     // An empty hex on the coach's go, outside an activation, opens Undo, Wait and Momentum there (#258); any other tap shuts it.
     // Only when nothing was open or selected (#292): with a pop-up showing (Wait and Momentum included), a
     // confirmation or a selected player, a tap on empty pitch just closes or clears that.
