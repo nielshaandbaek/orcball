@@ -149,6 +149,8 @@ export function tapHex(
 
   if (state.phase === 'Round') {
     const occupant = playerAt(state, hex)
+    // A second tap on the selected player deselects him, closing his actions or his info box (#347).
+    if (selected && occupant?.id === selected) return { select: null }
     return (selected && shortcut(state, options, selected, hex, occupant)) || { select: occupant?.id ?? null }
   }
 
