@@ -1,6 +1,6 @@
 import { fromColRow, type GameEvent, type GameState, type Hex } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
-import { ballAt, ballSegments, CROWD_PAUSE_MS, flightMs, HOP_MS, stillSegments, totalMs } from './ballpath'
+import { ballAt, ballSegments, CROWD_PAUSE_MS, flightHeight, flightMs, HOP_MS, KICK_MS, kickHeight, stillSegments, totalMs } from './ballpath'
 import { tokenCenter } from './geometry'
 
 const h = (col: number, row: number) => fromColRow({ col, row })
@@ -57,8 +57,22 @@ describe('ballSegments: a kick-off flies straight to where it comes down (#142, 
       ['hop', h(2, 5)],
     ])
     // The Elves (away) kick from the right half: 13 hexes to (1,5).
-    expect(segments[0]).toMatchObject({ from: tokenCenter(h(14, 5)), to: tokenCenter(h(1, 5)), ms: flightMs(13) })
+    expect(segments[0]).toMatchObject({ from: tokenCenter(h(14, 5)), to: tokenCenter(h(1, 5)), ms: KICK_MS })
     expect(segments[0]!.height).toBeGreaterThan(segments[1]!.height)
+  })
+
+  it('takes 2 s and rises higher than a pass over the same distance; a pass is as it was (#346)', () => {
+    expect(KICK_MS).toBe(2000)
+    const [kick] = ballSegments(before(), [{ type: 'kicked', team: 'away', hex: h(4, 5) }, moved([4, 5], [3, 5], 'kick')])
+    expect(kick).toMatchObject({ kind: 'flight', ms: 2000, height: kickHeight(11) })
+    expect(kickHeight(11)).toBeGreaterThan(flightHeight(11))
+    expect(flightMs(11)).toBe(950)
+    expect(flightHeight(11)).toBe(67)
+  })
+
+  it('a kick-off drifting out flies to the crowd as slowly (#346)', () => {
+    const [kick] = ballSegments(before(), [{ type: 'kicked', team: 'home', hex: h(16, 1) }, moved([16, 1], [17, 1], 'kick'), { type: 'ballOut', lastHex: h(17, 1) }])
+    expect(kick).toMatchObject({ kind: 'flight', ms: KICK_MS, hex: null })
   })
 
   it('a drift off the pitch: one flight to the crowd, and that’s the end (a touchback)', () => {

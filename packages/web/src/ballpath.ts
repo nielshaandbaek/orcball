@@ -8,7 +8,8 @@ import { HEX_WIDTH, hexCenter, tokenCenter } from './geometry'
 //
 // - Kick-off: one flight from the middle of the kicking team's half to where
 //   it comes down. The drift (`how: 'kick'`) is where it lands, not a way it
-//   travels, so it isn't shown hex by hex.
+//   travels, so it isn't shown hex by hex. It takes longer and rises higher
+//   than any pass (#346), so it can be followed.
 // - Pass: one flight from the thrower to the target, or to the interceptor.
 //   A failed pass's scatters are its deviation in the air: one flight to
 //   where they end.
@@ -42,6 +43,14 @@ export function flightHeight(hexes: number): number {
   return Math.min(70, 12 + 5 * hexes)
 }
 
+/** A kick-off's flight time, however far it goes (#346): long enough to follow. */
+export const KICK_MS = 2000
+
+/** How high a kick-off rises at its middle (#346): half again as high as a pass over the same distance. */
+export function kickHeight(hexes: number): number {
+  return 1.5 * flightHeight(hexes)
+}
+
 /** Where a kick-off is kicked from: the middle of the kicking team's half. */
 function kickFrom(team: 'home' | 'away'): Hex {
   return fromColRow({ col: TEAM_SIDES[team] === 'left' ? 5 : 14, row: 5 })
@@ -64,10 +73,10 @@ function passTarget(before: Pick<GameState, 'pending'>, events: readonly GameEve
   return data?.target ?? data?.data?.target ?? null
 }
 
-/** A flight from a point to another, timed and raised by its length. */
-function flightBetween(from: Point, to: Point, hex: Hex | null): BallSegment {
+/** A flight from a point to another, timed and raised by its length; a kick-off's slower and higher (#346). */
+function flightBetween(from: Point, to: Point, hex: Hex | null, kick = false): BallSegment {
   const hexes = Math.round(Math.hypot(to.x - from.x, to.y - from.y) / HEX_WIDTH)
-  return { kind: 'flight', from, to, ms: flightMs(hexes), height: flightHeight(hexes), hex }
+  return kick ? { kind: 'flight', from, to, ms: KICK_MS, height: kickHeight(hexes), hex } : { kind: 'flight', from, to, ms: flightMs(hexes), height: flightHeight(hexes), hex }
 }
 
 /** The ball's way through a command's events, given the position it was sent in. */
@@ -77,21 +86,21 @@ export function ballSegments(before: Pick<GameState, 'players' | 'pending' | 'ac
   // A Pass roll waiting to see whether the ball leaves his hands (not on a fumble, nor while a re-roll is offered).
   // Answering the re-roll offer counts too: taking the failure throws the ball with no new roll.
   let passRolled = before.pending?.kind === 'passing.throw'
-  // The ball in the air: where it was thrown or kicked from, and the hex it will come down on so far.
-  let air: { from: Point; to: Hex } | null = null
+  // The ball in the air: where it was thrown or kicked from, the hex it will come down on so far, and whether it's a kick-off.
+  let air: { from: Point; to: Hex; kick?: boolean } | null = null
 
   const last = () => segments.at(-1)?.to ?? null
   /** The ball comes down: one flight to where it lands, or to the crowd if it went out. */
   const land = (crowd: Point | null = null) => {
     if (!air) return
-    segments.push(flightBetween(air.from, crowd ?? tokenCenter(air.to), crowd ? null : air.to))
+    segments.push(flightBetween(air.from, crowd ?? tokenCenter(air.to), crowd ? null : air.to, air.kick))
     air = null
   }
   const throwFrom = (): Point | null => (thrower ? tokenCenter(thrower) : null)
 
   for (const e of events) {
     if (e.type === 'kicked') {
-      air = { from: tokenCenter(kickFrom(e.team)), to: e.hex }
+      air = { from: tokenCenter(kickFrom(e.team)), to: e.hex, kick: true }
     } else if (e.type === 'rolled' && e.test === 'Pass') {
       passRolled = true
     } else if (e.type === 'fumbled') {
