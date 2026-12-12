@@ -399,3 +399,48 @@ describe('a prone player stands up from a tap on the board (#335)', () => {
     expect(tapHex(up, availableCommands(up), 'home-blitzer-1', h(16, 1))).toEqual({ message: "Can't reach that hex this activation" })
   })
 })
+
+describe('from v37, two taps on an opponent block him (#348)', () => {
+  const BLITZER = 'home-blitzer-1'
+  const ELF = 'away-lineman-1'
+  const FAR = 'away-lineman-2'
+  /**
+   * v40, Orcs to go: the Blitzer activated next to an Elf, another Elf four
+   * hexes off. In a Blitz the first Elf stands two hexes off instead, so
+   * leaving his tackle zone doesn't eat the Blitzer's MA.
+   */
+  function activated(action: 'block' | 'blitz'): GameState {
+    const state = createMatch(rulesV40, [rulesV40.rosters.orcs!, rulesV40.rosters.elves!], 1)
+    state.players[BLITZER]!.hex = h(5, 5)
+    state.players[ELF]!.hex = action === 'blitz' ? h(5, 7) : h(6, 5)
+    state.players[FAR]!.hex = h(9, 5)
+    Object.assign(state, { pending: null, phase: 'Round', round: 1, kickingTeam: 'away', openingKicker: 'away', firstGo: 'home', turnOwner: 'home' })
+    return engine.apply(state, { type: 'activate', playerId: BLITZER, action }).state
+  }
+  const tap = (state: GameState, hex: ReturnType<typeof h>, picked: string | null = null) =>
+    tapHex(state, availableCommands(state), BLITZER, hex, null, { touch: true, previewed: null, picked })
+
+  it('a first tap picks him, rolling nothing', () => {
+    expect(tap(activated('block'), h(6, 5))).toEqual({ pick: ELF })
+  })
+
+  it('a second tap on him sends the block', () => {
+    expect(tap(activated('block'), h(6, 5), ELF)).toEqual({ command: { type: 'block', targetId: ELF }, pick: null })
+  })
+
+  it('in a Blitz, a first tap on one further off picks him and shows the way; a second walks up and then blocks', () => {
+    const state = activated('blitz')
+    const first = tap(state, h(9, 5))
+    expect(first.pick).toBe(FAR)
+    expect(first.preview).toBeDefined()
+    const second = tap(state, h(9, 5), FAR)
+    expect(second.pick).toBeNull()
+    expect(second.thenBlock).toBe(FAR)
+    expect(second.path!.at(-1)).toEqual(first.preview)
+  })
+
+  it('a tap on another opponent moves the pick to him', () => {
+    expect(tap(activated('blitz'), h(9, 5), ELF).pick).toBe(FAR)
+    expect(tap(activated('blitz'), h(5, 7), FAR).pick).toBe(ELF)
+  })
+})

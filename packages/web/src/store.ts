@@ -217,6 +217,8 @@ export type MatchStore = {
   confirm: Confirm | null
   /** Shove or Tackle, chosen with the block's odds (#189): sent when the engine asks, after any Brace. */
   blockChoice: DeclaredChoice['id'] | null
+  /** From v37 (#348): the opponent a first tap picked for a block; a second tap on him blocks. */
+  picked: string | null
   /** Why undo isn't allowed right now, or null if it is. */
   undoReason: string | null
   /** The computer opponent, or null for a hot-seat match. */
@@ -344,7 +346,7 @@ function stretcherLeaves(icons: readonly EventIconAt[], cues: Record<string, Cue
   }))
 }
 
-const idle = { held: null, stage: null as Stage | null, cues: {} as Record<string, Cue>, finale: null as Record<string, Hex> | null, selected: null, infoFaded: false, message: null, aiming: false, leaping: false, controls: false, goMenu: null as Hex | null, confirm: null, blockChoice: null, banner: null, walking: false, ballFlight: null, ballMoving: false, preview: null, route: null, logOpen: false, caption: null, flashes: [], notice: null }
+const idle = { held: null, stage: null as Stage | null, cues: {} as Record<string, Cue>, finale: null as Record<string, Hex> | null, selected: null, infoFaded: false, message: null, aiming: false, leaping: false, controls: false, goMenu: null as Hex | null, confirm: null, blockChoice: null, picked: null as string | null, banner: null, walking: false, ballFlight: null, ballMoving: false, preview: null, route: null, logOpen: false, caption: null, flashes: [], notice: null }
 
 /** The new round's number, half and the team with the initiative; `id` tells one banner from the next. */
 export type Banner = { id: number; round: number; half: number; team: TeamId }
@@ -366,6 +368,19 @@ export function computerToAct(game: GameState | null, computer: Computer | null)
  * activation goes on with nothing to decide, and never a hex while a touch
  * would only preview it: the target is a player, so a tap acts.
  */
+/** The opponent to block once the walk ends (#348): a second tap on one in a Blitz walks up to him first. */
+let walkThenBlock: string | null = null
+
+/** At the end of a walk, the block it was walking to (#348), if he's still on his activation and the engine allows it. */
+function blockAfterWalk(): void {
+  const targetId = walkThenBlock
+  walkThenBlock = null
+  const { game, options } = useMatch.getState()
+  if (!targetId || !game?.activation || game.pending) return
+  const option = options.find((o) => o.available && o.command.type === 'block' && o.command.targetId === targetId)
+  if (option) useMatch.getState().dispatch(option.command)
+}
+
 function tapOn(hex: Hex | undefined): void {
   const { game } = useMatch.getState()
   if (hex && game?.activation && !game.pending) useMatch.getState().tapHex(hex)
@@ -632,6 +647,7 @@ export const useMatch = create<MatchStore>((set, get) => ({
         message: command.type === 'activate' && !computerToAct(game, get().computer) ? activatedHint(next, options) : null,
         confirm: null,
         preview: null,
+        picked: null,
         // Follow the active player; drop the selection when the go moves on. At setup, the next player on the bench (#151).
         selected:
           next.phase === 'Setup'
@@ -657,6 +673,12 @@ export const useMatch = create<MatchStore>((set, get) => ({
     const { game, computer, replay: replaying } = get()
     if (!game || replaying) return
     if (computerToAct(game, computer)) return
+    // From v37 the block's odds were on the board and a second tap sent it (#348): it goes, and rolls when the engine asks.
+    if (command.type === 'block' && game.config.blocking.marginTackle === true) {
+      set({ blockChoice: 'tackle' })
+      get().send(command)
+      return
+    }
     // A block or foul shows its odds first, so the coach can still back out (#180).
     const declared = declaredOdds(game, command)
     if (declared) {
@@ -686,6 +708,7 @@ export const useMatch = create<MatchStore>((set, get) => ({
       if (remaining.length === 0 || !game?.activation || game.pending) {
         if (remaining.length > 0 && game?.activation && game.pending && file) walkOn = { path: remaining, at: file }
         set({ walking: false })
+        if (remaining.length === 0) blockAfterWalk()
         return
       }
       const [next, ...rest] = remaining as [Hex, ...Hex[]]
@@ -703,6 +726,7 @@ export const useMatch = create<MatchStore>((set, get) => ({
       const after = get().file
       if (rest.length === 0 || !get().game?.activation || get().game?.pending) {
         set({ walking: false })
+        if (rest.length === 0) blockAfterWalk()
         return
       }
       set({ walking: true })
@@ -727,6 +751,7 @@ export const useMatch = create<MatchStore>((set, get) => ({
     if (!confirm) return
     get().send(confirm.command)
     if (confirm.then.length > 0) get().walk(confirm.then, true)
+    else blockAfterWalk()
     tapOn(confirm.thenTap)
   },
 
@@ -741,6 +766,7 @@ export const useMatch = create<MatchStore>((set, get) => ({
   },
 
   cancel() {
+    walkThenBlock = null
     set({ confirm: null, aiming: false, leaping: false })
   },
 
@@ -802,6 +828,7 @@ export const useMatch = create<MatchStore>((set, get) => ({
       return
     }
     if (confirm) set({ confirm: null })
+    walkThenBlock = null
     // Tapping the active player opens or closes his controls; any other tap closes them.
     // Down, the tap stands him up instead (#335); tapped again, his controls open.
     const active = game.activation ? game.players[game.activation.playerId]!.hex : null
@@ -816,7 +843,9 @@ export const useMatch = create<MatchStore>((set, get) => ({
       return
     }
     set({ controls: false })
-    const result = tapHex(game, options, selected, hex, aiming ? 'pass' : leaping ? 'leap' : null, { touch, previewed: preview })
+    const result = tapHex(game, options, selected, hex, aiming ? 'pass' : leaping ? 'leap' : null, { touch, previewed: preview, picked: get().picked })
+    // A pick lasts until the next tap (#348): a tap anywhere else drops it.
+    set({ picked: result.pick ?? null })
     // A second tap on him deselects him (#347), unless his stats pop-up has already faded: then it shows it again (#291).
     if (result.select === null && selected && get().infoFaded && game.players[selected]?.hex && hexEquals(game.players[selected]!.hex!, hex)) result.select = selected
     if (result.select !== undefined) set({ selected: result.select, infoFaded: false, ...(result.select !== null && { selectTaps: get().selectTaps + 1 }) })
@@ -836,7 +865,9 @@ export const useMatch = create<MatchStore>((set, get) => ({
       if (after?.activation) set({ preview: hex, message: 'Tap the hex again to move there' })
     }
     if (result.path) {
-      set({ route: routeTo(game, hex) })
+      // In a Blitz, the second tap on an opponent walks him up and then blocks (#348).
+      set({ route: routeTo(game, result.path.at(-1)!) })
+      if (result.thenBlock) walkThenBlock = result.thenBlock
       get().walk(result.path)
     }
   },

@@ -13,6 +13,7 @@ import {
   stepKinds,
   type TeamId,
 } from '@orcball/engine'
+import { blockLabels } from './odds'
 
 // What a tap on the board means, decided only from the engine's command
 // options and reachable hexes, so the UI holds no rules. A tap gives a command
@@ -29,10 +30,25 @@ import {
  * with a command: the path to walk once it's sent (a prone player stands up
  * and goes, #335).
  */
-export type TapResult = { command?: Command; select?: string | null; message?: string; path?: Hex[]; preview?: Hex; follow?: 'path' | 'tap'; then?: Hex[] }
+export type TapResult = {
+  command?: Command
+  select?: string | null
+  message?: string
+  path?: Hex[]
+  preview?: Hex
+  follow?: 'path' | 'tap'
+  then?: Hex[]
+  /** From v37 (#348): the opponent a first tap picked for a block, or null to drop the pick. */
+  pick?: string | null
+  /** With `path` (#348): the opponent to block once he has walked up to him, in a Blitz. */
+  thenBlock?: string
+}
 
-/** How the tap was made: by touch (or pen), and the hex whose path a first tap is showing, if any. */
-export type Pointer = { touch: boolean; previewed: Hex | null }
+/**
+ * How the tap was made: by touch (or pen), the hex whose path a first tap is
+ * showing, if any, and the opponent a first tap picked for a block (#348).
+ */
+export type Pointer = { touch: boolean; previewed: Hex | null; picked?: string | null }
 
 const MOUSE: Pointer = { touch: false, previewed: null }
 
@@ -169,8 +185,14 @@ export function tapHex(
     if (occupant?.id === activeId) return {}
     const stand = standUpOption(options)
     if (occupant) {
+      // From v37 (#348): a first tap on an opponent he could block picks him, showing his odds bigger; a second tap blocks.
+      const label = blockLabels(state).find((l) => l.targetId === occupant.id)
+      if (label) {
+        if (pointer.picked !== occupant.id) return { pick: occupant.id, ...(label.path && { preview: label.path.at(-1)! }) }
+        if (label.path) return { pick: null, path: label.path, thenBlock: occupant.id }
+      }
       const option = find(options, (c) => TARGETED.has(c.type) && 'targetId' in c && c.targetId === occupant.id)
-      if (option) return { command: option.command }
+      if (option) return { command: option.command, ...(label && { pick: null }) }
       // Down, a tap on the player he'd block, foul or hand off to stands him up first, if he could then (#335).
       // Standing up with a roll (Jump Up) isn't tried on a copy, which would give its result away: any opponent will do.
       const rolls = stand?.available && previewRolls(state, stand.command).length > 0
