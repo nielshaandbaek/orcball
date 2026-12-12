@@ -1,6 +1,6 @@
 import { fromColRow, type GameEvent, type GameState, type Hex } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
-import { ballAt, ballSegments, CROWD_PAUSE_MS, flightHeight, flightMs, HOP_MS, KICK_MS, kickHeight, stillSegments, totalMs } from './ballpath'
+import { ballAt, ballSegments, CROWD_PAUSE_MS, flightAngle, flightHeight, flightMs, HOP_MS, KICK_MS, kickHeight, REST_ANGLE, SPIRAL_FRAMES, SPIRAL_TURN_MS, spiralFrame, stillSegments, totalMs } from './ballpath'
 import { tokenCenter } from './geometry'
 
 const h = (col: number, row: number) => fromColRow({ col, row })
@@ -186,5 +186,43 @@ describe('playing the segments', () => {
   it('with reduced motion, one short slide from the start to the end', () => {
     expect(stillSegments(segments)).toEqual([{ kind: 'slide', from: tokenCenter(h(14, 5)), to: tokenCenter(h(2, 5)), ms: 250, height: 0, hex: h(2, 5) }])
     expect(stillSegments([])).toEqual([])
+  })
+})
+
+describe('the ball on its way: angle and spiral (#354)', () => {
+  const seg = (from: [number, number], to: [number, number], height: number) => ({ from: { x: from[0], y: from[1] }, to: { x: to[0], y: to[1] }, height })
+
+  it('a level flight with no arc lies along its way', () => {
+    expect(flightAngle(seg([0, 0], [100, 0], 0), 0.3)).toBeCloseTo(0)
+    expect(flightAngle(seg([0, 0], [100, 100], 0), 0.5)).toBeCloseTo(45)
+  })
+
+  it('the nose rises at the start, is level at the top and dips coming down', () => {
+    const s = seg([0, 0], [100, 0], 25)
+    expect(flightAngle(s, 0)).toBeCloseTo(-45) // up to the right
+    expect(flightAngle(s, 0.5)).toBeCloseTo(0)
+    expect(flightAngle(s, 1)).toBeCloseTo(45)
+  })
+
+  it('flying left the laces stay on top: the angle stays within ±90°', () => {
+    const s = seg([100, 0], [0, 0], 25)
+    expect(flightAngle(s, 0)).toBeCloseTo(45) // nose up to the left
+    expect(flightAngle(s, 0.5)).toBeCloseTo(0)
+    expect(flightAngle(s, 1)).toBeCloseTo(-45)
+    expect(flightAngle(seg([100, 0], [0, 10], 0), 0.5)).toBeGreaterThan(-90)
+  })
+
+  it('a flight going nowhere lies at rest', () => {
+    expect(flightAngle(seg([5, 5], [5, 5], 0), 0.5)).toBe(REST_ANGLE)
+  })
+
+  it('the spiral steps through its frames and loops each turn', () => {
+    const frame = SPIRAL_TURN_MS / SPIRAL_FRAMES
+    expect(spiralFrame(0)).toBe(0)
+    expect(spiralFrame(frame - 1)).toBe(0)
+    expect(spiralFrame(frame)).toBe(1)
+    expect(spiralFrame(SPIRAL_TURN_MS - 1)).toBe(SPIRAL_FRAMES - 1)
+    expect(spiralFrame(SPIRAL_TURN_MS)).toBe(0)
+    expect(spiralFrame(-50)).toBe(0)
   })
 })

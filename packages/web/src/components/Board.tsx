@@ -18,8 +18,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Player } from '@orcball/engine'
 import { BOARD_HEIGHT, BOARD_WIDTH, HEX_SIZE, HEX_WIDTH, hexCenter, hexPoints, tokenCenter } from '../geometry'
 import { canMove, type Route, routeFrom, routeTo, targetHexes } from '../interaction'
-import { ballAt as flightAt, type BallSegment } from '../ballpath'
-import ballSprite from '../../../../art/icons/ball/default.png'
+import { ballAt as flightAt, type BallSegment, flightAngle, REST_ANGLE, SPIRAL_FRAMES, spiralFrame } from '../ballpath'
+import ballSheet from '../../../../art/icons/ball/spiral-sheet.png'
 import { EVENT_ICON_MS, type EventIconAt } from '../effects'
 import { useReducedMotion, useSpriteClock } from '../clock'
 import { FRAMES, frameId, phaseOf, sheetFor, sheetSize, spriteFrame } from '../sprites'
@@ -92,40 +92,43 @@ export function moverOf(game: GameState, selected: string | null): string | null
 /** Size of the ball sprite on the board. */
 const BALL = HEX_SIZE * 1.0
 
-/** How fast the ball spins in the air, in degrees a second; a hop turns it a little. */
-const SPIN_PER_SECOND = 720
+/** A hop turns the ball a little, on top of its spiral (#354). */
 const HOP_SPIN = 120
+
+/** The spiral sheet (#354): SPIRAL_FRAMES frames of FRAME px, SHEET_COLS to a row, read row by row. */
+const FRAME = 128
+const SHEET_COLS = 4
 
 /** The plain ball's radius, as a share of BALL: the size of the circle before the sprite (#110). */
 const PLAIN_BALL_R = 0.24
 
 /**
- * The ball, centred on (x, y) and `size` across: the sprite with players as
- * sprites, a plain circle with players as initials (#337). `spin` turns the
- * sprite; a circle has nothing to turn. `ball` is its data-ball, for the e2e tests.
+ * The ball, centred on (x, y) and `size` across: a frame of the spiral sheet
+ * with players as sprites, a plain circle with players as initials (#337).
+ * `angle` turns the sprite's long axis (#354), at rest like the old diagonal
+ * ball; a circle has nothing to turn. `ball` is its data-ball, for the e2e tests.
  */
-function BallMark({ x, y, size, spin = 0, ball }: { x: number; y: number; size: number; spin?: number; ball: string }) {
+function BallMark({ x, y, size, angle = REST_ANGLE, frame = 0, ball }: { x: number; y: number; size: number; angle?: number; frame?: number; ball: string }) {
   const sprites = usePrefs((s) => s.icons)
   if (!sprites) return <circle className="ball plain" data-ball={ball} cx={x} cy={y} r={size * PLAIN_BALL_R} />
+  const col = frame % SHEET_COLS
+  const row = Math.floor(frame / SHEET_COLS)
+  const rows = Math.ceil(SPIRAL_FRAMES / SHEET_COLS)
   return (
-    <image
-      href={ballSprite}
-      className="ball"
-      data-ball={ball}
-      filter="url(#ball-glow)"
-      x={x - size / 2}
-      y={y - size / 2}
-      width={size}
-      height={size}
-      transform={spin ? `rotate(${spin.toFixed(1)} ${x} ${y})` : undefined}
-    />
+    // The nested <svg> shows one frame of the sheet; the <g> turns it and outlines it (SVG filter, safe in Safari).
+    <g filter="url(#ball-glow)" transform={`rotate(${angle.toFixed(1)} ${x} ${y})`}>
+      <svg x={x - size / 2} y={y - size / 2} width={size} height={size} viewBox={`${col * FRAME} ${row * FRAME} ${FRAME} ${FRAME}`} overflow="hidden">
+        <image href={ballSheet} className="ball" data-ball={ball} data-ball-frame={frame} width={SHEET_COLS * FRAME} height={rows * FRAME} />
+      </svg>
+    </g>
   )
 }
 
 /**
  * The ball on its way (#171): each animation frame, where it is on its
  * segments, how high, and its shadow on the pitch below. In the air it flies
- * in an arc, bigger at the top, and spins; on the ground it hops.
+ * in an arc, bigger at the top, pointing along its way and spiralling (#354);
+ * on the ground it hops, spiralling and turning a little.
  */
 function BallInFlight({ flight }: { flight: { segments: BallSegment[]; start: number } }) {
   const [now, setNow] = useState(() => Date.now())
@@ -144,7 +147,9 @@ function BallInFlight({ flight }: { flight: { segments: BallSegment[]; start: nu
   const { segment, t, at, lift } = where
   const p = 4 * t * (1 - t)
   const scale = segment.kind === 'flight' ? 1 + 0.5 * p : 1
-  const spin = segment.kind === 'hop' ? t * HOP_SPIN : segment.kind === 'slide' || segment.kind === 'pause' ? 0 : (elapsed / 1000) * SPIN_PER_SECOND
+  const still = segment.kind === 'slide' || segment.kind === 'pause'
+  const angle = segment.kind === 'flight' ? flightAngle(segment, t) : segment.kind === 'hop' ? REST_ANGLE + t * HOP_SPIN : REST_ANGLE
+  const frame = still ? 0 : spiralFrame(elapsed)
   const size = BALL * scale
   const hex = segment.hex ? toColRow(segment.hex) : null
   return (
@@ -152,7 +157,7 @@ function BallInFlight({ flight }: { flight: { segments: BallSegment[]; start: nu
       {/* The shadow stays on the pitch, smaller and fainter the higher the ball is. */}
       {lift > 0.5 && <ellipse className="ball-shadow" cx={at.x} cy={at.y + BALL * 0.3} rx={BALL * 0.32 * (1 - 0.35 * p)} ry={BALL * 0.11 * (1 - 0.35 * p)} opacity={0.35 * (1 - 0.5 * p)} />}
       {/* data-ball: the hex it's heading for, or "crowd" while it's off the pitch. */}
-      <BallMark x={at.x} y={at.y - lift} size={size} spin={spin} ball={hex ? `${hex.col},${hex.row}` : 'crowd'} />
+      <BallMark x={at.x} y={at.y - lift} size={size} angle={angle} frame={frame} ball={hex ? `${hex.col},${hex.row}` : 'crowd'} />
     </g>
   )
 }
