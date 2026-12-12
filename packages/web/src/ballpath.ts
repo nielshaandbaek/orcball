@@ -185,3 +185,38 @@ export function ballAt(segments: readonly BallSegment[], elapsed: number): { seg
 }
 
 export const totalMs = (segments: readonly BallSegment[]) => segments.reduce((sum, s) => sum + s.ms, 0)
+
+// The ball's look on its way (#354). The sprite is a sheet of SPIRAL_FRAMES
+// frames of the ball lying level and spinning about its long axis.
+
+/** The frames on the spiral sheet, a full turn, and how long a turn takes. */
+export const SPIRAL_FRAMES = 16
+export const SPIRAL_TURN_MS = 480
+
+/** The ball at rest lies like the old sprite, nose up to the right (#354). */
+export const REST_ANGLE = -41
+
+/** A turn of the long axis brought within ±90°: a ball has no front, so its laces stay on top. */
+function axisAngle(degrees: number): number {
+  let a = ((degrees % 180) + 180) % 180
+  if (a > 90) a -= 180
+  return a
+}
+
+/**
+ * The angle of the ball's long axis `t` into a flight, in SVG degrees
+ * (clockwise from level): along its way on screen, the arc included, so the
+ * nose rises at the start and dips as it comes down.
+ */
+export function flightAngle(segment: Pick<BallSegment, 'from' | 'to' | 'height'>, t: number): number {
+  const vx = segment.to.x - segment.from.x
+  // The screen point is from + (to − from)·t, lifted by height·4t(1−t).
+  const vy = segment.to.y - segment.from.y - segment.height * 4 * (1 - 2 * t)
+  if (vx === 0 && vy === 0) return REST_ANGLE
+  return axisAngle((Math.atan2(vy, vx) * 180) / Math.PI)
+}
+
+/** The spiral frame `elapsed` ms into the ball's way, looping a turn every SPIRAL_TURN_MS. */
+export function spiralFrame(elapsed: number): number {
+  return Math.floor((Math.max(0, elapsed) / SPIRAL_TURN_MS) * SPIRAL_FRAMES) % SPIRAL_FRAMES
+}
