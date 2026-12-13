@@ -1,6 +1,6 @@
-import { apply, createMatch, fromColRow, type GameState, rulesV21, rulesV37 } from '@orcball/engine'
+import { apply, createMatch, fromColRow, type GameState, type Hex, hexEquals, reachableHexes, rulesV10, rulesV11, rulesV21, rulesV37, rulesV40, stepKinds } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
-import { blockLabels, declaredOdds } from './odds'
+import { blockLabels, declaredOdds, routeOdds } from './odds'
 
 const BLITZER = 'home-blitzer-1' // ST 3, Block
 const ORC = 'home-lineman-1'
@@ -164,5 +164,46 @@ describe('blockLabels: the odds by each opponent he could block (#348)', () => {
     const state = round()
     state.config = rulesV37
     expect(blockLabels(apply(state, { type: 'activate', playerId: BLITZER, action: 'move' }).state)).toEqual([])
+  })
+})
+
+describe('routeOdds: the Dodges on a route (#352)', () => {
+  const at = (col: number, row: number) => fromColRow({ col, row })
+  /** The Blitzer on (5,5) on a Move, marked by an Elf on (6,5); a second Elf on `elf2`, standing. */
+  function moving(config = rulesV40, elf2 = at(2, 2)): GameState {
+    const state = round()
+    state.config = config
+    for (const p of Object.values(state.players)) p.skills = []
+    state.players[ELF2]!.status = 'standing'
+    state.players[ELF2]!.hex = elf2
+    return apply(state, { type: 'activate', playerId: BLITZER, action: 'move' }).state
+  }
+  function odds(state: GameState, to: Hex) {
+    const reach = reachableHexes(state, BLITZER).find((r) => hexEquals(r.hex, to))!
+    return { reach, ...routeOdds(state, [state.players[BLITZER]!.hex!, ...reach.path], stepKinds(reach)) }
+  }
+
+  it('one Dodge: its chance on the hex it steps onto, as the engine would roll it', () => {
+    const { reach, dodges, all } = odds(moving(), at(3, 5))
+    expect(dodges).toHaveLength(1)
+    expect(dodges[0]!.hex).toEqual(reach.path[0])
+    expect(dodges[0]!.chance).toBeGreaterThan(0)
+    expect(dodges[0]!.chance).toBeLessThan(1)
+    expect(all).toBeNull()
+  })
+
+  it('two Dodges: each worked out from the hex before it, and the chance of making both', () => {
+    // The second Elf two hexes off: a hex past him takes a second Dodge.
+    const state = moving(rulesV40, at(3, 5))
+    const two = reachableHexes(state, BLITZER).find((r) => r.dodges === 2)!
+    const { reach, dodges, all } = odds(state, two.hex)
+    expect(reach.dodges).toBe(2)
+    expect(dodges).toHaveLength(2)
+    expect(all).toBeCloseTo(dodges[0]!.chance * dodges[1]!.chance)
+  })
+
+  it('from v11 on; none before, where the Dodge still asks', () => {
+    expect(odds(moving(rulesV11), at(3, 5)).dodges).toHaveLength(1)
+    expect(odds(moving(rulesV10), at(4, 6)).dodges).toEqual([])
   })
 })

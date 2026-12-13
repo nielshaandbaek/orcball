@@ -550,8 +550,8 @@ h2 { font-size: 1.1rem; }
 @keyframes hourglass { 0%, 40% { transform: rotate(0deg); } 50%, 90% { transform: rotate(180deg); } 100% { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .computer-turn.thinking { animation: none; } }
 
-/* The odds by each opponent he could block (#348): white with a black outline, the attacker's chance in red. */
-.block-odds { pointer-events: none; }
-.block-odds text { font-weight: 800; fill: #fff; stroke: #000; stroke-width: 3.5px; stroke-linejoin: round; paint-order: stroke; }
+/* The odds on the board, white with a black outline: by each opponent he could block (#348), the attacker's chance in red; and on the route's Dodges (#352). */
+.block-odds, .route-odds { pointer-events: none; }
+.block-odds text, .route-odds text { font-weight: 800; fill: #fff; stroke: #000; stroke-width: 3.5px; stroke-linejoin: round; paint-order: stroke; }
 .block-odds .attacker { fill: #ff5a52; }
 .block-odds .brace { font-size: 0.8em; }

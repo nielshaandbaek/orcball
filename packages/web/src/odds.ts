@@ -1,4 +1,4 @@
-import { type BlockOdds, type Command, dumpOffTargets, type GameState, type Hex, previewBlock, previewFoul, type RollPreview } from '@orcball/engine'
+import { type BlockOdds, type Command, dumpOffTargets, type GameState, type Hex, previewBlock, previewFoul, previewRolls, type RollPreview, type StepKind } from '@orcball/engine'
 
 /**
  * The odds shown before a block or foul is sent (#180): declaring rolls no
@@ -133,4 +133,36 @@ export function blockLabels(state: GameState): BlockLabel[] {
     labels.push({ targetId: opponent.id, hex: opponent.hex, braced: odds.braced !== null, down: p('success'), attackerDown: p('attackerDown') + p('bothDown'), outcomes: marginBar(worst).segments })
   }
   return labels
+}
+
+/** From v11 (#352): the Dodges are sent as the route is walked, with no pop-up; their odds are on the route instead. */
+export function dodgesUnasked(state: GameState): boolean {
+  return state.config.movement.tackleZones === 'dodgeOnLeaving'
+}
+
+/** A Dodge's chance on the hex it steps onto (#352). */
+export type DodgeOdds = { hex: Hex; chance: number }
+
+/**
+ * The odds on a route (#352), from v11 on: the chance of each Dodge, on the
+ * hex it steps onto, worked out as if he stood on the hex before it; and with
+ * more than one Dodge, the chance of making them all (re-rolls left out).
+ * `hexes` starts with his own hex; `steps[i]` is the step onto `hexes[i + 1]`.
+ */
+export function routeOdds(state: GameState, hexes: readonly Hex[], steps: readonly StepKind[]): { dodges: DodgeOdds[]; all: number | null } {
+  const a = state.activation
+  const player = a ? state.players[a.playerId] : null
+  if (!dodgesUnasked(state) || !player || state.pending) return { dodges: [], all: null }
+  const dodges: DodgeOdds[] = []
+  steps.forEach((step, i) => {
+    const from = hexes[i]
+    const to = hexes[i + 1]
+    if (!step.dodge || !from || !to) return
+    // Where he'd stand by then, on his feet; the rest of the position as it is.
+    const there: GameState = { ...state, players: { ...state.players, [player.id]: { ...player, hex: from, status: 'standing' } } }
+    const roll = previewRolls(there, { type: 'move', to, dodge: true }).find((r) => r.test === 'Dodge')
+    if (roll) dodges.push({ hex: to, chance: roll.chance })
+  })
+  const all = dodges.length > 1 ? dodges.reduce((p, d) => p * d.chance, 1) : null
+  return { dodges, all }
 }

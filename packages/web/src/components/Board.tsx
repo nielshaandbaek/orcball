@@ -40,7 +40,7 @@ import {
 import { playerName, tokenLabel } from '../labels'
 import { chalkLines, fillHexes, grassTiles, PITCH_RECT, tileFor } from '../pitch'
 import { usePrefs } from '../prefs'
-import { type BlockLabel, blockLabels } from '../odds'
+import { type BlockLabel, blockLabels, routeOdds } from '../odds'
 import { computerToAct, useMatch } from '../store'
 import { Captions } from './Captions'
 import { CentreBanner } from './CentreBanner'
@@ -366,6 +366,38 @@ function stepClass(step: { dodge: boolean; sprint: boolean }, last: boolean): st
 }
 
 const NO_OPTIONS: never[] = []
+
+/** The size of the odds on the route (#352), as by a block's target (#348). */
+const ROUTE_ODDS_TEXT = HEX_SIZE * 0.42
+
+/**
+ * From v11 (#352): each Dodge's chance on the hex it steps onto, just above
+ * the route's marker; with more than one Dodge, the chance of making them all
+ * under the last hex's marker. White with a black outline (an SVG stroke; no
+ * CSS filters, for Safari), drawn over the players.
+ */
+function RouteOdds({ game, route }: { game: GameState; route: Route }) {
+  const odds = useMemo(() => routeOdds(game, route.hexes, route.steps), [game, route])
+  if (odds.dodges.length === 0) return null
+  const last = hexCenter(route.hexes.at(-1)!)
+  return (
+    <g className="route-odds" aria-hidden="true">
+      {odds.dodges.map(({ hex, chance }) => {
+        const { x, y } = hexCenter(hex)
+        return (
+          <text key={hexKey(hex)} x={x} y={y - 9} fontSize={ROUTE_ODDS_TEXT} textAnchor="middle" data-dodge-odds={`${toColRow(hex).col},${toColRow(hex).row}`}>
+            {pct(chance)}
+          </text>
+        )
+      })}
+      {odds.all !== null && (
+        <text x={last.x} y={last.y + 9 + ROUTE_ODDS_TEXT * 0.75} fontSize={ROUTE_ODDS_TEXT} textAnchor="middle" className="all" data-dodge-odds-all="">
+          all {pct(odds.all)}
+        </text>
+      )}
+    </g>
+  )
+}
 
 /** How far up from his hex the player lies on the stretcher, onto its canvas (#317); tuned by eye. */
 const PATIENT_LIFT = 11
@@ -781,6 +813,7 @@ export function Board() {
             </g>
           )
         })}
+        {path && <RouteOdds game={game} route={path} />}
         <Stretchers list={stretchers} file={file} players={game.players} />
         {ballFlight && <BallInFlight flight={ballFlight} />}
         {/* Not while it's on its way, nor once the scorer celebrates his touchdown with it: it would cover him. */}
