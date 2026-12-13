@@ -113,6 +113,7 @@ export function BoardPrompt() {
     const { label, lines, choices } = confirm.declared
     return (
       <div ref={(el) => keepOnScreen(el)} className={`board-prompt${flip}`} style={style} role="dialog" aria-label={label} data-declare={confirm.command.type}>
+        {game.activation && <PlayerLine playerId={game.activation.playerId} stats={false} />}
         {lines.map((line, i) => (
           <div key={i} className="odds">
             {line}
@@ -145,6 +146,8 @@ export function BoardPrompt() {
     const label = confirm.previews.map((p) => `${p.test} (${Math.round(p.chance * 100)}%)`).join(', then ')
     return (
       <div ref={(el) => keepOnScreen(el)} className={`board-prompt${flip}`} style={style} role="dialog" aria-label={confirm.previews[0]?.test ?? 'Roll'} data-dodge={dodge || undefined} data-one-row="">
+        {/* The player and his action on top (#351), as in his other pop-ups. */}
+        {game.activation && <PlayerLine playerId={game.activation.playerId} stats={false} />}
         <div className="choices">
           <button type="button" className="primary" onClick={go} title={confirm.previews.map(rollSummary).join(' · ')}>
             {label}

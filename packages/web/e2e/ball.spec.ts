@@ -35,6 +35,8 @@ test('a pass flies once it leaves his hands, its shadow on the pitch; a failed o
   // Aimed at the Lineman: a tap on him. No question, just the buttons, the odds on the first (#299, #351).
   await tapPlayer(page, 'home-lineman-1')
   await expect(page.locator('.board-prompt').getByRole('button')).toHaveText([/^Pass \(\d+%\)$/, 'Cancel'])
+  // With the player and his action on top, as in his other pop-ups (#351).
+  await expect(page.locator('.board-prompt .player-line')).toHaveText('Thrower 1: Pass')
   await page.locator('.board-prompt').getByRole('button', { name: /^Pass \(/ }).click()
   // Seed 1: the pass fails and a Momentum re-roll is offered, saying what failed, not the dice (#351). The ball stays in his hands meanwhile.
   await expect(page.locator('.board-prompt')).toContainText('Pass failed!')
