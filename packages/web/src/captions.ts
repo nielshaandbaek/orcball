@@ -81,7 +81,7 @@ export function captionText(caption: Caption, game: GameState, file: MatchFile):
 const ROLL_RESULTS: Record<string, [string, string]> = {
   Dodge: ['Dodge ✓', 'Dodge ✗'],
   Leap: ['Leap ✓', 'Leap ✗'],
-  'Pick-up': ['Picked up', 'Pick-up ✗'],
+  'Pick-up': ['Pick-up ✓', 'Pick-up ✗'],
   Pass: ['Pass ✓', 'Pass ✗'],
   Tackle: ['Tackle ✓', 'Tackle failed'],
 }
@@ -89,7 +89,7 @@ const ROLL_RESULTS: Record<string, [string, string]> = {
 /** A failed roll that waits on a Momentum re-roll hasn't failed yet. */
 const rerollOffered = (after: GameState) => (after.pending?.data as { failed?: unknown } | null | undefined)?.failed !== undefined
 
-/** Results to flash by the players they happened to: rolls, catches, knock-downs. */
+/** Results to flash by the players they happened to: rolls, catches, fumbles. A knock-down isn't one: the label under him says "down" (#353). */
 export function flashesOf(before: GameState, events: readonly GameEvent[], after: GameState): Flash[] {
   const found = new Map<string, string>()
   const actor = before.activation?.playerId ?? null
@@ -105,8 +105,6 @@ export function flashesOf(before: GameState, events: readonly GameEvent[], after
     if (e.type === 'tackleMissChosen' && actor) found.set(actor, `Tackle failed (${e.choice === 'bothDown' ? 'both down' : 'nothing happens'})`)
     if (e.type === 'ballCaught') found.set(e.playerId, 'Caught')
     if (e.type === 'fumbled') found.set(e.playerId, 'Fumble!')
-    // Not over what his failed Tackle came to (#351), which says he's down.
-    if (e.type === 'knockedDown' && !found.get(e.playerId)?.startsWith('Tackle failed')) found.set(e.playerId, 'Down!')
   }
   return [...found].flatMap(([playerId, text]) => {
     const hex = after.players[playerId]?.hex ?? before.players[playerId]?.hex

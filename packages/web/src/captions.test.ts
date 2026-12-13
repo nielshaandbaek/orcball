@@ -74,14 +74,14 @@ describe('captions', () => {
 })
 
 describe('flashes', () => {
-  it('show a Dodge and a knock-down by the player they happened to', () => {
+  it('show a Dodge by the player it happened to; no "Down!", the label under him says so (#353)', () => {
     const state = scene({ [BLITZER]: [8, 5], [CATCHER]: [9, 5] }, [1, 1, 1, 1])
     state.turnOwner = 'away'
     const { flashes } = play(state, [
       { type: 'activate', playerId: CATCHER, action: 'move' },
       { type: 'move', to: fromColRow({ col: 10, row: 5 }), dodge: true },
     ])
-    expect(flashes).toEqual([`${CATCHER}: Down!`])
+    expect(flashes).toEqual([`${CATCHER}: Dodge ✗`])
     const ok = scene({ [BLITZER]: [8, 5], [CATCHER]: [9, 5] }, [9])
     ok.turnOwner = 'away'
     expect(play(ok, [{ type: 'activate', playerId: CATCHER, action: 'move' }, { type: 'move', to: fromColRow({ col: 10, row: 5 }), dodge: true }]).flashes).toEqual([`${CATCHER}: Dodge ✓`])
@@ -162,9 +162,15 @@ describe('a failed Tackle names what it came to (#351)', () => {
 
   it('a push (missed: no turnover), both down, the attacker down, or nothing', () => {
     expect(flashes([tackle('shove')])).toEqual([`${BLITZER}: Tackle missed (push)`])
-    expect(flashes([tackle('bothDown'), { type: 'knockedDown', playerId: BLITZER }, { type: 'knockedDown', playerId: ELF }])).toEqual([`${BLITZER}: Tackle failed (both down)`, `${ELF}: Down!`])
+    expect(flashes([tackle('bothDown'), { type: 'knockedDown', playerId: BLITZER }, { type: 'knockedDown', playerId: ELF }])).toEqual([`${BLITZER}: Tackle failed (both down)`])
     expect(flashes([tackle('attackerDown'), { type: 'knockedDown', playerId: BLITZER }])).toEqual([`${BLITZER}: Tackle failed (attacker down)`])
     expect(flashes([tackle('nothing')])).toEqual([`${BLITZER}: Tackle failed (nothing happens)`])
+  })
+
+  it('a Pick-up reads like the other rolls (#353)', () => {
+    const pickUp = (success: boolean) => ({ type: 'rolled', test: 'Pick-up', success, natural: 1, target: 1, modifiers: [], playerId: BLITZER })
+    expect(flashes([pickUp(true)])).toEqual([`${BLITZER}: Pick-up ✓`])
+    expect(flashes([pickUp(false)])).toEqual([`${BLITZER}: Pick-up ✗`])
   })
 
   it("the defender's call: nothing until he has made it, then what he chose", () => {
