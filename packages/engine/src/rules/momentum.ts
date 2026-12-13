@@ -1,4 +1,4 @@
-import { modifierTotal, type RolledEvent, successChance } from '../dice'
+import { type RolledEvent, successChance } from '../dice'
 import type { RuleContext, RuleModule } from '../engine'
 import type { Json } from '../json'
 import type { DecisionChoice, GameState, PendingDecision, TeamId } from '../state'
