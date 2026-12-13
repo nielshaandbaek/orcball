@@ -165,4 +165,17 @@ describe('Leap for the Dancer (#154)', () => {
     const over = reachableHexes(state, DANCER, { leaps: true }).find((r) => r.hex.q === h(8, 5).q && r.hex.r === h(8, 5).r)
     expect(over).toMatchObject({ path: [h(8, 5)], leapStep: 0, cost: 2, dodges: 1 })
   })
+
+  it('keeps the Leap marked when the way goes on after it (#311)', () => {
+    const state = marked()
+    for (const r of reachableHexes(state, DANCER, { leaps: true })) {
+      // Every step is to a neighbour, except the Leap.
+      const from = [state.players[DANCER]!.hex!, ...r.path]
+      const jumps = r.path.flatMap((hex, i) => (distance(from[i]!, hex) > 1 ? [i] : []))
+      expect(jumps, JSON.stringify(r.path)).toEqual(r.leapStep === undefined ? [] : jumps.filter((i) => i === r.leapStep))
+      if (r.leapStep !== undefined) expect(r.leapStep).toBeLessThan(r.path.length)
+    }
+    // Some ways do go on after their Leap.
+    expect(reachableHexes(state, DANCER, { leaps: true }).some((r) => r.leapStep !== undefined && r.leapStep < r.path.length - 1)).toBe(true)
+  })
 })

@@ -65,6 +65,9 @@ export function moveKey(view: AiView, plan: Plan): string | null {
     // A Leap (v19) is a roll too.
     if (i === plan.leapStep) lastDodge = i + 1
   })
+  // A move that ends on its roll leaves a failure's re-roll question open where
+  // the plan ends, scored as it stands; one that goes on answers it. They don't match (#311).
+  if (lastDodge === plan.path.length) return null
   return `${plan.path
     .slice(0, lastDodge)
     .map((h) => `${h.q},${h.r}`)
