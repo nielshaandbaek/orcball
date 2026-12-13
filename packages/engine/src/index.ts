@@ -14,6 +14,7 @@ export { type BlockOdds, dumpOffTargets, previewBlock, tacklePreview } from './r
 export { previewFoul } from './rules/injury'
 export { LEAP_COST, leapLandings, maxMovement, type Reach, reachableHexes, standUpCost, type StepKind, stepKinds } from './rules/movement'
 export { passBand, possibleInterceptors } from './rules/passing'
+export { TACKLE_RESULTS } from './rules/momentum'
 export { activationIsEmpty } from './rules/round'
 export { hasSkill } from './rules/skills'
 export { blockTotals, countAssists, enemyTackleZones, exertsTackleZone } from './rules/zones'

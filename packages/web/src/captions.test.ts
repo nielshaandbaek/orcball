@@ -1,4 +1,4 @@
-import { apply, type Command, createMatch, forcedRng, fromColRow, type GameState, type MatchFile, rulesV16, seededRng } from '@orcball/engine'
+import { apply, type Command, createMatch, forcedRng, fromColRow, type GameEvent, type GameState, type MatchFile, rulesV16, seededRng } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
 import { type Caption, type CaptionTarget, captionText, flashesOf, nextCaption, noticeOf } from './captions'
 
@@ -147,5 +147,29 @@ describe('centre banners', () => {
     state.teams.home.score = 1
     state.teams.away.score = 1
     expect(noticeOf([{ type: 'matchEnded', score: { home: 1, away: 1 }, winner: 'draw' }], state, file, null)).toMatchObject({ sub: 'A draw, 1–1', team: null, final: true })
+  })
+})
+
+describe('a failed Tackle names what it came to (#351)', () => {
+  /** The Blitzer blocking the Elf, and the events of the Tackle, made up. */
+  function flashes(events: object[], pending: string | null = null): string[] {
+    const before = scene({ [BLITZER]: [7, 5], [ELF]: [8, 5] }, [])
+    before.activation = { playerId: BLITZER, action: 'block' } as GameState['activation']
+    const after = { ...before, pending: pending ? ({ kind: pending, team: 'away', prompt: '', choices: [], data: null } as GameState['pending']) : null }
+    return flashesOf(before, events as GameEvent[], after).map((f) => `${f.playerId}: ${f.text}`)
+  }
+  const tackle = (outcome: string) => ({ type: 'rolled', test: 'Tackle', success: false, natural: 1, target: 1, modifiers: [], playerId: BLITZER, opposed: { attacker: [1], defender: [9], outcome } })
+
+  it('a push, both down, the attacker down, or nothing', () => {
+    expect(flashes([tackle('shove')])).toEqual([`${BLITZER}: Tackle failed (push)`])
+    expect(flashes([tackle('bothDown'), { type: 'knockedDown', playerId: BLITZER }, { type: 'knockedDown', playerId: ELF }])).toEqual([`${BLITZER}: Tackle failed (both down)`, `${ELF}: Down!`])
+    expect(flashes([tackle('attackerDown'), { type: 'knockedDown', playerId: BLITZER }])).toEqual([`${BLITZER}: Tackle failed (attacker down)`])
+    expect(flashes([tackle('nothing')])).toEqual([`${BLITZER}: Tackle failed (nothing happens)`])
+  })
+
+  it("the defender's call: nothing until he has made it, then what he chose", () => {
+    expect(flashes([tackle('defenderWins')], 'blocking.missChoice')).toEqual([])
+    expect(flashes([{ type: 'tackleMissChosen', team: 'away', choice: 'nothing' }])).toEqual([`${BLITZER}: Tackle failed (nothing happens)`])
+    expect(flashes([{ type: 'tackleMissChosen', team: 'away', choice: 'bothDown' }, { type: 'knockedDown', playerId: BLITZER }])).toEqual([`${BLITZER}: Tackle failed (both down)`])
   })
 })

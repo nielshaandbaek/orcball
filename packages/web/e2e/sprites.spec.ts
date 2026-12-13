@@ -202,7 +202,7 @@ test('a failed Dodge: he trips forward and lies face down (#315)', async ({ page
   // Two steps, so the first is a Dodge rather than a Strength Disengage.
   await hex(page, 7, 5).click()
   // From v11 the Dodge goes with no pop-up (#352).
-  await page.getByRole('button', { name: 'Accept the result' }).click()
+  await page.locator('[data-reroll]').getByRole('button', { name: 'Cancel' }).click()
   await expectLog(page, 'Orcs Blitzer 1 is knocked down')
   const sprite = token(page, BLITZER).locator('[data-anim]')
   // Face down for as long as he's down, facing the way he ran.

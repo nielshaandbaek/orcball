@@ -52,7 +52,7 @@ test('rules v26: the Dwarves at home against the Elves; 7 to field, Thick Skull 
   await expect(prompt).toContainText('Frenzy: blocks again if he stays up')
   await prompt.getByRole('button', { name: /^Shove/ }).click()
   // The Elf Lineman could Brace (hot-seat: his coach is asked); he doesn't.
-  await page.locator('[data-kind="blocking.brace"]').getByRole('button', { name: "Don't brace" }).click()
+  await page.locator('[data-kind="blocking.brace"]').getByRole('button', { name: 'Cancel' }).click()
   // First push straight back; he follows by himself, and blocks again: the second push.
   await hex(page, 11, 5).click()
   await expectLog(page, 'Frenzy: Dwarves Troll Slayer 1 blocks Elves Lineman 1 again')

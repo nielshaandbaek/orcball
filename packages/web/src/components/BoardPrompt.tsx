@@ -72,7 +72,6 @@ export function BoardPrompt() {
   const send = useMatch((s) => s.send)
   const go = useMatch((s) => s.confirmGo)
   const confirmBlock = useMatch((s) => s.confirmBlock)
-  const stop = useMatch((s) => s.confirmStop)
   const cancel = useMatch((s) => s.cancel)
   const computer = useMatch((s) => s.computer)
   // A decision the ball brings (a catch) waits until the ball has got there (#161).
@@ -129,7 +128,7 @@ export function BoardPrompt() {
             ))
           ) : (
             <button type="button" className="primary" onClick={go} title={confirm.declared.previews.map(rollSummary).join(' · ')}>
-              {confirm.declared.button ?? label}
+              {confirm.declared.risk ? <RiskLabel label={label} {...confirm.declared.risk} /> : label}
             </button>
           )}
           <button type="button" className="quiet" onClick={cancel}>
@@ -142,31 +141,14 @@ export function BoardPrompt() {
 
   if (confirm) {
     const dodge = confirm.command.type === 'move' && confirm.command.dodge === true
-    const label = confirm.command.type === 'move' ? (dodge ? 'Dodge' : 'Go') : confirm.previews[0]!.test
-    // A Dodge or a Pass just asks, its buttons on one row: the odds are on the button, the target and modifiers in its tooltip (#299).
-    const pass = confirm.command.type === 'pass'
-    const ask = dodge || pass
-    const summaries = confirm.previews.map(rollSummary)
+    // No question (#351): the roll and its odds on the button, e.g. "Pick-up (83%)", the target and modifiers in its tooltip (#299).
+    const label = confirm.previews.map((p) => `${p.test} (${Math.round(p.chance * 100)}%)`).join(', then ')
     return (
-      <div ref={(el) => keepOnScreen(el)} className={`board-prompt${flip}`} style={style} role="dialog" aria-label="Roll" data-dodge={dodge || undefined} data-one-row={pass ? '' : undefined}>
-        {ask ? (
-          <div className="odds">{dodge ? 'Dodge?' : 'Pass?'}</div>
-        ) : (
-          summaries.map((summary, i) => (
-            <div key={i} className="odds">
-              {summary}
-            </div>
-          ))
-        )}
+      <div ref={(el) => keepOnScreen(el)} className={`board-prompt${flip}`} style={style} role="dialog" aria-label={confirm.previews[0]?.test ?? 'Roll'} data-dodge={dodge || undefined} data-one-row="">
         <div className="choices">
-          <button type="button" className="primary" onClick={go} title={ask ? summaries.join(' · ') : undefined}>
-            {label} ({confirm.previews.map((p) => `${Math.round(p.chance * 100)}%`).join(', then ')})
+          <button type="button" className="primary" onClick={go} title={confirm.previews.map(rollSummary).join(' · ')}>
+            {label}
           </button>
-          {confirm.stopInstead && (
-            <button type="button" onClick={stop}>
-              Stop here
-            </button>
-          )}
           <button type="button" className="quiet" onClick={cancel}>
             Cancel
           </button>
@@ -222,6 +204,20 @@ export function BoardPrompt() {
         </div>
       )}
     </div>
+  )
+}
+
+/**
+ * A Foul's button text (#351): "Foul (42%/20%)", the chance of breaking the
+ * armour, then in red the chance of the fouler being ejected, as by a block's
+ * target (#348).
+ */
+function RiskLabel({ label, armour, ejected }: { label: string; armour: number; ejected: number }) {
+  const pct = (p: number) => `${Math.round(p * 100)}%`
+  return (
+    <span aria-label={`${label}: armour broken ${pct(armour)}, ejected ${pct(ejected)}`}>
+      {label} ({pct(armour)}/<span className="risk">{pct(ejected)}</span>)
+    </span>
   )
 }
 
@@ -541,8 +537,8 @@ function PlayerPrompt({ hex, kind }: { hex: Hex; kind: 'actions' | 'activation' 
   )
 }
 
-/** Decisions whose buttons say it all (#300): the push's arrows, Follow up or Stay. The question stays as the dialog's name. */
-const SELF_EVIDENT = new Set(['blocking.push', 'blocking.followUp'])
+/** Decisions whose buttons say it all (#300): the push's arrows, Follow up or Stay, Brace or not, Catch or let it bounce (#351). The question stays as the dialog's name. */
+const SELF_EVIDENT = new Set(['blocking.push', 'blocking.followUp', 'blocking.brace', 'ball.catchOrLeave'])
 
 /**
  * The End activation button to show: greyed out with its reason as in the

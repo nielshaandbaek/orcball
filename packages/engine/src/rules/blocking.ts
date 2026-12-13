@@ -592,7 +592,7 @@ function askMissChoice(ctx: RuleContext, block: BlockData): void {
   ctx.ask({
     kind: 'blocking.missChoice',
     team: ctx.state.players[block.defenderId]!.team,
-    prompt: ctx.state.config.blocking.marginTackle ? 'Block beaten by 2' : 'Tackle missed',
+    prompt: 'Tackle failed',
     choices: [
       { id: 'bothDown', label: 'Both down' },
       { id: 'nothing', label: 'Nothing happens' },
@@ -642,8 +642,8 @@ function offerDumpOff(ctx: RuleContext, block: BlockData, tackle: boolean | null
   ctx.ask({
     kind: DUMP_OFF,
     team: defender.team,
-    prompt: 'Dump-Off?',
-    choices: [...targets.map((p) => ({ id: p.id, label: p.id, hex: p.hex! })), { id: 'keep', label: 'Keep it' }],
+    prompt: 'Select dump-off player',
+    choices: [...targets.map((p) => ({ id: p.id, label: p.id, hex: p.hex! })), { id: 'keep', label: 'Cancel' }],
     data: { block, tackle } satisfies DumpOffData,
   })
   return true
@@ -663,15 +663,15 @@ function offerBraceOrChoose(ctx: RuleContext, data: BlockData): void {
   const defender = state.players[data.defenderId]!
   const { attack, defence } = data
   if (!canBrace(defender)) return askShoveOrTackle(ctx, data)
-  const braced = Math.round(tacklePreview(state, attack, defence + 1, { ...data, braced: true }).chance * 100)
+  const pct = (skills: BlockSkills, against: number) => Math.round(tacklePreview(state, attack, against, skills).chance * 100)
   ctx.ask({
     kind: 'blocking.brace',
     team: defender.team,
-    // What the attacker is left with if he Braces (#189); v37 has no Shove choice.
-    prompt: state.config.blocking.marginTackle ? `Brace? Block (${braced}% down)` : `Brace? Shove (${shoveOdds(state, { ...data, defence: defence + 1 })}), Tackle (${braced}%)`,
+    prompt: 'Brace?',
+    // The chance he goes down, without the Brace and with it (#351).
     choices: [
-      { id: 'brace', label: 'Brace (+1)' },
-      { id: 'no', label: "Don't brace" },
+      { id: 'brace', label: `Brace (${pct(data, defence)}% → ${pct({ ...data, braced: true }, defence + 1)}% down)` },
+      { id: 'no', label: 'Cancel' },
     ],
     data,
   })

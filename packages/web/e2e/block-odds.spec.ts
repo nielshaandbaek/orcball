@@ -37,7 +37,7 @@ async function start(page: Page, elf: [number, number]): Promise<void> {
 
 /** The defender's coach is asked about his Brace (hot-seat): he doesn't. */
 async function noBrace(page: Page): Promise<void> {
-  await page.locator('[data-kind="blocking.brace"]').getByRole('button', { name: "Don't brace" }).click()
+  await page.locator('[data-kind="blocking.brace"]').getByRole('button', { name: 'Cancel' }).click()
 }
 
 test('a Block: the odds by the opponent, and a tap blocks with no pop-up (#348)', async ({ page }) => {

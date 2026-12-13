@@ -41,7 +41,7 @@ export function spendReroll(ctx: RuleContext, team: TeamId): void {
 
 const REROLL_CHOICES: DecisionChoice[] = [
   { id: 'reroll', label: 'Re-roll (1 Momentum)' },
-  { id: 'accept', label: 'Accept the result' },
+  { id: 'accept', label: 'Cancel' },
 ]
 
 /** The natural roll a test needed (#302): a 1 always fails and a 10 always passes, so 2+ at best and 10 at worst. */
@@ -51,6 +51,21 @@ export function needed(event: RolledEvent): string {
 }
 
 type RerollData = { failed: RolledEvent; data: Json }
+
+/** What a failed Tackle comes to (#351), by its outcome, for the re-roll offer and the board's flash. */
+export const TACKLE_RESULTS: Record<string, string> = {
+  shove: 'push',
+  nothing: 'nothing happens',
+  defenderWins: 'defender chooses',
+  bothDown: 'both down',
+  attackerDown: 'attacker down',
+}
+
+/** The re-roll offer's question (#351): "Dodge failed!", or "Tackle failed (push)!" with the result it stands at. */
+export function failedText(failed: RolledEvent): string {
+  const result = failed.opposed ? TACKLE_RESULTS[failed.opposed.outcome] : undefined
+  return result ? `${failed.test} failed (${result})!` : `${failed.test} failed!`
+}
 
 /**
  * After a failed roll, offer the team a Momentum re-roll as a pending
@@ -67,9 +82,8 @@ export function offerReroll(
   ctx.ask({
     kind: offer.kind,
     team: offer.team,
-    prompt: offer.failed.opposed
-      ? `Tackle failed (${offer.failed.natural + modifierTotal(offer.failed.modifiers)} against ${offer.failed.target}).`
-      : `${offer.failed.test} failed (rolled ${offer.failed.natural}, needed ${needed(offer.failed)}).`,
+    // What failed, not the dice (#351); a Tackle says what it comes to if he doesn't re-roll.
+    prompt: failedText(offer.failed),
     choices: REROLL_CHOICES,
     data: payload,
   })

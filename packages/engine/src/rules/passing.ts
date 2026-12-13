@@ -178,7 +178,7 @@ function startPass(ctx: RuleContext, data: PassData): void {
   ctx.ask({
     kind: 'passing.chooseInterceptor',
     team: candidates[0]!.team,
-    prompt: 'Who tries to intercept?',
+    prompt: 'Select intercepting player',
     choices: candidates.map((p) => ({ id: p.id, label: p.id, hex: p.hex! })),
     data,
   })

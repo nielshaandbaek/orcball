@@ -32,15 +32,16 @@ test('a pass flies once it leaves his hands, its shadow on the pitch; a failed o
   // While aiming, only Cancel: no End activation to tap by mistake (#299).
   const activation = page.locator('[data-player-prompt="activation"]')
   await expect(activation.getByRole('button')).toHaveText(['Cancel'])
-  // Aimed at the Lineman: a tap on him. The pop-up just asks; the odds are on its button (#299).
+  // Aimed at the Lineman: a tap on him. No question, just the buttons, the odds on the first (#299, #351).
   await tapPlayer(page, 'home-lineman-1')
-  await expect(page.locator('.board-prompt .odds')).toHaveText(['Pass?'])
+  await expect(page.locator('.board-prompt').getByRole('button')).toHaveText([/^Pass \(\d+%\)$/, 'Cancel'])
   await page.locator('.board-prompt').getByRole('button', { name: /^Pass \(/ }).click()
-  // Seed 1: the pass fails and a Momentum re-roll is offered. The ball stays in his hands meanwhile.
-  await expect(page.locator('.board-prompt')).toContainText('Re-roll')
+  // Seed 1: the pass fails and a Momentum re-roll is offered, saying what failed, not the dice (#351). The ball stays in his hands meanwhile.
+  await expect(page.locator('.board-prompt')).toContainText('Pass failed!')
+  await expect(page.locator('.board-prompt').getByRole('button')).toHaveText(['Re-roll (1 Momentum)', 'Cancel'])
   expect(await page.evaluate(() => (window as unknown as { phases: string[] }).phases)).toEqual(['rest'])
   // Taking the failure: the inaccurate pass scatters in the air, so it flies straight to where the scatters end.
-  await page.locator('.board-prompt').getByRole('button', { name: 'Accept the result' }).click()
+  await page.locator('.board-prompt').getByRole('button', { name: 'Cancel' }).click()
   await expect(page.locator('[data-ball-phase="flight"]')).toHaveCount(1)
   await ballLanded(page)
   await expectLog(page, 'The ball scatters')

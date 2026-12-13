@@ -5,7 +5,7 @@ import { type BlockOdds, type Command, dumpOffTargets, type GameState, type Hex,
  * dice, so the engine's roll preview is empty and the coach would only see
  * them once it's too late to back out. `label` names the button that sends it.
  */
-export type Declared = { label: string; lines: string[]; previews: RollPreview[]; choices?: DeclaredChoice[]; button?: string; bars?: OddsBar[] }
+export type Declared = { label: string; lines: string[]; previews: RollPreview[]; choices?: DeclaredChoice[]; bars?: OddsBar[]; risk?: { armour: number; ejected: number } }
 
 /**
  * One result of a block and its chance, a segment of an odds bar (#334).
@@ -99,9 +99,8 @@ export function declaredOdds(game: GameState, command: Command): Declared | null
   if (command.type === 'foul') {
     const odds = previewFoul(game, command.targetId)
     if (!odds) return null
-    // Kept short: the chance of breaking the armour on the button, the fouler's risk on the line (the rest in the button's tooltip).
-    const pct = (p: number) => `${Math.round(p * 100)}%`
-    return { label: 'Foul', lines: [`Foul: Ejected (${pct(odds.ejected)})`], previews: [odds.armour], button: `Foul (${pct(odds.armour.chance)})` }
+    // No question (#351): the button reads "Foul (42%/20%)", the chance of breaking the armour, then of the fouler being ejected (in red).
+    return { label: 'Foul', lines: [], previews: [odds.armour], risk: { armour: odds.armour.chance, ejected: odds.ejected } }
   }
   return null
 }

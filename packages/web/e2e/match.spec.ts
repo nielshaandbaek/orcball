@@ -228,8 +228,10 @@ test('see the odds of a foul before kicking: armour and ejection (#180)', async 
   await expect(page.locator('.card.active')).toContainText('MA used 2 of 5') // there, his walk done
   await tapPlayer(page, ELF)
   const foul = page.locator('[data-declare="foul"]')
-  await expect(foul.locator('.odds')).toHaveText(['Foul: Ejected (20%)'])
-  await expect(foul.getByRole('button', { name: 'Foul (40%)' })).toBeVisible()
+  // No question (#351): the armour broken, then the fouler ejected, in red.
+  await expect(foul.locator('.odds')).toHaveCount(0)
+  await expect(foul.getByRole('button')).toHaveText(['Foul (40%/20%)', 'Cancel'])
+  await expect(foul.locator('.risk')).toHaveText('20%')
   await foul.getByRole('button', { name: 'Cancel' }).click()
   await inLog(page, (lines) => expect(lines).not.toContainText('fouls'))
   await tapPlayer(page, ELF)
@@ -319,8 +321,9 @@ test('rules v12: an Elf Lineman Braces against the Blitzer', async ({ page }) =>
   await expect(prompt.locator('.odds')).toHaveText(['Block: ST 3 against 3', 'With Brace: Shove (N/A), Tackle (50%)'])
   // The Orcs choose Shove; the Elves are asked about the Brace before it's sent (#189).
   await declare(page, 'Shove')
-  await expect(prompt).toContainText('Brace? Shove (N/A), Tackle (50%)')
-  await prompt.getByRole('button', { name: 'Brace (+1)' }).click()
+  // Just the buttons (#351): his chance of going down, without the Brace and with it.
+  await expect(prompt.getByRole('button')).toHaveText(['Brace (60% → 50% down)', 'Cancel'])
+  await prompt.getByRole('button', { name: /^Brace/ }).click()
   // 3 against 4: no Shove, so the Orcs are asked again; the Blitzer's Block cancels the −1, so the Tackle is 50%.
   await expect(page.locator('.message')).toHaveText('He braced: too weak to Shove now')
   await expect(prompt).toContainText('Braced: ST 3 against 4')
