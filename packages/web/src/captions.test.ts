@@ -160,8 +160,8 @@ describe('a failed Tackle names what it came to (#351)', () => {
   }
   const tackle = (outcome: string) => ({ type: 'rolled', test: 'Tackle', success: false, natural: 1, target: 1, modifiers: [], playerId: BLITZER, opposed: { attacker: [1], defender: [9], outcome } })
 
-  it('a push, both down, the attacker down, or nothing', () => {
-    expect(flashes([tackle('shove')])).toEqual([`${BLITZER}: Tackle failed (push)`])
+  it('a push (missed: no turnover), both down, the attacker down, or nothing', () => {
+    expect(flashes([tackle('shove')])).toEqual([`${BLITZER}: Tackle missed (push)`])
     expect(flashes([tackle('bothDown'), { type: 'knockedDown', playerId: BLITZER }, { type: 'knockedDown', playerId: ELF }])).toEqual([`${BLITZER}: Tackle failed (both down)`, `${ELF}: Down!`])
     expect(flashes([tackle('attackerDown'), { type: 'knockedDown', playerId: BLITZER }])).toEqual([`${BLITZER}: Tackle failed (attacker down)`])
     expect(flashes([tackle('nothing')])).toEqual([`${BLITZER}: Tackle failed (nothing happens)`])

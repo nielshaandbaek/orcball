@@ -1,4 +1,4 @@
-import { type ActionType, type Command, type GameEvent, type GameState, type Hex, hexEquals, type MatchFile, TACKLE_RESULTS, type TeamId, toColRow } from '@orcball/engine'
+import { type ActionType, type Command, type GameEvent, type GameState, type Hex, hexEquals, type MatchFile, tackleOutcomeText, type TeamId, toColRow } from '@orcball/engine'
 import { ACTION_NAMES, playerName } from './labels'
 
 // Saying what's happening (#126), worked out per command from the state
@@ -99,8 +99,7 @@ export function flashesOf(before: GameState, events: readonly GameEvent[], after
         // A failed Tackle says what it came to (#351); the defender's call, once he has made it.
         const outcome = e.opposed?.outcome
         if (outcome === 'defenderWins' || after.pending?.kind === 'blocking.missChoice') continue
-        const result = outcome ? TACKLE_RESULTS[outcome] : undefined
-        found.set(actor, result ? `Tackle failed (${result})` : 'Tackle failed')
+        found.set(actor, (outcome && tackleOutcomeText(outcome)) || 'Tackle failed')
       } else found.set(actor, ROLL_RESULTS[e.test]![e.success ? 0 : 1])
     }
     if (e.type === 'tackleMissChosen' && actor) found.set(actor, `Tackle failed (${e.choice === 'bothDown' ? 'both down' : 'nothing happens'})`)

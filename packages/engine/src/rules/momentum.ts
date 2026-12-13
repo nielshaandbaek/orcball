@@ -52,19 +52,29 @@ export function needed(event: RolledEvent): string {
 
 type RerollData = { failed: RolledEvent; data: Json }
 
-/** What a failed Tackle comes to (#351), by its outcome, for the re-roll offer and the board's flash. */
-export const TACKLE_RESULTS: Record<string, string> = {
-  shove: 'push',
+/** What a failed Tackle comes to (#351), by its outcome. */
+const TACKLE_RESULTS: Record<string, string> = {
   nothing: 'nothing happens',
   defenderWins: 'defender chooses',
   bothDown: 'both down',
   attackerDown: 'attacker down',
 }
 
-/** The re-roll offer's question (#351): "Dodge failed!", or "Tackle failed (push)!" with the result it stands at. */
-export function failedText(failed: RolledEvent): string {
-  const result = failed.opposed ? TACKLE_RESULTS[failed.opposed.outcome] : undefined
-  return result ? `${failed.test} failed (${result})!` : `${failed.test} failed!`
+/**
+ * A Tackle that didn't succeed, by its outcome (#351), for the re-roll offer
+ * and the board's flash: "Tackle missed (push)", since a push is no turnover,
+ * else "Tackle failed (both down)" and so on; null for an outcome it doesn't name.
+ */
+export function tackleOutcomeText(outcome: string): string | null {
+  if (outcome === 'shove') return 'Tackle missed (push)'
+  const result = TACKLE_RESULTS[outcome]
+  return result ? `Tackle failed (${result})` : null
+}
+
+/** The re-roll offer's question (#351): "Dodge failed!", or for a Tackle what it stands at, e.g. "Tackle missed (push)!". */
+function failedText(failed: RolledEvent): string {
+  const tackle = failed.opposed ? tackleOutcomeText(failed.opposed.outcome) : null
+  return tackle ? `${tackle}!` : `${failed.test} failed!`
 }
 
 /**
