@@ -1,5 +1,6 @@
 import { TEAM_SIDES } from '@orcball/engine'
-import { useEffect, useState } from 'react'
+import { type FormEvent, useEffect, useState } from 'react'
+import { choicesFor, rosterOf, sideOf, slotsOf, useFormations } from '../formations'
 import { playerName, skillsText } from '../labels'
 import { useMatch } from '../store'
 import { ReasonButton } from './ReasonButton'
@@ -63,6 +64,7 @@ export function SetupPanel({ overlay = false }: { overlay?: boolean }) {
           </li>
         ))}
       </ul>
+      <FormationRow key={`${team}-${kicking}`} onPitch={onPitch} />
       <div className="row">
         {unplace && (
           <button type="button" onClick={() => send(unplace.command)}>
@@ -81,5 +83,88 @@ export function SetupPanel({ overlay = false }: { overlay?: boolean }) {
         )}
       </div>
     </section>
+  )
+}
+
+/**
+ * Formations (#360): set the team up in a saved formation, or one of the
+ * computer's (a preset), in one go; save the setup as it stands by name;
+ * delete a saved one. Only those for this roster and this side of the
+ * kick-off are listed.
+ */
+function FormationRow({ onPitch }: { onPitch: number }) {
+  const game = useMatch((s) => s.game)!
+  const setUpIn = useMatch((s) => s.setUpIn)
+  const { saved, save, remove } = useFormations()
+  const [chosen, setChosen] = useState('')
+  const [naming, setNaming] = useState(false)
+  const [name, setName] = useState('')
+  const [note, setNote] = useState<string | null>(null)
+  const team = game.turnOwner
+  const roster = rosterOf(game, team)
+  const side = sideOf(game, team)
+  const choices = choicesFor(saved, roster, side)
+  const picked = choices.find((c) => c.id === chosen) ?? null
+
+  const use = () => {
+    if (!picked) return
+    const { placed, of } = setUpIn(picked.slots)
+    setNote(placed === of ? null : `${placed} of ${of} placed: place the rest by hand`)
+  }
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    const trimmed = name.trim()
+    if (!trimmed || !roster) return
+    save({ name: trimmed, roster, side, slots: slotsOf(game, team) })
+    setNaming(false)
+    setName('')
+    setNote(`Saved "${trimmed}"`)
+  }
+
+  if (naming) {
+    return (
+      <form className="row formations" onSubmit={submit} data-formation-save>
+        <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Formation name" aria-label="Formation name" autoFocus maxLength={40} />
+        <button type="submit" className="primary" disabled={!name.trim()}>
+          Save
+        </button>
+        <button type="button" className="quiet" onClick={() => setNaming(false)}>
+          Cancel
+        </button>
+      </form>
+    )
+  }
+  return (
+    <div className="formations" data-formations>
+      <div className="row">
+        <select value={chosen} onChange={(e) => setChosen(e.target.value)} aria-label="Formation">
+          <option value="">Formation…</option>
+          {choices.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.preset ? `${c.name} (preset)` : c.name}
+            </option>
+          ))}
+        </select>
+        <button type="button" disabled={!picked} onClick={use}>
+          Use
+        </button>
+        {picked && !picked.preset && (
+          <button
+            type="button"
+            className="quiet"
+            onClick={() => {
+              remove(picked.id)
+              setChosen('')
+            }}
+          >
+            Delete
+          </button>
+        )}
+        <button type="button" className="quiet" disabled={onPitch === 0 || !roster} onClick={() => setNaming(true)}>
+          Save formation
+        </button>
+      </div>
+      {note && <p className="hint">{note}</p>}
+    </div>
   )
 }
