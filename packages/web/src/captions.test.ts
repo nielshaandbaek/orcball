@@ -1,6 +1,6 @@
 import { apply, type Command, createMatch, forcedRng, fromColRow, type GameEvent, type GameState, type MatchFile, rulesV16, seededRng } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
-import { type Caption, type CaptionTarget, captionText, flashesOf, nextCaption, noticeOf } from './captions'
+import { type Caption, captionText, flashesOf, nextCaption, noticeOf } from './captions'
 
 const BLITZER = 'home-blitzer-1'
 const THROWER = 'home-thrower-1'
@@ -24,14 +24,14 @@ function scene(placements: Record<string, [number, number]>, faces: number[], ca
 }
 
 /** Send the commands one by one; the caption and its text after each, and every flash. */
-function play(state: GameState, commands: Command[], computerTarget: CaptionTarget | null = null) {
+function play(state: GameState, commands: Command[]) {
   let caption: Caption | null = null
   const texts: (string | null)[] = []
   const flashes: string[] = []
   for (const command of commands) {
     const { state: after, events } = apply(state, command)
-    caption = nextCaption(caption, state, command, events, after, command.type === 'activate' ? computerTarget : null)
-    texts.push(caption && captionText(caption, after, file))
+    caption = nextCaption(caption, command, events, after)
+    texts.push(caption && captionText(caption))
     flashes.push(...flashesOf(state, events, after).map((f) => `${f.playerId}: ${f.text}`))
     state = after
   }
@@ -46,21 +46,16 @@ describe('captions', () => {
     { type: 'decide', choice: 'tackle' },
   ]
 
-  it('name the action, then the target once chosen, and keep it through the block (#353)', () => {
+  it('name the plain action, with no target, and keep it through the block (#353)', () => {
     const { texts } = play(scene({ [BLITZER]: [7, 5], [ELF]: [9, 5] }, [9, 1, 1]), blitz)
-    expect(texts.slice(0, 4)).toEqual(['Blitz', 'Blitz', 'Blitz → Thrower 1', 'Blitz → Thrower 1'])
+    expect(texts.slice(0, 4)).toEqual(['Blitz', 'Blitz', 'Blitz', 'Blitz'])
   })
 
   it('flash a Shove for a moment, by the attacker', () => {
     const shove = [...blitz.slice(0, 3), { type: 'decide', choice: 'shove' } as Command]
     const { texts, flashes } = play(scene({ [BLITZER]: [7, 5], [ELF]: [9, 5] }, [9, 1, 1]), shove)
-    expect(texts[3]).toBe('Blitz → Thrower 1')
+    expect(texts[3]).toBe('Blitz')
     expect(flashes).toContain(`${BLITZER}: Shove`)
-  })
-
-  it("name the computer's target from the start, from its plan", () => {
-    const { texts } = play(scene({ [BLITZER]: [7, 5], [ELF]: [9, 5] }, [9, 1, 1]), blitz.slice(0, 2), { playerId: ELF })
-    expect(texts).toEqual(['Blitz → Thrower 1', 'Blitz → Thrower 1'])
   })
 
   it('go when the activation ends or is cancelled', () => {
@@ -69,14 +64,6 @@ describe('captions', () => {
       { type: 'cancelActivation' },
     ])
     expect(texts).toEqual(['Move', null])
-  })
-
-  it('name a pass by the player at the target, or by the hex', () => {
-    const state = scene({ [THROWER]: [5, 5], [BLITZER]: [9, 5] }, [9, 9, 9, 9], THROWER)
-    const { texts } = play(state, [{ type: 'activate', playerId: THROWER, action: 'pass' }], { hex: fromColRow({ col: 9, row: 5 }) })
-    expect(texts).toEqual(['Pass → Blitzer 1'])
-    const empty = play(scene({ [THROWER]: [5, 5] }, [], THROWER), [{ type: 'activate', playerId: THROWER, action: 'pass' }], { hex: fromColRow({ col: 9, row: 3 }) })
-    expect(empty.texts).toEqual(['Pass → (9, 3)'])
   })
 })
 

@@ -60,7 +60,7 @@ test('play against the computer at Novice', async ({ page }) => {
 
   expect(sawComputerTurn).toBe(true)
   expect([...captions].filter(Boolean).length).toBeGreaterThan(0)
-  for (const text of captions) if (text) expect(text).toMatch(/^(Move|Block|Blitz|Pass|Hand-off|Foul)( → .+)?$|^(Shove|Tackle.*)$/)
+  for (const text of captions) if (text) expect(text).toMatch(/^(Move|Block|Blitz|Pass|Hand-off|Foul)$/)
   await inLog(page, async (lines) => {
     await expect(lines.locator('li', { hasText: ORC_ACTIVATION })).not.toHaveCount(0)
     const reasons = lines.locator('li.reason')

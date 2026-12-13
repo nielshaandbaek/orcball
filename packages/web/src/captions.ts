@@ -1,17 +1,15 @@
-import { type ActionType, type Command, type GameEvent, type GameState, type Hex, hexEquals, type MatchFile, tackleOutcomeText, type TeamId, toColRow } from '@orcball/engine'
+import { type ActionType, type Command, type GameEvent, type GameState, type Hex, type MatchFile, tackleOutcomeText, type TeamId } from '@orcball/engine'
 import { ACTION_NAMES, playerName } from './labels'
 
 // Saying what's happening (#126), worked out per command from the state
 // before it, its events and the state after:
-// - a caption by the acting player: the action and its target, and nothing
-//   else, so it never keeps a result hanging over him (#353);
+// - a caption by the acting player: the plain action, and nothing else, so it
+//   never keeps a target or a result hanging over him (#353);
 // - roll results, and a Shove, flashed for a moment by the player they
 //   happened to;
 // - centre banners for the big moments, and for the computer's Wait.
 
-/** Who or where an action is aimed at. */
-export type CaptionTarget = { playerId: string } | { hex: Hex }
-export type Caption = { playerId: string; action: ActionType; target: CaptionTarget | null }
+export type Caption = { playerId: string; action: ActionType }
 export type Flash = { playerId: string; text: string; hex: Hex }
 /**
  * `team` colours it (null for a draw); `score` is a line under `sub`, as
@@ -32,44 +30,17 @@ export const FLASH_MS = 1_400
 /** How long the computer holds after starting an activation, so its caption can be read first. */
 export const ACTIVATION_HOLD_MS = 1_000
 
-/**
- * The caption after a command: a new one when a player activates (with the
- * computer's target, which it knows from its plan), the target filled in when
- * it's chosen, gone when the activation is over.
- */
-export function nextCaption(
-  caption: Caption | null,
-  _before: GameState,
-  command: Command,
-  events: readonly GameEvent[],
-  after: GameState,
-  computerTarget: CaptionTarget | null = null,
-): Caption | null {
+/** The caption after a command: a new one when a player activates, gone when the activation is over. */
+export function nextCaption(caption: Caption | null, command: Command, events: readonly GameEvent[], after: GameState): Caption | null {
   let next = caption
-  for (const e of events) {
-    if (e.type === 'activated') next = { playerId: e.playerId, action: e.action, target: computerTarget }
-    if (!next) continue
-    if (e.type === 'blockDeclared' && e.attackerId === next.playerId) next = { ...next, target: { playerId: e.defenderId } }
-    if (e.type === 'handedOff' && e.playerId === next.playerId) next = { ...next, target: { playerId: e.toId } }
-    if (e.type === 'fouled' && e.playerId === next.playerId) next = { ...next, target: { playerId: e.targetId } }
-    if (e.type === 'passed' && e.playerId === next.playerId) next = { ...next, target: { hex: e.target } }
-  }
+  for (const e of events) if (e.type === 'activated') next = { playerId: e.playerId, action: e.action }
   if (command.type === 'endActivation' || command.type === 'cancelActivation') return null
   return after.activation?.playerId === next?.playerId ? next : null
 }
 
-/** The caption's words: "Blitz → Catcher 1". */
-export function captionText(caption: Caption, game: GameState, file: MatchFile): string {
-  const action = ACTION_NAMES[caption.action]
-  if (!caption.target) return action
-  if ('playerId' in caption.target) {
-    const target = game.players[caption.target.playerId]
-    return target ? `${action} → ${playerName(file, target)}` : action
-  }
-  const hex = caption.target.hex
-  const there = Object.values(game.players).find((p) => p.hex && hexEquals(p.hex, hex))
-  const { col, row } = toColRow(hex)
-  return `${action} → ${there ? playerName(file, there) : `(${col}, ${row})`}`
+/** The caption's words: the action, as "Blitz". */
+export function captionText(caption: Caption): string {
+  return ACTION_NAMES[caption.action]
 }
 
 const ROLL_RESULTS: Record<string, [string, string]> = {
