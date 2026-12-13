@@ -66,7 +66,8 @@ describe('Brace (v12)', () => {
     expect(state.pending).toMatchObject({ kind: 'blocking.brace', team: 'away' })
     expect(state.pending!.choices.map((c) => c.id)).toEqual(['brace', 'no'])
     // What the Blitzer is left with if he Braces (#189): 3 against 4, no Shove, Tackle 50%.
-    expect(state.pending!.prompt).toBe('Brace? Shove (N/A), Tackle (50%)')
+    // The chance he goes down, without the Brace and with it (#351).
+    expect(state.pending!.choices.map((c) => c.label)).toEqual(['Brace (60% → 50% down)', 'Cancel'])
   })
 
   it('Bracing adds 1 to his total and uses up his activation', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { needed } from './momentum'
+import { needed, tackleOutcomeText } from './momentum'
 import { loadRuleConfig, rulesV32 } from '../config'
 import { createMatch } from '../match'
 
@@ -35,5 +35,16 @@ describe('the re-roll offer says what was needed (#302)', () => {
     expect(needed(failed(6, -2, 1))).toBe('7+')
     expect(needed(failed(6, 6))).toBe('2+')
     expect(needed(failed(9, -3))).toBe('10')
+  })
+})
+
+describe('tackleOutcomeText (#351)', () => {
+  it('a push is a miss, no turnover; the rest failed, with what they come to', () => {
+    expect(tackleOutcomeText('shove')).toBe('Tackle missed (push)')
+    expect(tackleOutcomeText('bothDown')).toBe('Tackle failed (both down)')
+    expect(tackleOutcomeText('attackerDown')).toBe('Tackle failed (attacker down)')
+    expect(tackleOutcomeText('nothing')).toBe('Tackle failed (nothing happens)')
+    expect(tackleOutcomeText('defenderWins')).toBe('Tackle failed (defender chooses)')
+    expect(tackleOutcomeText('success')).toBeNull()
   })
 })

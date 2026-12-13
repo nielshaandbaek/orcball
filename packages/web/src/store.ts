@@ -168,8 +168,6 @@ export type ReplayJump = 'activation' | 'round'
 export type Confirm = {
   command: Command
   previews: RollPreview[]
-  /** For a Dodge: stepping in and stopping instead, with no roll. */
-  stopInstead: Command | null
   /** The rest of a path to walk after this step. */
   then: Hex[]
   /** A hex to tap once this is sent, if the activation goes on (#335): the target of a player who stands up with a roll first. */
@@ -286,7 +284,6 @@ export type MatchStore = {
   confirmGo(): void
   /** Declare the block being confirmed and choose Shove or Tackle in one go (#189). */
   confirmBlock(choice: DeclaredChoice['id']): void
-  confirmStop(): void
   cancel(): void
   /**
    * Walk a path step by step. `afterSend`: a command was just sent (a confirmed
@@ -666,12 +663,12 @@ export const useMatch = create<MatchStore>((set, get) => ({
     // A block or foul shows its odds first, so the coach can still back out (#180).
     const declared = declaredOdds(game, command)
     if (declared) {
-      set({ confirm: { command, previews: declared.previews, stopInstead: null, then, declared } })
+      set({ confirm: { command, previews: declared.previews, then, declared } })
       return
     }
     const previews = previewRolls(game, command)
     if (previews.length > 0) {
-      set({ confirm: { command, previews, stopInstead: null, then, ...(thenTap && { thenTap }) } })
+      set({ confirm: { command, previews, then, ...(thenTap && { thenTap }) } })
       return
     }
     get().send(command)
@@ -704,7 +701,7 @@ export const useMatch = create<MatchStore>((set, get) => ({
       // From v11 a Dodge's odds are on the route (#352): walking it is the go-ahead. Other rolls still ask.
       const unasked = dodgesUnasked(game) && previews.every((p) => p.test === 'Dodge')
       if (previews.length > 0 && !unasked) {
-        set({ confirm: { command: command.command, previews, stopInstead: command.stopInstead, then: rest }, walking: false })
+        set({ confirm: { command: command.command, previews, then: rest }, walking: false })
         return
       }
       get().send(command.command)
@@ -745,10 +742,6 @@ export const useMatch = create<MatchStore>((set, get) => ({
     get().confirmGo()
   },
 
-  confirmStop() {
-    const confirm = get().confirm
-    if (confirm?.stopInstead) get().send(confirm.stopInstead)
-  },
 
   cancel() {
     set({ confirm: null, aiming: false, leaping: false })

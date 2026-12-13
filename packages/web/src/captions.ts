@@ -1,4 +1,4 @@
-import { type ActionType, type Command, type GameEvent, type GameState, type Hex, hexEquals, type MatchFile, type TeamId, toColRow } from '@orcball/engine'
+import { type ActionType, type Command, type GameEvent, type GameState, type Hex, hexEquals, type MatchFile, tackleOutcomeText, type TeamId, toColRow } from '@orcball/engine'
 import { ACTION_NAMES, playerName } from './labels'
 
 // Saying what's happening (#126), worked out per command from the state
@@ -83,7 +83,7 @@ const ROLL_RESULTS: Record<string, [string, string]> = {
   Leap: ['Leap ✓', 'Leap ✗'],
   'Pick-up': ['Picked up', 'Pick-up ✗'],
   Pass: ['Pass ✓', 'Pass ✗'],
-  Tackle: ['Tackle ✓', 'Missed'],
+  Tackle: ['Tackle ✓', 'Tackle failed'],
 }
 
 /** A failed roll that waits on a Momentum re-roll hasn't failed yet. */
@@ -95,11 +95,18 @@ export function flashesOf(before: GameState, events: readonly GameEvent[], after
   const actor = before.activation?.playerId ?? null
   for (const e of events) {
     if (e.type === 'rolled' && actor && ROLL_RESULTS[e.test] && (e.success || !rerollOffered(after))) {
-      found.set(actor, ROLL_RESULTS[e.test]![e.success ? 0 : 1])
+      if (e.test === 'Tackle' && !e.success) {
+        // A failed Tackle says what it came to (#351); the defender's call, once he has made it.
+        const outcome = e.opposed?.outcome
+        if (outcome === 'defenderWins' || after.pending?.kind === 'blocking.missChoice') continue
+        found.set(actor, (outcome && tackleOutcomeText(outcome)) || 'Tackle failed')
+      } else found.set(actor, ROLL_RESULTS[e.test]![e.success ? 0 : 1])
     }
+    if (e.type === 'tackleMissChosen' && actor) found.set(actor, `Tackle failed (${e.choice === 'bothDown' ? 'both down' : 'nothing happens'})`)
     if (e.type === 'ballCaught') found.set(e.playerId, 'Caught')
     if (e.type === 'fumbled') found.set(e.playerId, 'Fumble!')
-    if (e.type === 'knockedDown') found.set(e.playerId, 'Down!')
+    // Not over what his failed Tackle came to (#351), which says he's down.
+    if (e.type === 'knockedDown' && !found.get(e.playerId)?.startsWith('Tackle failed')) found.set(e.playerId, 'Down!')
   }
   return [...found].flatMap(([playerId, text]) => {
     const hex = after.players[playerId]?.hex ?? before.players[playerId]?.hex

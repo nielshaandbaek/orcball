@@ -365,7 +365,7 @@ function continuePush(ctx: RuleContext, job: PushJob): void {
       ctx.ask({
         kind: 'blocking.push',
         team: state.players[job.block.attackerId]!.team,
-        prompt: 'Where does the push go?',
+        prompt: blockResult(job.block, job.tackle),
         choices,
         data: job,
       })
@@ -422,9 +422,9 @@ function finishPush(ctx: RuleContext, job: PushJob): void {
     return resolveAftermath(ctx, job, { kind: 'continue', rule: FRENZY, data: { block: job.block, pushedNobody: !job.tackle && job.moves.length === 0 } })
   }
   // v11: the follow-up comes first; the knock-down, injuries and ball once it's answered.
-  if (canFollow && state.config.blocking.followUpBeforeBall) return ctx.ask(followUpDecision(attacker, vacated, job.block, job))
+  if (canFollow && state.config.blocking.followUpBeforeBall) return ctx.ask(followUpDecision(attacker, vacated, job.block, job, job.tackle))
   const then: BallFollowUp = canFollow
-    ? { kind: 'ask', decision: followUpDecision(attacker, vacated, job.block, null) }
+    ? { kind: 'ask', decision: followUpDecision(attacker, vacated, job.block, null, job.tackle) }
     : afterBlockFollowUp(state, job)
   resolveAftermath(ctx, job, then)
 }
@@ -540,11 +540,22 @@ onBallAtRest(FRENZY, (ctx, data) => {
 /** `job` is set when the aftermath still has to be resolved once the follow-up is answered (v11). */
 type FollowUpData = { block: BlockData; job: PushJob | null }
 
-function followUpDecision(attacker: Player, vacated: Hex, block: BlockData, job: PushJob | null): PendingDecision {
+/**
+ * What the block did (#351), for the push and follow-up prompts, so it's
+ * clear at that point: the Tackle put him down, or missed and only pushes
+ * (v37's push, Juggernaut); or a Shove (before v37) pushes.
+ */
+function blockResult(block: BlockData, tackle: boolean): string {
+  if (tackle) return 'Tackle succeeded (defender down)!'
+  return block.choice === 'shove' ? 'Shove (push)!' : 'Tackle missed (push)!'
+}
+
+/** `tackle`: the defender goes down, not just pushed; the prompt says which (#351). */
+function followUpDecision(attacker: Player, vacated: Hex, block: BlockData, job: PushJob | null, tackle: boolean): PendingDecision {
   return {
     kind: 'blocking.followUp',
     team: attacker.team,
-    prompt: 'Follow up into the empty hex?',
+    prompt: blockResult(block, tackle),
     choices: [
       { id: 'follow', label: 'Follow up', hex: vacated },
       { id: 'stay', label: 'Stay' },
@@ -592,7 +603,7 @@ function askMissChoice(ctx: RuleContext, block: BlockData): void {
   ctx.ask({
     kind: 'blocking.missChoice',
     team: ctx.state.players[block.defenderId]!.team,
-    prompt: ctx.state.config.blocking.marginTackle ? 'Block beaten by 2' : 'Tackle missed',
+    prompt: 'Tackle failed',
     choices: [
       { id: 'bothDown', label: 'Both down' },
       { id: 'nothing', label: 'Nothing happens' },
@@ -642,8 +653,8 @@ function offerDumpOff(ctx: RuleContext, block: BlockData, tackle: boolean | null
   ctx.ask({
     kind: DUMP_OFF,
     team: defender.team,
-    prompt: 'Dump-Off?',
-    choices: [...targets.map((p) => ({ id: p.id, label: p.id, hex: p.hex! })), { id: 'keep', label: 'Keep it' }],
+    prompt: 'Select dump-off player',
+    choices: [...targets.map((p) => ({ id: p.id, label: p.id, hex: p.hex! })), { id: 'keep', label: 'Cancel' }],
     data: { block, tackle } satisfies DumpOffData,
   })
   return true
@@ -663,15 +674,15 @@ function offerBraceOrChoose(ctx: RuleContext, data: BlockData): void {
   const defender = state.players[data.defenderId]!
   const { attack, defence } = data
   if (!canBrace(defender)) return askShoveOrTackle(ctx, data)
-  const braced = Math.round(tacklePreview(state, attack, defence + 1, { ...data, braced: true }).chance * 100)
+  const pct = (skills: BlockSkills, against: number) => Math.round(tacklePreview(state, attack, against, skills).chance * 100)
   ctx.ask({
     kind: 'blocking.brace',
     team: defender.team,
-    // What the attacker is left with if he Braces (#189); v37 has no Shove choice.
-    prompt: state.config.blocking.marginTackle ? `Brace? Block (${braced}% down)` : `Brace? Shove (${shoveOdds(state, { ...data, defence: defence + 1 })}), Tackle (${braced}%)`,
+    prompt: 'Brace?',
+    // The chance he goes down, without the Brace and with it (#351).
     choices: [
-      { id: 'brace', label: 'Brace (+1)' },
-      { id: 'no', label: "Don't brace" },
+      { id: 'brace', label: `Brace (${pct(data, defence)}% → ${pct({ ...data, braced: true }, defence + 1)}% down)` },
+      { id: 'no', label: 'Cancel' },
     ],
     data,
   })

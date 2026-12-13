@@ -555,3 +555,6 @@ h2 { font-size: 1.1rem; }
 .block-odds text, .route-odds text { font-weight: 800; fill: #fff; stroke: #000; stroke-width: 3.5px; stroke-linejoin: round; paint-order: stroke; }
 .block-odds .attacker { fill: #ff5a52; }
 .block-odds .brace { font-size: 0.8em; }
+
+/* A Foul's chance of the fouler being ejected (#351): red, as the attacker's chance by a block's target (#348); dark enough to read on the button. */
+.board-prompt .risk { color: #b0140e; font-weight: 800; }
