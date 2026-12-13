@@ -394,7 +394,9 @@ export function plainMoveKey(view: AiView, playerId: string, to: Hex, sprint: bo
   const lane = theirs && inLane(to, theirs) ? 1 : 0
   let reach = 0
   if (placed) {
-    const moved = { ...player, hex: to, activatedThisRound: true, winded: player.winded || sprint }
+    // Where the move leaves him (#311): standing (a player who is down stands up first), and Winded
+    // only if he Sprints, since his activation ends an earlier Winded. Then he has a tackle zone unless Winded.
+    const moved = { ...player, hex: to, status: 'standing' as const, activatedThisRound: true, winded: sprint }
     reach = carrierReach({ ...view, players: { ...view.players, [playerId]: moved } }, placed)
   }
   return `${playerId}|${next}|${looseBall}|${sprint ? 1 : 0}|${screen}${receiver}${forward}${lane}|${reach}`

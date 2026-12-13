@@ -343,6 +343,8 @@ export function reachableHexes(state: GameState, playerId: string, { leaps = fal
         standUp,
         dodgeSteps: label.dodgeSteps,
         sprintFrom: label.sprintFrom >= 0 ? label.sprintFrom : sprint ? step : -1,
+        // A Leap earlier on the way stays where it was (#311).
+        ...(label.leapStep !== undefined && { leapStep: label.leapStep }),
       }
       const dodged = label.dodgeSteps | (1 << step)
       const leapt = label.leapt

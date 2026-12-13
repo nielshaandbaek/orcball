@@ -1,4 +1,4 @@
-import { apply, type GameState, legalCommands, rulesV16, seededRng } from '@orcball/engine'
+import { apply, type GameState, legalCommands, rulesV16, rulesV40, seededRng } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
 import { actingTeam, chooseCommand, viewOf } from '.'
 import { moveKey } from './deep'
@@ -13,7 +13,8 @@ const ELF = 'away-lineman-1'
 describe('moveKey', () => {
   // The deeper search tries one move per key below the top, so this has to hold exactly.
   it('gives the same key only to moves that score the same one go deep', { timeout: 30_000 }, () => {
-    const positions = [1, 2].flatMap((seed) => randomPositions(seed, 40)).filter((v) => !v.pending && (v.phase === 'Round' || v.phase === 'Activation'))
+    // Under the newest rules (#311): Dodges on leaving a tackle zone.
+    const positions = [1, 2].flatMap((seed) => randomPositions(seed, 40, undefined, rulesV40)).filter((v) => !v.pending && (v.phase === 'Round' || v.phase === 'Activation'))
     expect(positions.length).toBeGreaterThan(20)
     let shared = 0
     for (const view of positions) {

@@ -33,8 +33,8 @@ export function scene(
  * commands: the same positions on any machine. With `until`, play stops at
  * the first position it accepts, the last one returned.
  */
-export function randomPositions(seed: number, every: number, until?: (view: AiView) => boolean): AiView[] {
-  let state: GameState = createMatch(rulesV12, [orcs, elves], seed)
+export function randomPositions(seed: number, every: number, until?: (view: AiView) => boolean, config: RuleConfig = rulesV12): AiView[] {
+  let state: GameState = createMatch(config, [config.rosters.orcs!, config.rosters.elves!], seed)
   const views: AiView[] = []
   let pick = seed
   for (let n = 0; state.phase !== 'FullTime' && n < 20_000; n++) {
