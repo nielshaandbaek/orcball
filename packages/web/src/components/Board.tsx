@@ -439,9 +439,8 @@ function Stretchers({ list, file, players }: { list: Stretcher[]; file: Paramete
   )
 }
 
-/** The odds' text size by an opponent (#348), and once a first tap has picked him. */
+/** The odds' text size by an opponent (#348). */
 const ODDS_TEXT = HEX_SIZE * 0.42
-const ODDS_PICKED = HEX_SIZE * 0.58
 
 const pct = (p: number) => `${Math.round(p * 100)}%`
 
@@ -455,25 +454,22 @@ function oddsTitle(label: BlockLabel, name: string): string {
  * The odds by each opponent the active player could block (#348), from rules
  * v37 on: the chance the defender goes down, then in red the chance the
  * attacker does, Both down included. Under the opponent's feet, white with a
- * black outline (an SVG stroke; no CSS filters, for Safari). Bigger once a
- * first tap picks him; fainter for one he must walk up to first, in a Blitz.
- * "B" marks the odds if he Braces.
+ * black outline (an SVG stroke; no CSS filters, for Safari). A tap on him
+ * blocks. "B" marks the odds if he Braces.
  */
 function BlockOdds({ game }: { game: GameState }) {
-  const picked = useMatch((s) => s.picked)
   const labels = useMemo(() => blockLabels(game), [game])
   const file = useMatch((s) => s.file)!
   return (
     <g className="block-odds">
       {labels.map((label) => {
         const { x, y } = hexCenter(label.hex)
-        const big = picked === label.targetId
-        const size = big ? ODDS_PICKED : ODDS_TEXT
+        const size = ODDS_TEXT
         // Under his feet, at the foot of his hex: over his head is where the active player's caption goes.
         const top = y + HEX_SIZE * 0.62 + size * 0.7
         const name = `the ${playerName(file, game.players[label.targetId]!)}`
         return (
-          <g key={label.targetId} data-block-odds={label.targetId} data-picked={big || undefined} className={label.path ? 'later' : undefined}>
+          <g key={label.targetId} data-block-odds={label.targetId}>
             <title>{oddsTitle(label, name)}</title>
             <text x={x} y={top} fontSize={size} textAnchor="middle" aria-label={oddsTitle(label, name)}>
               {label.braced && <tspan className="brace">B </tspan>}

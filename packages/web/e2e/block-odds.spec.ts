@@ -1,9 +1,9 @@
 import { expect, type Page, test } from '@playwright/test'
-import { action, ballLanded, expectLog, hex, inLog, SEED, tapPlayer } from './helpers'
+import { action, ballLanded, expectLog, hex, SEED, tapPlayer } from './helpers'
 
 // From rules v37 (#348): no block pop-up. During a Block or Blitz, each
-// opponent he could block shows his odds over his head; a first tap picks
-// him, a second tap blocks. In a Blitz, the second tap walks up to him first.
+// opponent next to him that he could block shows his odds under his feet;
+// a tap on him blocks.
 
 const BLITZER = 'home-blitzer-1'
 const ELF = 'away-lineman-1' // Brace
@@ -40,7 +40,7 @@ async function noBrace(page: Page): Promise<void> {
   await page.locator('[data-kind="blocking.brace"]').getByRole('button', { name: "Don't brace" }).click()
 }
 
-test('a Block: the odds over the opponent, a first tap picks him with no pop-up, a second blocks (#348)', async ({ page }) => {
+test('a Block: the odds by the opponent, and a tap blocks with no pop-up (#348)', async ({ page }) => {
   await start(page, [10, 5])
   await tapPlayer(page, BLITZER)
   await action(page, 'Block').click()
@@ -48,47 +48,17 @@ test('a Block: the odds over the opponent, a first tap picks him with no pop-up,
   // He has Brace: the odds if he Braces, marked B. The defender down, then the attacker down (red).
   await expect(odds.locator('text')).toHaveText(/^B \d+%\/\d+%$/)
   await expect(odds.locator('.attacker')).toHaveText(/^\d+%$/)
-  await expect(odds).not.toHaveAttribute('data-picked')
 
   await tapPlayer(page, ELF)
-  await expect(odds).toHaveAttribute('data-picked', 'true')
   await expect(page.locator('[data-declare]')).toHaveCount(0)
-  await inLog(page, (lines) => expect(lines).not.toContainText('blocks'))
-
-  await tapPlayer(page, ELF)
   await noBrace(page)
   await expectLog(page, /Orcs Blitzer 1 blocks Elves Lineman 1/)
 })
 
-test('a tap elsewhere drops the pick (#348)', async ({ page }) => {
-  await start(page, [10, 5])
-  await tapPlayer(page, BLITZER)
-  await action(page, 'Block').click()
-  await tapPlayer(page, ELF)
-  const odds = page.locator(`[data-block-odds="${ELF}"]`)
-  await expect(odds).toHaveAttribute('data-picked', 'true')
-  // A tap on a team-mate (a tap on empty pitch would cancel the Block, as before #348).
-  await tapPlayer(page, 'home-lineman-1')
-  await expect(odds).not.toHaveAttribute('data-picked')
-  // So the next tap on him picks him again, rather than blocking.
-  await tapPlayer(page, ELF)
-  await expect(odds).toHaveAttribute('data-picked', 'true')
-  await inLog(page, (lines) => expect(lines).not.toContainText('blocks'))
-})
-
-test('a Blitz: an opponent further off shows fainter odds; two taps walk up to him and block (#348)', async ({ page }) => {
+test('a Blitz: no odds by an opponent he must walk up to first (#348)', async ({ page }) => {
   await start(page, [12, 5])
   await tapPlayer(page, BLITZER)
   await action(page, 'Blitz').click()
-  const odds = page.locator(`[data-block-odds="${ELF}"]`)
-  await expect(odds).toHaveClass(/later/)
-  await tapPlayer(page, ELF)
-  await expect(odds).toHaveAttribute('data-picked', 'true')
-  // The first tap shows the way there and moves nothing.
-  await expect(page.locator('.board .path').first()).toBeVisible()
-  await inLog(page, (lines) => expect(lines).not.toContainText('moves'))
-
-  await tapPlayer(page, ELF)
-  await noBrace(page)
-  await expectLog(page, /Orcs Blitzer 1 blocks Elves Lineman 1/)
+  await expect(page.locator('.block-odds')).toBeAttached()
+  await expect(page.locator(`[data-block-odds="${ELF}"]`)).toHaveCount(0)
 })

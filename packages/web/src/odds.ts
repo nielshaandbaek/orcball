@@ -1,4 +1,4 @@
-import { type BlockOdds, type Command, dumpOffTargets, type GameState, type Hex, hexEquals, neighbours, previewBlock, previewFoul, reachableHexes, type RollPreview } from '@orcball/engine'
+import { type BlockOdds, type Command, dumpOffTargets, type GameState, type Hex, previewBlock, previewFoul, type RollPreview } from '@orcball/engine'
 
 /**
  * The odds shown before a block or foul is sent (#180): declaring rolls no
@@ -107,56 +107,30 @@ export function declaredOdds(game: GameState, command: Command): Declared | null
 }
 
 /**
- * The odds by an opponent he could block (#348), from rules v37 on: the
+ * The odds by an opponent he could block now (#348), from rules v37 on: the
  * chance the defender goes down, and the chance the attacker does (Both down
  * included). For a defender with Brace, the odds if he Braces (`braced`).
- * `path` is set for an opponent in a Blitz he must first walk up to: the way
- * to the hex he'd block from. `outcomes` is every result's chance, for the tooltip.
+ * `outcomes` is every result's chance, for the tooltip.
  */
-export type BlockLabel = { targetId: string; hex: Hex; down: number; attackerDown: number; braced: boolean; path: Hex[] | null; outcomes: OddsSegment[] }
-
-function labelOdds(odds: BlockOdds): Pick<BlockLabel, 'down' | 'attackerDown' | 'outcomes'> {
-  const p = (outcome: string) => odds.tackle.branches?.find((b) => b.outcome === outcome)?.p ?? 0
-  return { down: p('success'), attackerDown: p('attackerDown') + p('bothDown'), outcomes: marginBar(odds).segments }
-}
-
-/** The odds of a block in this position, the worse case if he Braces; null if the engine wouldn't allow it. */
-function oddsOn(state: GameState, targetId: string, hex: Hex, path: Hex[] | null): BlockLabel | null {
-  const odds = previewBlock(state, targetId)
-  if (!odds) return null
-  return { targetId, hex, braced: odds.braced !== null, path, ...labelOdds(odds.braced ?? odds) }
-}
+export type BlockLabel = { targetId: string; hex: Hex; down: number; attackerDown: number; braced: boolean; outcomes: OddsSegment[] }
 
 /**
  * Every opponent the active player could block now, with its odds (#348):
- * from rules v37 on (`marginTackle`), during a Block or a Blitz. In a Blitz,
- * also those he could walk up to and then block, from the hex he'd reach with
- * the fewest Dodges, then the least MA.
+ * from rules v37 on (`marginTackle`), during a Block or a Blitz, only those
+ * next to him that the engine would let him block.
  */
 export function blockLabels(state: GameState): BlockLabel[] {
   const a = state.activation
   if (state.config.blocking.marginTackle !== true || !a || state.pending || a.blocked) return []
   if (a.action !== 'block' && a.action !== 'blitz') return []
-  const attacker = state.players[a.playerId]
-  if (!attacker?.hex || attacker.status !== 'standing') return []
-  const opponents = Object.values(state.players).filter((p) => p.team !== attacker.team && p.hex && p.status === 'standing')
   const labels: BlockLabel[] = []
-  const reach = a.action === 'blitz' ? reachableHexes(state, attacker.id) : []
-  for (const opponent of opponents) {
-    const now = oddsOn(state, opponent.id, opponent.hex!, null)
-    if (now) {
-      labels.push(now)
-      continue
-    }
-    const near = neighbours(opponent.hex!)
-    const from = reach
-      .filter((r) => near.some((n) => hexEquals(n, r.hex)))
-      .sort((x, y) => x.dodges - y.dodges || Number(x.sprint) - Number(y.sprint) || x.cost - y.cost)[0]
-    if (!from) continue
-    // Where he'd stand, having spent the MA to get there; the rest of the position as it is.
-    const there: GameState = { ...state, players: { ...state.players, [attacker.id]: { ...attacker, hex: from.hex } }, activation: { ...a, maUsed: from.cost } }
-    const later = oddsOn(there, opponent.id, opponent.hex!, from.path)
-    if (later) labels.push(later)
+  for (const opponent of Object.values(state.players)) {
+    if (!opponent.hex) continue
+    const odds = previewBlock(state, opponent.id)
+    if (!odds) continue
+    const worst = odds.braced ?? odds
+    const p = (outcome: string) => worst.tackle.branches?.find((b) => b.outcome === outcome)?.p ?? 0
+    labels.push({ targetId: opponent.id, hex: opponent.hex, braced: odds.braced !== null, down: p('success'), attackerDown: p('attackerDown') + p('bothDown'), outcomes: marginBar(worst).segments })
   }
   return labels
 }

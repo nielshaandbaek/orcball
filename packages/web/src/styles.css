@@ -555,4 +555,3 @@ h2 { font-size: 1.1rem; }
 .block-odds text { font-weight: 800; fill: #fff; stroke: #000; stroke-width: 3.5px; stroke-linejoin: round; paint-order: stroke; }
 .block-odds .attacker { fill: #ff5a52; }
 .block-odds .brace { font-size: 0.8em; }
-.block-odds .later { opacity: 0.6; }

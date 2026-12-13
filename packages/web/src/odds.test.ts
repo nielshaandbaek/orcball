@@ -137,10 +137,10 @@ describe('blockLabels: the odds by each opponent he could block (#348)', () => {
     state.players[ELF2]!.hex = fromColRow({ col: 9, row: 5 })
     return apply(state, { type: 'activate', playerId: BLITZER, action }).state
   }
-  const rounded = (labels: ReturnType<typeof blockLabels>) => labels.map((l) => ({ id: l.targetId, down: Math.round(l.down * 100), attacker: Math.round(l.attackerDown * 100), braced: l.braced, walks: l.path !== null }))
+  const rounded = (labels: ReturnType<typeof blockLabels>) => labels.map((l) => ({ id: l.targetId, down: Math.round(l.down * 100), attacker: Math.round(l.attackerDown * 100), braced: l.braced }))
 
   it('in a Block: the defender down, and the attacker down with Both down counted in', () => {
-    expect(rounded(blockLabels(v37('block')))).toEqual([{ id: ELF, down: 36, attacker: 10, braced: false, walks: false }])
+    expect(rounded(blockLabels(v37('block')))).toEqual([{ id: ELF, down: 36, attacker: 10, braced: false }])
   })
 
   it('every result for the tooltip, best first', () => {
@@ -155,12 +155,8 @@ describe('blockLabels: the odds by each opponent he could block (#348)', () => {
     expect(braced.down).toBeLessThan(plain.down)
   })
 
-  it('in a Blitz: also the opponents he can walk up to, with the way there', () => {
-    const labels = blockLabels(v37('blitz'))
-    expect(labels.map((l) => l.targetId)).toEqual(expect.arrayContaining([ELF, ELF2]))
-    const far = labels.find((l) => l.targetId === ELF2)!
-    expect(far.path).not.toBeNull()
-    expect(far.path!.length).toBeGreaterThan(0)
+  it('in a Blitz: only the opponents next to him, not those he could walk up to', () => {
+    expect(blockLabels(v37('blitz')).map((l) => l.targetId)).toEqual([ELF])
   })
 
   it('none before v37, nor on a Move', () => {
