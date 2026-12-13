@@ -172,8 +172,9 @@ test('block', async ({ page }) => {
   // Where the push goes: an arrow each way from him, the hex in the button's name.
   await expect(prompt.getByRole('button')).toHaveText(['Push ➜', 'Push ➜', 'Push ➜'])
   await expect(prompt.getByRole('button', { name: 'Push here (11, 5)' })).toBeVisible()
-  // Push straight back, then stay put.
+  // Push straight back, then stay put. The follow-up says what the block did (#351).
   await hex(page, 11, 5).click()
+  await expect(prompt).toContainText('Defender pushed!')
   await prompt.getByRole('button', { name: 'Stay' }).click()
 
   await expectLog(page, 'Orcs Black Orc 1 blocks Elves Lineman 1: 4 against 3')
@@ -216,6 +217,7 @@ test('see the odds of a foul before kicking: armour and ejection (#180)', async 
   await declare(page, 'Tackle')
   const prompt = page.locator('.board-prompt')
   await hex(page, 11, 5).click()
+  await expect(prompt).toContainText('Defender down!')
   await prompt.getByRole('button', { name: 'Stay' }).click()
   await expectLog(page, 'Elves Lineman 1 is knocked down')
   await blockPlayed(page)

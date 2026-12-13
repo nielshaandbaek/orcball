@@ -537,8 +537,8 @@ function PlayerPrompt({ hex, kind }: { hex: Hex; kind: 'actions' | 'activation' 
   )
 }
 
-/** Decisions whose buttons say it all (#300): the push's arrows, Follow up or Stay, Brace or not, Catch or let it bounce (#351). The question stays as the dialog's name. */
-const SELF_EVIDENT = new Set(['blocking.push', 'blocking.followUp', 'blocking.brace', 'ball.catchOrLeave'])
+/** Decisions whose buttons say it all (#300): the push's arrows, Brace or not, Catch or let it bounce (#351). The question stays as the dialog's name. The follow-up says what the block did (#351). */
+const SELF_EVIDENT = new Set(['blocking.push', 'blocking.brace', 'ball.catchOrLeave'])
 
 /**
  * The End activation button to show: greyed out with its reason as in the

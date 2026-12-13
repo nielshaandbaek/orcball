@@ -422,9 +422,9 @@ function finishPush(ctx: RuleContext, job: PushJob): void {
     return resolveAftermath(ctx, job, { kind: 'continue', rule: FRENZY, data: { block: job.block, pushedNobody: !job.tackle && job.moves.length === 0 } })
   }
   // v11: the follow-up comes first; the knock-down, injuries and ball once it's answered.
-  if (canFollow && state.config.blocking.followUpBeforeBall) return ctx.ask(followUpDecision(attacker, vacated, job.block, job))
+  if (canFollow && state.config.blocking.followUpBeforeBall) return ctx.ask(followUpDecision(attacker, vacated, job.block, job, job.tackle))
   const then: BallFollowUp = canFollow
-    ? { kind: 'ask', decision: followUpDecision(attacker, vacated, job.block, null) }
+    ? { kind: 'ask', decision: followUpDecision(attacker, vacated, job.block, null, job.tackle) }
     : afterBlockFollowUp(state, job)
   resolveAftermath(ctx, job, then)
 }
@@ -540,11 +540,12 @@ onBallAtRest(FRENZY, (ctx, data) => {
 /** `job` is set when the aftermath still has to be resolved once the follow-up is answered (v11). */
 type FollowUpData = { block: BlockData; job: PushJob | null }
 
-function followUpDecision(attacker: Player, vacated: Hex, block: BlockData, job: PushJob | null): PendingDecision {
+/** `tackle`: the defender goes down, not just pushed; the prompt says which, so it's clear what happened (#351). */
+function followUpDecision(attacker: Player, vacated: Hex, block: BlockData, job: PushJob | null, tackle: boolean): PendingDecision {
   return {
     kind: 'blocking.followUp',
     team: attacker.team,
-    prompt: 'Follow up into the empty hex?',
+    prompt: tackle ? 'Defender down!' : 'Defender pushed!',
     choices: [
       { id: 'follow', label: 'Follow up', hex: vacated },
       { id: 'stay', label: 'Stay' },
