@@ -1,4 +1,4 @@
-import { type BlockOdds, type Command, dumpOffTargets, type GameState, type Hex, previewBlock, previewFoul, previewRolls, type RollPreview, type StepKind } from '@orcball/engine'
+import { type BlockOdds, type Command, dumpOffTargets, type GameState, type Hex, hexEquals, previewBlock, previewFoul, previewRolls, type RollPreview, type StepKind } from '@orcball/engine'
 
 /**
  * The odds shown before a block or foul is sent (#180): declaring rolls no
@@ -134,34 +134,46 @@ export function blockLabels(state: GameState): BlockLabel[] {
   return labels
 }
 
-/** From v11 (#352): the Dodges are sent as the route is walked, with no pop-up; their odds are on the route instead. */
-export function dodgesUnasked(state: GameState): boolean {
-  return state.config.movement.tackleZones === 'dodgeOnLeaving'
+/** The rolls on a route whose odds show on it, and that walking it sends with no pop-up, from v11 on: Dodges (#352) and the Pick-up (#358). */
+const ROUTE_ROLLS = new Set(['Dodge', 'Pick-up'])
+
+/** From v11 (#352): the route's rolls go as it is walked, with no pop-up; their odds are on the route instead. */
+export function rollsUnasked(state: GameState, previews: readonly RollPreview[]): boolean {
+  return state.config.movement.tackleZones === 'dodgeOnLeaving' && previews.every((p) => ROUTE_ROLLS.has(p.test))
 }
 
-/** A Dodge's chance on the hex it steps onto (#352). */
-export type DodgeOdds = { hex: Hex; chance: number }
+/** A step's chance on the hex it steps onto (#352): its Dodge, its Pick-up (#358), or both. */
+export type StepOdds = { hex: Hex; chance: number }
 
 /**
- * The odds on a route (#352), from v11 on: the chance of each Dodge, on the
- * hex it steps onto, worked out as if he stood on the hex before it; and with
- * more than one Dodge, the chance of making them all (re-rolls left out).
+ * The odds on a route, from v11 on: on each hex, the chance of the rolls
+ * stepping onto it takes, its Dodge (#352) and picking up a loose ball there
+ * (#358), worked out as if he stood on the hex before it; and with more than
+ * one roll on the way, the chance of making them all (re-rolls left out).
  * `hexes` starts with his own hex; `steps[i]` is the step onto `hexes[i + 1]`.
  */
-export function routeOdds(state: GameState, hexes: readonly Hex[], steps: readonly StepKind[]): { dodges: DodgeOdds[]; all: number | null } {
+export function routeOdds(state: GameState, hexes: readonly Hex[], steps: readonly StepKind[]): { steps: StepOdds[]; all: number | null } {
   const a = state.activation
   const player = a ? state.players[a.playerId] : null
-  if (!dodgesUnasked(state) || !player || state.pending) return { dodges: [], all: null }
-  const dodges: DodgeOdds[] = []
+  if (!rollsUnasked(state, []) || !player || state.pending) return { steps: [], all: null }
+  const ball = state.ball.carrier ? null : state.ball.hex
+  const odds: StepOdds[] = []
+  let rolls = 0
+  let all = 1
   steps.forEach((step, i) => {
     const from = hexes[i]
     const to = hexes[i + 1]
-    if (!step.dodge || !from || !to) return
+    if (!from || !to) return
+    const onBall = ball !== null && hexEquals(ball, to)
+    if (!step.dodge && !onBall) return
     // Where he'd stand by then, on his feet; the rest of the position as it is.
     const there: GameState = { ...state, players: { ...state.players, [player.id]: { ...player, hex: from, status: 'standing' } } }
-    const roll = previewRolls(there, { type: 'move', to, dodge: true }).find((r) => r.test === 'Dodge')
-    if (roll) dodges.push({ hex: to, chance: roll.chance })
+    const previews = previewRolls(there, { type: 'move', to, ...(step.dodge && { dodge: true }) }).filter((r) => ROUTE_ROLLS.has(r.test))
+    if (previews.length === 0) return
+    const chance = previews.reduce((p, r) => p * r.chance, 1)
+    odds.push({ hex: to, chance })
+    rolls += previews.length
+    all *= chance
   })
-  const all = dodges.length > 1 ? dodges.reduce((p, d) => p * d.chance, 1) : null
-  return { dodges, all }
+  return { steps: odds, all: rolls > 1 ? all : null }
 }

@@ -5,6 +5,7 @@ import {
   enemyTackleZones,
   type GameState,
   type Hex,
+  hexEquals,
   hexKey,
   isHalfwayHex,
   onPitch,
@@ -371,27 +372,30 @@ const NO_OPTIONS: never[] = []
 const ROUTE_ODDS_TEXT = HEX_SIZE * 0.42
 
 /**
- * From v11 (#352): each Dodge's chance on the hex it steps onto, just above
- * the route's marker; with more than one Dodge, the chance of making them all
- * under the last hex's marker. White with a black outline (an SVG stroke; no
+ * From v11 (#352): each roll's chance on the hex it steps onto, a Dodge or
+ * picking up the ball there (#358), just above the route's marker; with more
+ * than one roll, the chance of making them all under the last hex's marker. White with a black outline (an SVG stroke; no
  * CSS filters, for Safari), drawn over the players.
  */
 function RouteOdds({ game, route }: { game: GameState; route: Route }) {
   const odds = useMemo(() => routeOdds(game, route.hexes, route.steps), [game, route])
-  if (odds.dodges.length === 0) return null
+  if (odds.steps.length === 0) return null
   const last = hexCenter(route.hexes.at(-1)!)
+  // On a loose ball's hex, clear of the ball: above it, and the total under it (#358).
+  const loose = game.ball.carrier ? null : game.ball.hex
+  const clear = (hex: Hex) => (loose && hexEquals(loose, hex) ? BALL / 2 - 6 : 0)
   return (
     <g className="route-odds" aria-hidden="true">
-      {odds.dodges.map(({ hex, chance }) => {
+      {odds.steps.map(({ hex, chance }) => {
         const { x, y } = hexCenter(hex)
         return (
-          <text key={hexKey(hex)} x={x} y={y - 9} fontSize={ROUTE_ODDS_TEXT} textAnchor="middle" data-dodge-odds={`${toColRow(hex).col},${toColRow(hex).row}`}>
+          <text key={hexKey(hex)} x={x} y={y - 9 - clear(hex)} fontSize={ROUTE_ODDS_TEXT} textAnchor="middle" data-route-odds={`${toColRow(hex).col},${toColRow(hex).row}`}>
             {pct(chance)}
           </text>
         )
       })}
       {odds.all !== null && (
-        <text x={last.x} y={last.y + 9 + ROUTE_ODDS_TEXT * 0.75} fontSize={ROUTE_ODDS_TEXT} textAnchor="middle" className="all" data-dodge-odds-all="">
+        <text x={last.x} y={last.y + 9 + clear(route.hexes.at(-1)!) + ROUTE_ODDS_TEXT * 0.75} fontSize={ROUTE_ODDS_TEXT} textAnchor="middle" className="all" data-route-odds-all="">
           all {pct(odds.all)}
         </text>
       )}
@@ -813,7 +817,6 @@ export function Board() {
             </g>
           )
         })}
-        {path && <RouteOdds game={game} route={path} />}
         <Stretchers list={stretchers} file={file} players={game.players} />
         {ballFlight && <BallInFlight flight={ballFlight} />}
         {/* Not while it's on its way, nor once the scorer celebrates his touchdown with it: it would cover him. */}
@@ -822,6 +825,8 @@ export function Board() {
           // In the middle of its hex, in front of the carrier if there is one.
           <BallMark x={ball.x} y={ball.y} size={BALL} ball={`${toColRow(ballHex!).col},${toColRow(ballHex!).row}`} />
         )}
+        {/* Over the ball, whose Pick-up's chance it may show (#358). */}
+        {path && <RouteOdds game={game} route={path} />}
         {!held && !walking && !stage && !ballFlight && <BlockOdds game={game} />}
         {Object.values(eventIcons).map(({ playerId, icon, hex, delay }) => {
           const href = EVENT_ICONS[icon]
