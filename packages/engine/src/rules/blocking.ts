@@ -365,7 +365,7 @@ function continuePush(ctx: RuleContext, job: PushJob): void {
       ctx.ask({
         kind: 'blocking.push',
         team: state.players[job.block.attackerId]!.team,
-        prompt: 'Where does the push go?',
+        prompt: blockResult(job.block, job.tackle),
         choices,
         data: job,
       })
@@ -540,12 +540,22 @@ onBallAtRest(FRENZY, (ctx, data) => {
 /** `job` is set when the aftermath still has to be resolved once the follow-up is answered (v11). */
 type FollowUpData = { block: BlockData; job: PushJob | null }
 
-/** `tackle`: the defender goes down, not just pushed; the prompt says which, so it's clear what happened (#351). */
+/**
+ * What the block did (#351), for the push and follow-up prompts, so it's
+ * clear at that point: the Tackle put him down, or missed and only pushes
+ * (v37's push, Juggernaut); or a Shove (before v37) pushes.
+ */
+function blockResult(block: BlockData, tackle: boolean): string {
+  if (tackle) return 'Tackle succeeded (defender down)!'
+  return block.choice === 'shove' ? 'Shove (push)!' : 'Tackle missed (push)!'
+}
+
+/** `tackle`: the defender goes down, not just pushed; the prompt says which (#351). */
 function followUpDecision(attacker: Player, vacated: Hex, block: BlockData, job: PushJob | null, tackle: boolean): PendingDecision {
   return {
     kind: 'blocking.followUp',
     team: attacker.team,
-    prompt: tackle ? 'Defender down!' : 'Defender pushed!',
+    prompt: blockResult(block, tackle),
     choices: [
       { id: 'follow', label: 'Follow up', hex: vacated },
       { id: 'stay', label: 'Stay' },

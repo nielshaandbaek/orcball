@@ -74,7 +74,8 @@ describe('one roll, the margin decides (#325)', () => {
       const { state, events } = block(blocking(faces), at(7, 5))
       expect(outcome(events)).toBe('shove')
       expect(events).toContainEqual({ type: 'pushed', playerId: ELF, from: h(6, 5), to: h(7, 5) })
-      expect(state.pending?.kind).toBe('blocking.followUp')
+      // The follow-up says what the block did (#351).
+      expect(state.pending).toMatchObject({ kind: 'blocking.followUp', prompt: 'Tackle missed (push)!' })
       const after = run(engine, state, decide('stay'))
       expect(downs([...events, ...after.events])).toEqual([])
       expect(failed(after.events)).toBe(false)

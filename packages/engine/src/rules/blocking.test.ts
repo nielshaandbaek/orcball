@@ -118,7 +118,7 @@ describe('Shove', () => {
     expect(pushed.state.players[ELF]).toMatchObject({ hex: h(6, 4), status: 'standing' })
     expect(events(pushed.events, 'rolled')).toEqual([])
     // The question says what the block did (#351).
-    expect(pushed.state.pending).toMatchObject({ kind: 'blocking.followUp', prompt: 'Defender pushed!' })
+    expect(pushed.state.pending).toMatchObject({ kind: 'blocking.followUp', prompt: 'Shove (push)!' })
 
     const followed = run(engine, pushed.state, decide('follow'))
     expect(followed.events).toContainEqual({ type: 'followedUp', playerId: ORC, to: h(6, 5) })
@@ -195,7 +195,7 @@ describe('Tackle', () => {
     expect(after.events).toContainEqual({ type: 'knockedDown', playerId: ELF })
     expect(after.events).toContainEqual({ type: 'injured', playerId: ELF, result: 'stunned' })
     expect(after.state.players[ELF]).toMatchObject({ hex: h(7, 5), status: 'stunned' })
-    expect(after.state.pending).toMatchObject({ kind: 'blocking.followUp', prompt: 'Defender down!' })
+    expect(after.state.pending).toMatchObject({ kind: 'blocking.followUp', prompt: 'Tackle succeeded (defender down)!' })
   })
 
   it('on a failure does nothing and ends the activation', () => {
