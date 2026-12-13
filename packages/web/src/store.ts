@@ -657,6 +657,12 @@ export const useMatch = create<MatchStore>((set, get) => ({
     const { game, computer, replay: replaying } = get()
     if (!game || replaying) return
     if (computerToAct(game, computer)) return
+    // From v37 the block's odds are on the board (#348): a tap on the opponent blocks, and rolls when the engine asks.
+    if (command.type === 'block' && game.config.blocking.marginTackle === true) {
+      set({ blockChoice: 'tackle' })
+      get().send(command)
+      return
+    }
     // A block or foul shows its odds first, so the coach can still back out (#180).
     const declared = declaredOdds(game, command)
     if (declared) {

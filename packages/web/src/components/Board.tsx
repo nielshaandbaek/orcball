@@ -37,9 +37,10 @@ import {
   stretcherFrame,
   stretcherPath,
 } from '../stretcher'
-import { tokenLabel } from '../labels'
+import { playerName, tokenLabel } from '../labels'
 import { chalkLines, fillHexes, grassTiles, PITCH_RECT, tileFor } from '../pitch'
 import { usePrefs } from '../prefs'
+import { type BlockLabel, blockLabels } from '../odds'
 import { computerToAct, useMatch } from '../store'
 import { Captions } from './Captions'
 import { CentreBanner } from './CentreBanner'
@@ -438,6 +439,51 @@ function Stretchers({ list, file, players }: { list: Stretcher[]; file: Paramete
   )
 }
 
+/** The odds' text size by an opponent (#348). */
+const ODDS_TEXT = HEX_SIZE * 0.42
+
+const pct = (p: number) => `${Math.round(p * 100)}%`
+
+/** Every result's chance, for the tooltip and the accessible name (#348). */
+function oddsTitle(label: BlockLabel, name: string): string {
+  const results = label.outcomes.map((o) => `${o.name} ${pct(o.p)}`).join(', ')
+  return `Block ${name}${label.braced ? ' (if he Braces)' : ''}: ${results}`
+}
+
+/**
+ * The odds by each opponent the active player could block (#348), from rules
+ * v37 on: the chance the defender goes down, then in red the chance the
+ * attacker does, Both down included. Under the opponent's feet, white with a
+ * black outline (an SVG stroke; no CSS filters, for Safari). A tap on him
+ * blocks. "B" marks the odds if he Braces.
+ */
+function BlockOdds({ game }: { game: GameState }) {
+  const labels = useMemo(() => blockLabels(game), [game])
+  const file = useMatch((s) => s.file)!
+  return (
+    <g className="block-odds">
+      {labels.map((label) => {
+        const { x, y } = hexCenter(label.hex)
+        const size = ODDS_TEXT
+        // Under his feet, at the foot of his hex: over his head is where the active player's caption goes.
+        const top = y + HEX_SIZE * 0.62 + size * 0.7
+        const name = `the ${playerName(file, game.players[label.targetId]!)}`
+        return (
+          <g key={label.targetId} data-block-odds={label.targetId}>
+            <title>{oddsTitle(label, name)}</title>
+            <text x={x} y={top} fontSize={size} textAnchor="middle" aria-label={oddsTitle(label, name)}>
+              {label.braced && <tspan className="brace">B </tspan>}
+              <tspan className="down">{pct(label.down)}</tspan>
+              <tspan className="sep">/</tspan>
+              <tspan className="attacker">{pct(label.attackerDown)}</tspan>
+            </text>
+          </g>
+        )
+      })}
+    </g>
+  )
+}
+
 export function Board() {
   // A touchdown is shown for a moment before the pitch is cleared: nothing to tap meanwhile.
   const held = useMatch((s) => s.held)
@@ -743,6 +789,7 @@ export function Board() {
           // In the middle of its hex, in front of the carrier if there is one.
           <BallMark x={ball.x} y={ball.y} size={BALL} ball={`${toColRow(ballHex!).col},${toColRow(ballHex!).row}`} />
         )}
+        {!held && !walking && !stage && !ballFlight && <BlockOdds game={game} />}
         {Object.values(eventIcons).map(({ playerId, icon, hex, delay }) => {
           const href = EVENT_ICONS[icon]
           if (!href) return null

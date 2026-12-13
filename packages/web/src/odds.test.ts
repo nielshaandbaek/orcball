@@ -1,6 +1,6 @@
 import { apply, createMatch, fromColRow, type GameState, rulesV21, rulesV37 } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
-import { declaredOdds } from './odds'
+import { blockLabels, declaredOdds } from './odds'
 
 const BLITZER = 'home-blitzer-1' // ST 3, Block
 const ORC = 'home-lineman-1'
@@ -123,5 +123,46 @@ describe('declaredOdds (#180)', () => {
     const state = activated(BLITZER, 'block')
     expect(declaredOdds(state, { type: 'block', targetId: ELF2 })).toBeNull()
     expect(declaredOdds(activated(BLITZER, 'move'), { type: 'move', to: fromColRow({ col: 4, row: 5 }) })).toBeNull()
+  })
+})
+
+describe('blockLabels: the odds by each opponent he could block (#348)', () => {
+  /** v37, no skills but those given: the Blitzer next to an Elf, another Elf three hexes off. */
+  function v37(action: 'block' | 'blitz', elfSkills: string[] = []): GameState {
+    const state = round()
+    state.config = rulesV37
+    for (const p of Object.values(state.players)) p.skills = []
+    state.players[ELF]!.skills = elfSkills
+    state.players[ELF2]!.status = 'standing'
+    state.players[ELF2]!.hex = fromColRow({ col: 9, row: 5 })
+    return apply(state, { type: 'activate', playerId: BLITZER, action }).state
+  }
+  const rounded = (labels: ReturnType<typeof blockLabels>) => labels.map((l) => ({ id: l.targetId, down: Math.round(l.down * 100), attacker: Math.round(l.attackerDown * 100), braced: l.braced }))
+
+  it('in a Block: the defender down, and the attacker down with Both down counted in', () => {
+    expect(rounded(blockLabels(v37('block')))).toEqual([{ id: ELF, down: 36, attacker: 10, braced: false }])
+  })
+
+  it('every result for the tooltip, best first', () => {
+    const [label] = blockLabels(v37('block'))
+    expect(label!.outcomes.map((o) => o.name)).toEqual(['Down', 'Shove', 'Nothing', 'Their call', 'Both down', 'He falls'])
+  })
+
+  it('against Brace: the odds if he Braces', () => {
+    const plain = blockLabels(v37('block'))[0]!
+    const braced = blockLabels(v37('block', ['Brace']))[0]!
+    expect(braced.braced).toBe(true)
+    expect(braced.down).toBeLessThan(plain.down)
+  })
+
+  it('in a Blitz: only the opponents next to him, not those he could walk up to', () => {
+    expect(blockLabels(v37('blitz')).map((l) => l.targetId)).toEqual([ELF])
+  })
+
+  it('none before v37, nor on a Move', () => {
+    expect(blockLabels(activated(BLITZER, 'block'))).toEqual([])
+    const state = round()
+    state.config = rulesV37
+    expect(blockLabels(apply(state, { type: 'activate', playerId: BLITZER, action: 'move' }).state)).toEqual([])
   })
 })

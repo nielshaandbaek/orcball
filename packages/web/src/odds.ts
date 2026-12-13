@@ -1,4 +1,4 @@
-import { type BlockOdds, type Command, dumpOffTargets, type GameState, previewBlock, previewFoul, type RollPreview } from '@orcball/engine'
+import { type BlockOdds, type Command, dumpOffTargets, type GameState, type Hex, previewBlock, previewFoul, type RollPreview } from '@orcball/engine'
 
 /**
  * The odds shown before a block or foul is sent (#180): declaring rolls no
@@ -104,4 +104,33 @@ export function declaredOdds(game: GameState, command: Command): Declared | null
     return { label: 'Foul', lines: [`Foul: Ejected (${pct(odds.ejected)})`], previews: [odds.armour], button: `Foul (${pct(odds.armour.chance)})` }
   }
   return null
+}
+
+/**
+ * The odds by an opponent he could block now (#348), from rules v37 on: the
+ * chance the defender goes down, and the chance the attacker does (Both down
+ * included). For a defender with Brace, the odds if he Braces (`braced`).
+ * `outcomes` is every result's chance, for the tooltip.
+ */
+export type BlockLabel = { targetId: string; hex: Hex; down: number; attackerDown: number; braced: boolean; outcomes: OddsSegment[] }
+
+/**
+ * Every opponent the active player could block now, with its odds (#348):
+ * from rules v37 on (`marginTackle`), during a Block or a Blitz, only those
+ * next to him that the engine would let him block.
+ */
+export function blockLabels(state: GameState): BlockLabel[] {
+  const a = state.activation
+  if (state.config.blocking.marginTackle !== true || !a || state.pending || a.blocked) return []
+  if (a.action !== 'block' && a.action !== 'blitz') return []
+  const labels: BlockLabel[] = []
+  for (const opponent of Object.values(state.players)) {
+    if (!opponent.hex) continue
+    const odds = previewBlock(state, opponent.id)
+    if (!odds) continue
+    const worst = odds.braced ?? odds
+    const p = (outcome: string) => worst.tackle.branches?.find((b) => b.outcome === outcome)?.p ?? 0
+    labels.push({ targetId: opponent.id, hex: opponent.hex, braced: odds.braced !== null, down: p('success'), attackerDown: p('attackerDown') + p('bothDown'), outcomes: marginBar(worst).segments })
+  }
+  return labels
 }

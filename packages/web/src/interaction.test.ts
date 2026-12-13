@@ -399,3 +399,21 @@ describe('a prone player stands up from a tap on the board (#335)', () => {
     expect(tapHex(up, availableCommands(up), 'home-blitzer-1', h(16, 1))).toEqual({ message: "Can't reach that hex this activation" })
   })
 })
+
+describe('from v37, one tap on an opponent blocks him (#348)', () => {
+  const BLITZER = 'home-blitzer-1'
+  const ELF = 'away-lineman-1'
+  /** v40, Orcs to go: the Blitzer activated for a Block next to an Elf. */
+  function activated(): GameState {
+    const state = createMatch(rulesV40, [rulesV40.rosters.orcs!, rulesV40.rosters.elves!], 1)
+    state.players[BLITZER]!.hex = h(5, 5)
+    state.players[ELF]!.hex = h(6, 5)
+    Object.assign(state, { pending: null, phase: 'Round', round: 1, kickingTeam: 'away', openingKicker: 'away', firstGo: 'home', turnOwner: 'home' })
+    return engine.apply(state, { type: 'activate', playerId: BLITZER, action: 'block' }).state
+  }
+
+  it('the tap sends the block', () => {
+    const state = activated()
+    expect(tapHex(state, availableCommands(state), BLITZER, h(6, 5), null, { touch: true, previewed: null })).toEqual({ command: { type: 'block', targetId: ELF } })
+  })
+})
