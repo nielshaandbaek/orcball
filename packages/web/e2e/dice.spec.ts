@@ -59,7 +59,7 @@ test('a Dodge on the way: its die shows, and he stops in the hex he dodged into 
   await tapPlayer(page, ELF)
   await action(page, 'Move').click()
   await hex(page, 13, 5).click()
-  await page.locator('.board-prompt').getByRole('button', { name: /^Dodge \(\d+%\)$/ }).click()
+  // From v11 the Dodge goes with no pop-up (#352).
   // The die for his Dodge, while he is still in the hex he dodged into: 1 MA used, not the whole path.
   await expect(page.locator('[data-die="away"]').first()).toHaveAttribute('data-for', ELF)
   await expect(page.locator('.card.active')).toContainText('MA used 1 of')
@@ -79,7 +79,7 @@ test('a Dodge re-rolled with Momentum: once it succeeds he walks on along the re
   await tapPlayer(page, BLITZER)
   await action(page, 'Move').click()
   await hex(page, 6, 5).click()
-  await page.locator('.board-prompt').getByRole('button', { name: /^Dodge \(\d+%\)$/ }).click()
+  // From v11 the Dodge goes with no pop-up (#352).
   await page.getByRole('button', { name: 'Re-roll (1 Momentum)' }).click()
   await expectLog(page, 'Dodge 6+: rolled 9, success')
   await expect(page.locator('.card.active')).toContainText('MA used 3 of 6')

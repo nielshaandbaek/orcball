@@ -355,22 +355,21 @@ test.describe('rules v11', () => {
     await expect(page.locator('.card.active')).toHaveCount(0, { timeout: 5_000 })
   })
 
-  test('going further means a Dodge, with the Disengage as the way to stop', async ({ page }) => {
+  test('going further means a Dodge: its odds on the route, and the click rolls it with no pop-up (#352)', async ({ page }) => {
     await marked(page)
-    await hex(page, 6, 5).click()
-    const prompt = page.locator('.board-prompt')
-    await expect(prompt.getByRole('button', { name: /^Dodge \(\d+%\)$/ })).toBeVisible()
-    // Just the question, and the buttons on one row.
-    await expect(prompt.locator('.odds')).toHaveText(['Dodge?'])
-    const tops = await prompt.getByRole('button').evaluateAll((buttons) => buttons.map((b) => Math.round(b.getBoundingClientRect().top)))
-    expect(new Set(tops).size).toBe(1)
-    // While the roll waits, the rest of the path is shown, its first step marked as a Dodge (#113).
+    // Hovering shows the way, the Dodge's chance on the hex it steps onto.
+    await hex(page, 6, 5).hover()
     const path = page.locator('.board .path')
     await expect(path).toHaveAttribute('data-path', /^9,5 .*6,5$/)
     await expect(path.locator('.path-step').first()).toHaveClass(/\bdodge\b/)
-    await prompt.getByRole('button', { name: 'Stop here' }).click()
-    await expectLog(page, 'Orcs Blitzer 1 disengages to')
-    await expect(page.locator('.card.active')).toContainText('MA used 1 of 6')
+    const first = (await path.getAttribute('data-path'))!.split(' ')[1]!
+    await expect(page.locator(`[data-dodge-odds="${first}"]`)).toHaveText(/^\d+%$/)
+    // One Dodge: no chance of making them all.
+    await expect(page.locator('[data-dodge-odds-all]')).toHaveCount(0)
+    await hex(page, 6, 5).click()
+    await expectLog(page, /Dodge \d+\+: rolled/)
+    // No "Dodge?" pop-up came first (a failed Dodge may still offer a re-roll).
+    await expect(page.locator('.board-prompt[data-dodge]')).toHaveCount(0)
   })
 })
 

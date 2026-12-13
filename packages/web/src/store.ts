@@ -68,7 +68,7 @@ import { usePrefs } from './prefs'
 import { type EventIconAt, eventIconsOf } from './effects'
 import { askComputer } from './computer'
 import { nextStep, onlyEndLeft, type Route, routeTo, setupSelection, standsToStep, standUpOption, tapHex } from './interaction'
-import { type Declared, type DeclaredChoice, declaredOdds } from './odds'
+import { type Declared, type DeclaredChoice, declaredOdds, dodgesUnasked } from './odds'
 import { clearMatch, loadComputer, loadMatch, saveComputer, saveMatch } from './storage'
 
 // The app's one store: the rule config, the match file (the log) and the
@@ -701,13 +701,17 @@ export const useMatch = create<MatchStore>((set, get) => ({
         return
       }
       const previews = previewRolls(game, command.command)
-      if (previews.length > 0) {
+      // From v11 a Dodge's odds are on the route (#352): walking it is the go-ahead. Other rolls still ask.
+      const unasked = dodgesUnasked(game) && previews.every((p) => p.test === 'Dodge')
+      if (previews.length > 0 && !unasked) {
         set({ confirm: { command: command.command, previews, stopInstead: command.stopInstead, then: rest }, walking: false })
         return
       }
       get().send(command.command)
       const after = get().file
       if (rest.length === 0 || !get().game?.activation || get().game?.pending) {
+        // A Dodge sent with no pop-up (#352) may wait on a re-roll: walk on once it's answered.
+        if (rest.length > 0 && get().game?.activation && get().game?.pending && after) walkOn = { path: rest, at: after }
         set({ walking: false })
         return
       }
