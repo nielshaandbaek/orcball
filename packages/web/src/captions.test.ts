@@ -46,9 +46,16 @@ describe('captions', () => {
     { type: 'decide', choice: 'tackle' },
   ]
 
-  it('name the action, then the target once chosen, then the Tackle with its odds', () => {
+  it('name the action, then the target once chosen, and keep it through the block (#353)', () => {
     const { texts } = play(scene({ [BLITZER]: [7, 5], [ELF]: [9, 5] }, [9, 1, 1]), blitz)
-    expect(texts.slice(0, 4)).toEqual(['Blitz', 'Blitz', 'Blitz → Thrower 1', 'Tackle (60%)'])
+    expect(texts.slice(0, 4)).toEqual(['Blitz', 'Blitz', 'Blitz → Thrower 1', 'Blitz → Thrower 1'])
+  })
+
+  it('flash a Shove for a moment, by the attacker', () => {
+    const shove = [...blitz.slice(0, 3), { type: 'decide', choice: 'shove' } as Command]
+    const { texts, flashes } = play(scene({ [BLITZER]: [7, 5], [ELF]: [9, 5] }, [9, 1, 1]), shove)
+    expect(texts[3]).toBe('Blitz → Thrower 1')
+    expect(flashes).toContain(`${BLITZER}: Shove`)
   })
 
   it("name the computer's target from the start, from its plan", () => {

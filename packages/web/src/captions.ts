@@ -3,14 +3,15 @@ import { ACTION_NAMES, playerName } from './labels'
 
 // Saying what's happening (#126), worked out per command from the state
 // before it, its events and the state after:
-// - a caption by the acting player: the action and its target, then the
-//   Shove or Tackle at the block;
-// - roll results flashed by the player they happened to;
+// - a caption by the acting player: the action and its target, and nothing
+//   else, so it never keeps a result hanging over him (#353);
+// - roll results, and a Shove, flashed for a moment by the player they
+//   happened to;
 // - centre banners for the big moments, and for the computer's Wait.
 
 /** Who or where an action is aimed at. */
 export type CaptionTarget = { playerId: string } | { hex: Hex }
-export type Caption = { playerId: string; action: ActionType; target: CaptionTarget | null; block: string | null }
+export type Caption = { playerId: string; action: ActionType; target: CaptionTarget | null }
 export type Flash = { playerId: string; text: string; hex: Hex }
 /**
  * `team` colours it (null for a draw); `score` is a line under `sub`, as
@@ -34,11 +35,11 @@ export const ACTIVATION_HOLD_MS = 1_000
 /**
  * The caption after a command: a new one when a player activates (with the
  * computer's target, which it knows from its plan), the target filled in when
- * it's chosen, the Shove or Tackle at the block, gone when the activation is over.
+ * it's chosen, gone when the activation is over.
  */
 export function nextCaption(
   caption: Caption | null,
-  before: GameState,
+  _before: GameState,
   command: Command,
   events: readonly GameEvent[],
   after: GameState,
@@ -46,26 +47,19 @@ export function nextCaption(
 ): Caption | null {
   let next = caption
   for (const e of events) {
-    if (e.type === 'activated') next = { playerId: e.playerId, action: e.action, target: computerTarget, block: null }
+    if (e.type === 'activated') next = { playerId: e.playerId, action: e.action, target: computerTarget }
     if (!next) continue
     if (e.type === 'blockDeclared' && e.attackerId === next.playerId) next = { ...next, target: { playerId: e.defenderId } }
     if (e.type === 'handedOff' && e.playerId === next.playerId) next = { ...next, target: { playerId: e.toId } }
     if (e.type === 'fouled' && e.playerId === next.playerId) next = { ...next, target: { playerId: e.targetId } }
     if (e.type === 'passed' && e.playerId === next.playerId) next = { ...next, target: { hex: e.target } }
-    if (e.type === 'blockChosen' && e.attackerId === next.playerId) {
-      const label = before.pending?.choices.find((c) => c.id === e.choice)?.label
-      next = { ...next, block: e.choice === 'tackle' ? (label ?? 'Tackle') : 'Shove' }
-    }
   }
   if (command.type === 'endActivation' || command.type === 'cancelActivation') return null
-  // A Blitz moves on after its block: the caption goes back to the Blitz.
-  if (next && after.activation?.playerId === next.playerId && next.block && !after.pending && command.type !== 'decide') next = { ...next, block: null }
   return after.activation?.playerId === next?.playerId ? next : null
 }
 
-/** The caption's words: "Blitz → Catcher 1", then "Tackle (70%)" at the block. */
+/** The caption's words: "Blitz → Catcher 1". */
 export function captionText(caption: Caption, game: GameState, file: MatchFile): string {
-  if (caption.block) return caption.block
   const action = ACTION_NAMES[caption.action]
   if (!caption.target) return action
   if ('playerId' in caption.target) {
@@ -102,6 +96,7 @@ export function flashesOf(before: GameState, events: readonly GameEvent[], after
         found.set(actor, (outcome && tackleOutcomeText(outcome)) || 'Tackle failed')
       } else found.set(actor, ROLL_RESULTS[e.test]![e.success ? 0 : 1])
     }
+    if (e.type === 'blockChosen' && e.choice === 'shove') found.set(e.attackerId, 'Shove')
     if (e.type === 'tackleMissChosen' && actor) found.set(actor, `Tackle failed (${e.choice === 'bothDown' ? 'both down' : 'nothing happens'})`)
     if (e.type === 'ballCaught') found.set(e.playerId, 'Caught')
     if (e.type === 'fumbled') found.set(e.playerId, 'Fumble!')
