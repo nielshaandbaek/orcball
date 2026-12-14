@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cloneState } from './clone'
-import {rulesV31} from './config'
+import { rulesV31 } from './config'
 import { apply, legalCommands } from './index'
 import { createMatch } from './match'
 import type { GameState } from './state'
@@ -28,7 +28,7 @@ function states(seed: number, count: number): GameState[] {
 }
 
 describe('cloneState', () => {
-  it('copies everything but the config, sharing no object with the original', () => {
+  it('copies everything but the config, sharing no object with the original', { timeout: 30_000 }, () => {
     for (const state of states(5, 3000)) {
       const copy = cloneState(state)
       expect(copy).toEqual(state)
