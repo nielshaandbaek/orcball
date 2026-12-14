@@ -32,12 +32,10 @@ function useFlashes(flashes: readonly (Flash & { id: number })[]): (Flash & { id
 
 /**
  * What's happening, by the players (#126): a caption over the active player
- * with his action and its target (the Shove or Tackle at the block), and roll
- * results flashed over the players they happened to. Taps go through to the board.
+ * with his action, and roll results flashed over the players they happened to. Taps go through to the board.
  */
 export function Captions() {
   const game = useMatch((s) => s.held ?? s.game)!
-  const file = useMatch((s) => s.file)!
   const caption = useMatch((s) => s.caption)
   const flashes = useFlashes(useMatch((s) => s.flashes))
   const captioned = caption ? game.players[caption.playerId] : undefined
@@ -47,7 +45,7 @@ export function Captions() {
     <>
       {caption && captioned?.hex && (
         <div className={`caption ${captioned.team}`} style={over(captioned.hex)} data-caption={caption.playerId}>
-          <div className="caption-text">{captionText(caption, game, file)}</div>
+          <div className="caption-text">{captionText(caption)}</div>
           {flashFor(caption.playerId) && (
             <div className="caption-flash" key={flashFor(caption.playerId)!.id}>
               {flashFor(caption.playerId)!.text}

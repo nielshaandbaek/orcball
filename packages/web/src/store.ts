@@ -57,7 +57,7 @@ import {
 } from '@orcball/engine'
 import { actingTeam, type AiLevel, viewOf } from '@orcball/ai'
 import { create } from 'zustand'
-import { ACTIVATION_HOLD_MS, type Caption, type CaptionTarget, type Flash, flashesOf, nextCaption, type Notice, noticeOf } from './captions'
+import { ACTIVATION_HOLD_MS, type Caption, type Flash, flashesOf, nextCaption, type Notice, noticeOf } from './captions'
 import { type BallSegment, ballSegments, stillSegments, totalMs } from './ballpath'
 import { scoredPosition } from './held'
 import { type Cue, finaleOf, RUNNING_MS, withCues as playing } from './sprites'
@@ -277,8 +277,8 @@ export type MatchStore = {
   undo(): void
   exportJson(): string | null
   importJson(json: string): void
-  /** Send a command; the computer passes its plan's target, for the caption (#126). */
-  send(command: Command, computerTarget?: CaptionTarget | null): void
+  /** Send a command. */
+  send(command: Command): void
   /** Send a command, or hold it for confirmation if it rolls dice. */
   dispatch(command: Command, then?: Hex[], thenTap?: Hex): void
   confirmGo(): void
@@ -566,7 +566,7 @@ export const useMatch = create<MatchStore>((set, get) => ({
     set({
       ...view,
       message: null,
-      ...shownAfter(before, command, events, next, null),
+      ...shownAfter(before, command, events, next),
       selected: next.activation?.playerId ?? null,
     })
     afterShown(before, events, next, view.file)
@@ -605,7 +605,7 @@ export const useMatch = create<MatchStore>((set, get) => ({
     persistComputer(null, {})
   },
 
-  send(command, computerTarget = null) {
+  send(command) {
     const { file, game, selected, replay: replaying } = get()
     if (!file || !game || replaying) return
     const resume = walkOn?.at === file ? walkOn.path : null
@@ -622,7 +622,7 @@ export const useMatch = create<MatchStore>((set, get) => ({
         game: next,
         options,
         undoReason: undoReasonFor(result.file, get().config, get().computer),
-        ...shownAfter(game, command, result.events, next, computerTarget),
+        ...shownAfter(game, command, result.events, next),
         notice: get().notice,
         // On a phone the panel is out of sight, so say where the activation's controls are.
         // Not when the computer activates: the hint is for the human's own player.
@@ -882,9 +882,9 @@ async function autoPlay(run: number): Promise<void> {
  * block's own roll shows now (the coach needs it to decide); the rest waits
  * for the block to play out (see playScene).
  */
-function shownAfter(before: GameState, command: Command, events: GameEvent[], next: GameState, computerTarget: CaptionTarget | null) {
+function shownAfter(before: GameState, command: Command, events: GameEvent[], next: GameState) {
   const { stage, caption, cues } = useMatch.getState()
-  const common = { lastEvents: events, finale: finaleOf(before, events), caption: nextCaption(caption, before, command, events, next, computerTarget) }
+  const common = { lastEvents: events, finale: finaleOf(before, events), caption: nextCaption(caption, command, events, next) }
   const staged = command.type === 'block' || (stage !== null && !stage.playing)
   if (!staged) {
     return {
@@ -1117,7 +1117,7 @@ function drive(): void {
       if (mine !== generation || useMatch.getState().file?.entries.length !== at) return
       useMatch.setState({ thinking: false })
       const store = useMatch.getState()
-      store.send(choice.command, choice.target ?? null)
+      store.send(choice.command)
       const after = useMatch.getState()
       // Ending an activation is the end of the plan whose reason is already in the log, not a new one.
       if (after.file && after.file.entries.length > at && choice.command.type !== 'endActivation') {

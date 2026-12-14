@@ -1,16 +1,15 @@
-import { type ActionType, type Command, type GameEvent, type GameState, type Hex, hexEquals, type MatchFile, tackleOutcomeText, type TeamId, toColRow } from '@orcball/engine'
+import { type ActionType, type Command, type GameEvent, type GameState, type Hex, type MatchFile, tackleOutcomeText, type TeamId } from '@orcball/engine'
 import { ACTION_NAMES, playerName } from './labels'
 
 // Saying what's happening (#126), worked out per command from the state
 // before it, its events and the state after:
-// - a caption by the acting player: the action and its target, then the
-//   Shove or Tackle at the block;
-// - roll results flashed by the player they happened to;
+// - a caption by the acting player: the plain action, and nothing else, so it
+//   never keeps a target or a result hanging over him (#353);
+// - roll results, and a Shove, flashed for a moment by the player they
+//   happened to;
 // - centre banners for the big moments, and for the computer's Wait.
 
-/** Who or where an action is aimed at. */
-export type CaptionTarget = { playerId: string } | { hex: Hex }
-export type Caption = { playerId: string; action: ActionType; target: CaptionTarget | null; block: string | null }
+export type Caption = { playerId: string; action: ActionType }
 export type Flash = { playerId: string; text: string; hex: Hex }
 /**
  * `team` colours it (null for a draw); `score` is a line under `sub`, as
@@ -31,57 +30,23 @@ export const FLASH_MS = 1_400
 /** How long the computer holds after starting an activation, so its caption can be read first. */
 export const ACTIVATION_HOLD_MS = 1_000
 
-/**
- * The caption after a command: a new one when a player activates (with the
- * computer's target, which it knows from its plan), the target filled in when
- * it's chosen, the Shove or Tackle at the block, gone when the activation is over.
- */
-export function nextCaption(
-  caption: Caption | null,
-  before: GameState,
-  command: Command,
-  events: readonly GameEvent[],
-  after: GameState,
-  computerTarget: CaptionTarget | null = null,
-): Caption | null {
+/** The caption after a command: a new one when a player activates, gone when the activation is over. */
+export function nextCaption(caption: Caption | null, command: Command, events: readonly GameEvent[], after: GameState): Caption | null {
   let next = caption
-  for (const e of events) {
-    if (e.type === 'activated') next = { playerId: e.playerId, action: e.action, target: computerTarget, block: null }
-    if (!next) continue
-    if (e.type === 'blockDeclared' && e.attackerId === next.playerId) next = { ...next, target: { playerId: e.defenderId } }
-    if (e.type === 'handedOff' && e.playerId === next.playerId) next = { ...next, target: { playerId: e.toId } }
-    if (e.type === 'fouled' && e.playerId === next.playerId) next = { ...next, target: { playerId: e.targetId } }
-    if (e.type === 'passed' && e.playerId === next.playerId) next = { ...next, target: { hex: e.target } }
-    if (e.type === 'blockChosen' && e.attackerId === next.playerId) {
-      const label = before.pending?.choices.find((c) => c.id === e.choice)?.label
-      next = { ...next, block: e.choice === 'tackle' ? (label ?? 'Tackle') : 'Shove' }
-    }
-  }
+  for (const e of events) if (e.type === 'activated') next = { playerId: e.playerId, action: e.action }
   if (command.type === 'endActivation' || command.type === 'cancelActivation') return null
-  // A Blitz moves on after its block: the caption goes back to the Blitz.
-  if (next && after.activation?.playerId === next.playerId && next.block && !after.pending && command.type !== 'decide') next = { ...next, block: null }
   return after.activation?.playerId === next?.playerId ? next : null
 }
 
-/** The caption's words: "Blitz → Catcher 1", then "Tackle (70%)" at the block. */
-export function captionText(caption: Caption, game: GameState, file: MatchFile): string {
-  if (caption.block) return caption.block
-  const action = ACTION_NAMES[caption.action]
-  if (!caption.target) return action
-  if ('playerId' in caption.target) {
-    const target = game.players[caption.target.playerId]
-    return target ? `${action} → ${playerName(file, target)}` : action
-  }
-  const hex = caption.target.hex
-  const there = Object.values(game.players).find((p) => p.hex && hexEquals(p.hex, hex))
-  const { col, row } = toColRow(hex)
-  return `${action} → ${there ? playerName(file, there) : `(${col}, ${row})`}`
+/** The caption's words: the action, as "Blitz". */
+export function captionText(caption: Caption): string {
+  return ACTION_NAMES[caption.action]
 }
 
 const ROLL_RESULTS: Record<string, [string, string]> = {
   Dodge: ['Dodge ✓', 'Dodge ✗'],
   Leap: ['Leap ✓', 'Leap ✗'],
-  'Pick-up': ['Picked up', 'Pick-up ✗'],
+  'Pick-up': ['Pick-up ✓', 'Pick-up ✗'],
   Pass: ['Pass ✓', 'Pass ✗'],
   Tackle: ['Tackle ✓', 'Tackle failed'],
 }
@@ -89,7 +54,7 @@ const ROLL_RESULTS: Record<string, [string, string]> = {
 /** A failed roll that waits on a Momentum re-roll hasn't failed yet. */
 const rerollOffered = (after: GameState) => (after.pending?.data as { failed?: unknown } | null | undefined)?.failed !== undefined
 
-/** Results to flash by the players they happened to: rolls, catches, knock-downs. */
+/** Results to flash by the players they happened to: rolls, catches, fumbles. A knock-down isn't one: the label under him says "down" (#353). */
 export function flashesOf(before: GameState, events: readonly GameEvent[], after: GameState): Flash[] {
   const found = new Map<string, string>()
   const actor = before.activation?.playerId ?? null
@@ -102,11 +67,10 @@ export function flashesOf(before: GameState, events: readonly GameEvent[], after
         found.set(actor, (outcome && tackleOutcomeText(outcome)) || 'Tackle failed')
       } else found.set(actor, ROLL_RESULTS[e.test]![e.success ? 0 : 1])
     }
+    if (e.type === 'blockChosen' && e.choice === 'shove') found.set(e.attackerId, 'Shove')
     if (e.type === 'tackleMissChosen' && actor) found.set(actor, `Tackle failed (${e.choice === 'bothDown' ? 'both down' : 'nothing happens'})`)
     if (e.type === 'ballCaught') found.set(e.playerId, 'Caught')
     if (e.type === 'fumbled') found.set(e.playerId, 'Fumble!')
-    // Not over what his failed Tackle came to (#351), which says he's down.
-    if (e.type === 'knockedDown' && !found.get(e.playerId)?.startsWith('Tackle failed')) found.set(e.playerId, 'Down!')
   }
   return [...found].flatMap(([playerId, text]) => {
     const hex = after.players[playerId]?.hex ?? before.players[playerId]?.hex
