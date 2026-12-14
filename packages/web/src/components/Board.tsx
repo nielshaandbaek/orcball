@@ -43,6 +43,7 @@ import { chalkLines, fillHexes, grassTiles, PITCH_RECT, tileFor } from '../pitch
 import { usePrefs } from '../prefs'
 import { type BlockLabel, blockLabels, routeOdds } from '../odds'
 import { computerToAct, useMatch } from '../store'
+import { usePitchZoom } from '../pitchZoom'
 import { Captions } from './Captions'
 import { CentreBanner } from './CentreBanner'
 import { Dice } from './Dice'
@@ -521,6 +522,10 @@ function BlockOdds({ game }: { game: GameState }) {
 }
 
 export function Board() {
+  // Pinch to zoom the pitch only (#366).
+  const frameRef = useRef<HTMLDivElement>(null)
+  const layerRef = useRef<HTMLDivElement>(null)
+  const { zoomed, reset: resetZoom } = usePitchZoom(frameRef, layerRef)
   // A touchdown is shown for a moment before the pitch is cleared: nothing to tap meanwhile.
   const held = useMatch((s) => s.held)
   const game = useMatch((s) => s.held ?? s.game)!
@@ -629,229 +634,243 @@ export function Board() {
 
   return (
     // data-staging: a block playing out (#336), for the e2e tests.
-    <div className={walking ? 'board-frame walking' : 'board-frame'} data-staging={stage?.playing || undefined}>
-      <svg
-        className="board"
-        viewBox={`0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`}
-        role="img"
-        aria-label="Pitch"
-        onPointerDownCapture={(e) => {
-          touch.current = e.pointerType !== 'mouse'
-        }}
-        onPointerLeave={(e) => e.pointerType === 'mouse' && hover(null)}
-      >
-        <defs>
-          {/*
-            The ball's outline (#115): a dark edge, a thin pale ring, a dark edge outside that, and a
-            little glow. An SVG filter, not CSS drop-shadow: Safari doesn't apply CSS filters to
-            elements inside an SVG. Sizes are in board units; the ball's own size and place don't change.
-          */}
-          {/*
-            The grass (#163): one pattern per tile, the size of a hex's bounding box (the same for every hex),
-            the square tile centred in it and covering it.
-          */}
-          {grass &&
-            GRASS.map((t) => (
-              <pattern key={t.id} id={t.id} patternUnits="objectBoundingBox" width="1" height="1">
-                <image href={t.href} x={(HEX_WIDTH - TILE) / 2} y={0} width={TILE} height={TILE} preserveAspectRatio="none" />
-              </pattern>
+    // The frame stays put; two fingers zoom and pan the layer inside it (#366).
+    <div
+      ref={frameRef}
+      className={`board-frame${walking ? ' walking' : ''}${zoomed ? ' zoomed' : ''}`}
+      style={{ aspectRatio: `${BOARD_WIDTH} / ${BOARD_HEIGHT}` }}
+      data-staging={stage?.playing || undefined}
+      data-zoomed={zoomed || undefined}
+    >
+      <div ref={layerRef} className="board-zoom">
+        <svg
+          className="board"
+          viewBox={`0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`}
+          role="img"
+          aria-label="Pitch"
+          onPointerDownCapture={(e) => {
+            touch.current = e.pointerType !== 'mouse'
+          }}
+          onPointerLeave={(e) => e.pointerType === 'mouse' && hover(null)}
+        >
+          <defs>
+            {/*
+              The ball's outline (#115): a dark edge, a thin pale ring, a dark edge outside that, and a
+              little glow. An SVG filter, not CSS drop-shadow: Safari doesn't apply CSS filters to
+              elements inside an SVG. Sizes are in board units; the ball's own size and place don't change.
+            */}
+            {/*
+              The grass (#163): one pattern per tile, the size of a hex's bounding box (the same for every hex),
+              the square tile centred in it and covering it.
+            */}
+            {grass &&
+              GRASS.map((t) => (
+                <pattern key={t.id} id={t.id} patternUnits="objectBoundingBox" width="1" height="1">
+                  <image href={t.href} x={(HEX_WIDTH - TILE) / 2} y={0} width={TILE} height={TILE} preserveAspectRatio="none" />
+                </pattern>
+              ))}
+            {sheets.map((href) => (
+              <SpriteFrames key={href} href={href} />
             ))}
-          {sheets.map((href) => (
-            <SpriteFrames key={href} href={href} />
-          ))}
-          {/* The pitch's rectangle (#245): the fill hexes are cut off at it. */}
-          <clipPath id="pitch-rect">
-            <rect x={PITCH_RECT.x} y={PITCH_RECT.y} width={PITCH_RECT.width} height={PITCH_RECT.height} />
-          </clipPath>
-          <filter id="ball-glow" x="-40%" y="-40%" width="180%" height="180%" colorInterpolationFilters="sRGB">
-            <feMorphology in="SourceAlpha" operator="dilate" radius="0.6" result="edgeIn" />
-            <feMorphology in="SourceAlpha" operator="dilate" radius="1.8" result="ring" />
-            <feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="edgeOut" />
-            <feGaussianBlur in="edgeOut" stdDeviation="2.5" result="halo" />
-            <feFlood floodColor="#fff3a8" />
-            <feComposite in2="halo" operator="in" result="glow" />
-            <feFlood floodColor="#1a1405" />
-            <feComposite in2="edgeOut" operator="in" result="darkOut" />
-            <feFlood floodColor="#fffbe0" />
-            <feComposite in2="ring" operator="in" result="pale" />
-            <feFlood floodColor="#1a1405" />
-            <feComposite in2="edgeIn" operator="in" result="darkIn" />
-            <feMerge>
-              <feMergeNode in="glow" />
-              <feMergeNode in="darkOut" />
-              <feMergeNode in="pale" />
-              <feMergeNode in="darkIn" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
-        {/* Grass off the pitch filling its rectangle (#245): no part of play, nothing to tap. */}
-        <g clipPath="url(#pitch-rect)" className="pitch-fill" aria-hidden="true">
-          {FILL.map(({ hex, zone }) => (
-            <g key={`f${hexKey(hex)}`}>
-              <polygon points={hexPoints(hex, 0)} className={`fill ${zone}`} style={grass ? { fill: `url(#${HEX_TILE.get(hexKey(hex))!.id})` } : undefined} />
-              {grass && <polygon points={hexPoints(hex, 0)} className={`tint ${zone}`} />}
-              <polygon points={hexPoints(hex, 0)} className="fill-shade" />
-            </g>
-          ))}
-        </g>
-        {PITCH.map((hex) => (
-          <polygon
-            key={hexKey(hex)}
-            points={hexPoints(hex)}
-            className={zoneClass(hex)}
-            style={grass ? { fill: `url(#${HEX_TILE.get(hexKey(hex))!.id})` } : undefined}
-            data-hex={`${toColRow(hex).col},${toColRow(hex).row}`}
-            onClick={() => tap(hex, touch.current)}
-            onPointerEnter={(e) => e.pointerType === 'mouse' && hover(hex)}
-          />
-        ))}
-        {/* The zones over the grass: see-through, in their usual colours (#163). */}
-        {grass &&
-          PITCH.map((hex) => {
-            const tint = zoneTint(hex)
-            return tint ? <polygon key={`g${hexKey(hex)}`} points={hexPoints(hex)} className={`tint ${tint}`} /> : null
-          })}
-        {zones.map((hex) => (
-          <polygon key={`z${hexKey(hex)}`} points={hexPoints(hex, 6)} className="zone" />
-        ))}
-        {reach.map((r) => (
-          <polygon key={`r${hexKey(r.hex)}`} points={hexPoints(r.hex, 3)} className={`reach ${r.kind}${theirReach ? ' opponent' : ''}`} />
-        ))}
-        {leaps.map((hex) => (
-          <polygon key={`l${hexKey(hex)}`} points={hexPoints(hex, 3)} className="reach leap" data-leap={`${toColRow(hex).col},${toColRow(hex).row}`} />
-        ))}
-        {bands.map((b) => (
-          <polygon key={`b${hexKey(b.hex)}`} points={hexPoints(b.hex, 3)} className={`band ${b.band.replace(/\s+/g, '-').toLowerCase()}`} />
-        ))}
-        {PITCH.filter((hex) => targets.has(hexKey(hex))).map((hex) => (
-          <polygon key={`t${hexKey(hex)}`} points={hexPoints(hex, 3)} className="target" />
-        ))}
-        {(confirm?.command.type === 'move' || confirm?.command.type === 'leap') && <polygon points={hexPoints(confirm.command.to, 3)} className="target" />}
-        {confirm?.command.type === 'pass' && <polygon points={hexPoints(confirm.command.target, 3)} className="target" />}
-        {(confirm?.command.type === 'block' || confirm?.command.type === 'foul') && game.players[confirm.command.targetId]?.hex && (
-          <polygon points={hexPoints(game.players[confirm.command.targetId]!.hex!, 3)} className="target" />
-        )}
-        {/* The chalk (#245): straight lines, and the touchline round the pitch. */}
-        <g className="chalk" aria-hidden="true">
-          {LINES.map((l) => (
-            <line key={l.id} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} className={`chalk-line ${l.id}`} />
-          ))}
-          <rect x={PITCH_RECT.x} y={PITCH_RECT.y} width={PITCH_RECT.width} height={PITCH_RECT.height} className="chalk-line touchline" />
-        </g>
-        {path && (
-          <g className="path" data-path={path.hexes.map((hex) => `${toColRow(hex).col},${toColRow(hex).row}`).join(' ')}>
-            <polyline points={path.hexes.map((hex) => `${hexCenter(hex).x},${hexCenter(hex).y}`).join(' ')} className="path-line" />
-            {path.hexes.slice(1).map((hex, i) => (
-              <circle
-                key={hexKey(hex)}
-                cx={hexCenter(hex).x}
-                cy={hexCenter(hex).y}
-                r={i === path.steps.length - 1 ? 7 : 5}
-                className={stepClass(path.steps[i]!, i === path.steps.length - 1)}
-              />
+            {/* The pitch's rectangle (#245): the fill hexes are cut off at it. */}
+            <clipPath id="pitch-rect">
+              <rect x={PITCH_RECT.x} y={PITCH_RECT.y} width={PITCH_RECT.width} height={PITCH_RECT.height} />
+            </clipPath>
+            <filter id="ball-glow" x="-40%" y="-40%" width="180%" height="180%" colorInterpolationFilters="sRGB">
+              <feMorphology in="SourceAlpha" operator="dilate" radius="0.6" result="edgeIn" />
+              <feMorphology in="SourceAlpha" operator="dilate" radius="1.8" result="ring" />
+              <feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="edgeOut" />
+              <feGaussianBlur in="edgeOut" stdDeviation="2.5" result="halo" />
+              <feFlood floodColor="#fff3a8" />
+              <feComposite in2="halo" operator="in" result="glow" />
+              <feFlood floodColor="#1a1405" />
+              <feComposite in2="edgeOut" operator="in" result="darkOut" />
+              <feFlood floodColor="#fffbe0" />
+              <feComposite in2="ring" operator="in" result="pale" />
+              <feFlood floodColor="#1a1405" />
+              <feComposite in2="edgeIn" operator="in" result="darkIn" />
+              <feMerge>
+                <feMergeNode in="glow" />
+                <feMergeNode in="darkOut" />
+                <feMergeNode in="pale" />
+                <feMergeNode in="darkIn" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+          {/* Grass off the pitch filling its rectangle (#245): no part of play, nothing to tap. */}
+          <g clipPath="url(#pitch-rect)" className="pitch-fill" aria-hidden="true">
+            {FILL.map(({ hex, zone }) => (
+              <g key={`f${hexKey(hex)}`}>
+                <polygon points={hexPoints(hex, 0)} className={`fill ${zone}`} style={grass ? { fill: `url(#${HEX_TILE.get(hexKey(hex))!.id})` } : undefined} />
+                {grass && <polygon points={hexPoints(hex, 0)} className={`tint ${zone}`} />}
+                <polygon points={hexPoints(hex, 0)} className="fill-shade" />
+              </g>
             ))}
           </g>
-        )}
-        {players.map((p) => {
-          const { x, y } = tokenCenter(p.hex!)
-          const inCrowd = !onPitch(p.hex!)
-          const icon = icons ? sheetFor(file, p) : null
-          const classes = ['token', p.team, p.status]
-          if (icon) classes.push('with-icon')
-          // A sprite shows him down itself, lying (#208).
-          if (icon && p.status !== 'standing') classes.push('icon-down')
-          const active = p.id === game.activation?.playerId
-          if (p.id === selected || active) classes.push('selected')
-          if (p.activatedThisRound && !active) classes.push('done')
-          if (interceptors.has(p.id)) classes.push('interceptor')
-          if (inCrowd) classes.push('in-crowd')
-          return (
-            <g key={p.id} className={classes.join(' ')} data-player={p.id} onClick={inCrowd ? undefined : () => tap(p.hex!, touch.current)}>
-              {inCrowd && <title>Pushed into the crowd</title>}
-              {p.activatedThisRound && !active && !inCrowd && <title>Already activated this round</title>}
-              <circle cx={x} cy={y} r={icon ? HEX_SIZE * 0.85 : HEX_SIZE * 0.72} />
-              {icon ? (
-                <>
-                  <PlayerSprite player={p} href={icon} x={x} y={y} />
-                  <text x={x + HEX_SIZE * 0.5} y={y + HEX_SIZE * 0.62} textAnchor="middle" className="number">
-                    {p.id.split('-').at(-1)}
-                  </text>
-                </>
-              ) : (
-                <text x={x} y={y + 5} textAnchor="middle">
-                  {tokenLabel(file, p)}
-                </text>
-              )}
-              {p.status !== 'standing' && (
-                // Over a sprite, above his head where it doesn't cover him (#160); under the initials otherwise.
-                <text x={x} y={icon ? y - LABEL_ABOVE : y + HEX_SIZE * 0.62} textAnchor="middle" className="status" data-status={p.status}>
-                  {p.status === 'stunned' ? 'stunned' : 'down'}
-                </text>
-              )}
-              {/* Not while he's down: no tackle zone then anyway, and the place is taken (#160). */}
-              {p.winded && p.status === 'standing' && (
-                <text x={x} y={y - LABEL_ABOVE} textAnchor="middle" className="status">
-                  winded
-                </text>
-              )}
-            </g>
-          )
-        })}
-        {leavers.map(({ playerId, leaving, delay, stretcher }) => {
-          const p = game.players[playerId]!
-          const { x, y } = tokenCenter(leaving!)
-          const icon = icons ? sheetFor(file, p) : null
-          // His fall plays out, his icon shows over him, then he fades (#303).
-          return (
-            // Carried off (#317): he fades as the stretcher arrives and he's put on it.
-            <g key={`leaving-${playerId}`} className={`token ${p.team} leaving${stretcher ? ' carried' : ''}${icon ? ' with-icon icon-down' : ''}`} data-leaving={playerId} style={{ animationDelay: `${delay + (stretcher ? RUN_ON_MS : EVENT_ICON_MS)}ms` }}>
-              <circle cx={x} cy={y} r={icon ? HEX_SIZE * 0.85 : HEX_SIZE * 0.72} />
-              {icon ? (
-                <PlayerSprite player={p} href={icon} x={x} y={y} />
-              ) : (
-                <text x={x} y={y + 5} textAnchor="middle">
-                  {tokenLabel(file, p)}
-                </text>
-              )}
-            </g>
-          )
-        })}
-        <Stretchers list={stretchers} file={file} players={game.players} />
-        {ballFlight && <BallInFlight flight={ballFlight} />}
-        {/* Not while it's on its way, nor once the scorer celebrates his touchdown with it: it would cover him. */}
-        {ball && !ballFlight && !held && (
-          // data-ball: the hex it's shown in, for the e2e tests.
-          // In the middle of its hex, in front of the carrier if there is one.
-          <BallMark x={ball.x} y={ball.y} size={BALL} ball={`${toColRow(ballHex!).col},${toColRow(ballHex!).row}`} />
-        )}
-        {/* Over the ball, whose Pick-up's chance it may show (#358). */}
-        {path && <RouteOdds game={game} route={path} />}
-        {!held && !walking && !stage && !ballFlight && <BlockOdds game={game} />}
-        {Object.values(eventIcons).map(({ playerId, icon, hex, delay }) => {
-          const href = EVENT_ICONS[icon]
-          if (!href) return null
-          // Over the player's head, in front of everything.
-          const { x, y } = tokenCenter(hex)
-          return (
-            <image
-              key={playerId}
-              href={href}
-              className="event-icon"
-              data-event-icon={icon}
-              data-for={playerId}
-              style={delay ? { animationDelay: `${delay}ms` } : undefined}
-              x={x - EVENT_ICON / 2}
-              y={y - HEX_SIZE * 0.55 - EVENT_ICON / 2}
-              width={EVENT_ICON}
-              height={EVENT_ICON}
+          {PITCH.map((hex) => (
+            <polygon
+              key={hexKey(hex)}
+              points={hexPoints(hex)}
+              className={zoneClass(hex)}
+              style={grass ? { fill: `url(#${HEX_TILE.get(hexKey(hex))!.id})` } : undefined}
+              data-hex={`${toColRow(hex).col},${toColRow(hex).row}`}
+              onClick={() => tap(hex, touch.current)}
+              onPointerEnter={(e) => e.pointerType === 'mouse' && hover(hex)}
             />
-          )
-        })}
-        <Dice />
-      </svg>
-      <Captions />
-      <BoardPrompt />
+          ))}
+          {/* The zones over the grass: see-through, in their usual colours (#163). */}
+          {grass &&
+            PITCH.map((hex) => {
+              const tint = zoneTint(hex)
+              return tint ? <polygon key={`g${hexKey(hex)}`} points={hexPoints(hex)} className={`tint ${tint}`} /> : null
+            })}
+          {zones.map((hex) => (
+            <polygon key={`z${hexKey(hex)}`} points={hexPoints(hex, 6)} className="zone" />
+          ))}
+          {reach.map((r) => (
+            <polygon key={`r${hexKey(r.hex)}`} points={hexPoints(r.hex, 3)} className={`reach ${r.kind}${theirReach ? ' opponent' : ''}`} />
+          ))}
+          {leaps.map((hex) => (
+            <polygon key={`l${hexKey(hex)}`} points={hexPoints(hex, 3)} className="reach leap" data-leap={`${toColRow(hex).col},${toColRow(hex).row}`} />
+          ))}
+          {bands.map((b) => (
+            <polygon key={`b${hexKey(b.hex)}`} points={hexPoints(b.hex, 3)} className={`band ${b.band.replace(/\s+/g, '-').toLowerCase()}`} />
+          ))}
+          {PITCH.filter((hex) => targets.has(hexKey(hex))).map((hex) => (
+            <polygon key={`t${hexKey(hex)}`} points={hexPoints(hex, 3)} className="target" />
+          ))}
+          {(confirm?.command.type === 'move' || confirm?.command.type === 'leap') && <polygon points={hexPoints(confirm.command.to, 3)} className="target" />}
+          {confirm?.command.type === 'pass' && <polygon points={hexPoints(confirm.command.target, 3)} className="target" />}
+          {(confirm?.command.type === 'block' || confirm?.command.type === 'foul') && game.players[confirm.command.targetId]?.hex && (
+            <polygon points={hexPoints(game.players[confirm.command.targetId]!.hex!, 3)} className="target" />
+          )}
+          {/* The chalk (#245): straight lines, and the touchline round the pitch. */}
+          <g className="chalk" aria-hidden="true">
+            {LINES.map((l) => (
+              <line key={l.id} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} className={`chalk-line ${l.id}`} />
+            ))}
+            <rect x={PITCH_RECT.x} y={PITCH_RECT.y} width={PITCH_RECT.width} height={PITCH_RECT.height} className="chalk-line touchline" />
+          </g>
+          {path && (
+            <g className="path" data-path={path.hexes.map((hex) => `${toColRow(hex).col},${toColRow(hex).row}`).join(' ')}>
+              <polyline points={path.hexes.map((hex) => `${hexCenter(hex).x},${hexCenter(hex).y}`).join(' ')} className="path-line" />
+              {path.hexes.slice(1).map((hex, i) => (
+                <circle
+                  key={hexKey(hex)}
+                  cx={hexCenter(hex).x}
+                  cy={hexCenter(hex).y}
+                  r={i === path.steps.length - 1 ? 7 : 5}
+                  className={stepClass(path.steps[i]!, i === path.steps.length - 1)}
+                />
+              ))}
+            </g>
+          )}
+          {players.map((p) => {
+            const { x, y } = tokenCenter(p.hex!)
+            const inCrowd = !onPitch(p.hex!)
+            const icon = icons ? sheetFor(file, p) : null
+            const classes = ['token', p.team, p.status]
+            if (icon) classes.push('with-icon')
+            // A sprite shows him down itself, lying (#208).
+            if (icon && p.status !== 'standing') classes.push('icon-down')
+            const active = p.id === game.activation?.playerId
+            if (p.id === selected || active) classes.push('selected')
+            if (p.activatedThisRound && !active) classes.push('done')
+            if (interceptors.has(p.id)) classes.push('interceptor')
+            if (inCrowd) classes.push('in-crowd')
+            return (
+              <g key={p.id} className={classes.join(' ')} data-player={p.id} onClick={inCrowd ? undefined : () => tap(p.hex!, touch.current)}>
+                {inCrowd && <title>Pushed into the crowd</title>}
+                {p.activatedThisRound && !active && !inCrowd && <title>Already activated this round</title>}
+                <circle cx={x} cy={y} r={icon ? HEX_SIZE * 0.85 : HEX_SIZE * 0.72} />
+                {icon ? (
+                  <>
+                    <PlayerSprite player={p} href={icon} x={x} y={y} />
+                    <text x={x + HEX_SIZE * 0.5} y={y + HEX_SIZE * 0.62} textAnchor="middle" className="number">
+                      {p.id.split('-').at(-1)}
+                    </text>
+                  </>
+                ) : (
+                  <text x={x} y={y + 5} textAnchor="middle">
+                    {tokenLabel(file, p)}
+                  </text>
+                )}
+                {p.status !== 'standing' && (
+                  // Over a sprite, above his head where it doesn't cover him (#160); under the initials otherwise.
+                  <text x={x} y={icon ? y - LABEL_ABOVE : y + HEX_SIZE * 0.62} textAnchor="middle" className="status" data-status={p.status}>
+                    {p.status === 'stunned' ? 'stunned' : 'down'}
+                  </text>
+                )}
+                {/* Not while he's down: no tackle zone then anyway, and the place is taken (#160). */}
+                {p.winded && p.status === 'standing' && (
+                  <text x={x} y={y - LABEL_ABOVE} textAnchor="middle" className="status">
+                    winded
+                  </text>
+                )}
+              </g>
+            )
+          })}
+          {leavers.map(({ playerId, leaving, delay, stretcher }) => {
+            const p = game.players[playerId]!
+            const { x, y } = tokenCenter(leaving!)
+            const icon = icons ? sheetFor(file, p) : null
+            // His fall plays out, his icon shows over him, then he fades (#303).
+            return (
+              // Carried off (#317): he fades as the stretcher arrives and he's put on it.
+              <g key={`leaving-${playerId}`} className={`token ${p.team} leaving${stretcher ? ' carried' : ''}${icon ? ' with-icon icon-down' : ''}`} data-leaving={playerId} style={{ animationDelay: `${delay + (stretcher ? RUN_ON_MS : EVENT_ICON_MS)}ms` }}>
+                <circle cx={x} cy={y} r={icon ? HEX_SIZE * 0.85 : HEX_SIZE * 0.72} />
+                {icon ? (
+                  <PlayerSprite player={p} href={icon} x={x} y={y} />
+                ) : (
+                  <text x={x} y={y + 5} textAnchor="middle">
+                    {tokenLabel(file, p)}
+                  </text>
+                )}
+              </g>
+            )
+          })}
+          <Stretchers list={stretchers} file={file} players={game.players} />
+          {ballFlight && <BallInFlight flight={ballFlight} />}
+          {/* Not while it's on its way, nor once the scorer celebrates his touchdown with it: it would cover him. */}
+          {ball && !ballFlight && !held && (
+            // data-ball: the hex it's shown in, for the e2e tests.
+            // In the middle of its hex, in front of the carrier if there is one.
+            <BallMark x={ball.x} y={ball.y} size={BALL} ball={`${toColRow(ballHex!).col},${toColRow(ballHex!).row}`} />
+          )}
+          {/* Over the ball, whose Pick-up's chance it may show (#358). */}
+          {path && <RouteOdds game={game} route={path} />}
+          {!held && !walking && !stage && !ballFlight && <BlockOdds game={game} />}
+          {Object.values(eventIcons).map(({ playerId, icon, hex, delay }) => {
+            const href = EVENT_ICONS[icon]
+            if (!href) return null
+            // Over the player's head, in front of everything.
+            const { x, y } = tokenCenter(hex)
+            return (
+              <image
+                key={playerId}
+                href={href}
+                className="event-icon"
+                data-event-icon={icon}
+                data-for={playerId}
+                style={delay ? { animationDelay: `${delay}ms` } : undefined}
+                x={x - EVENT_ICON / 2}
+                y={y - HEX_SIZE * 0.55 - EVENT_ICON / 2}
+                width={EVENT_ICON}
+                height={EVENT_ICON}
+              />
+            )
+          })}
+          <Dice />
+        </svg>
+        <Captions />
+        <BoardPrompt />
+      </div>
+      {zoomed && (
+        <button type="button" className="zoom-reset" onClick={resetZoom} aria-label="Zoom out to the whole pitch" data-zoom-reset>
+          1×
+        </button>
+      )}
       <RoundBanner />
       <CentreBanner />
     </div>

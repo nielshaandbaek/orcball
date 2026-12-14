@@ -324,8 +324,14 @@ function keepOnScreen(el: HTMLDivElement | null): void {
   el.style.marginLeft = '0px'
   el.style.marginTop = '0px'
   const { left, right, top, bottom } = el.getBoundingClientRect()
-  el.style.marginLeft = `${shiftInto(left, right, document.documentElement.clientWidth)}px`
-  el.style.marginTop = `${shiftInto(top, bottom, window.innerHeight)}px`
+  // With the pitch zoomed in (#366) the frame clips it: stay within the frame too.
+  const frame = el.closest('.board-frame.zoomed')?.getBoundingClientRect()
+  const x0 = Math.max(0, frame?.left ?? 0)
+  const x1 = Math.min(document.documentElement.clientWidth, frame?.right ?? Infinity)
+  const y0 = Math.max(0, frame?.top ?? 0)
+  const y1 = Math.min(window.innerHeight, frame?.bottom ?? Infinity)
+  el.style.marginLeft = `${shiftInto(left - x0, right - x0, x1 - x0)}px`
+  el.style.marginTop = `${shiftInto(top - y0, bottom - y0, y1 - y0)}px`
 }
 
 /**
