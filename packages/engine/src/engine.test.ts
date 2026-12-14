@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { rulesV10 } from './config'
+
 import { createEngine, IllegalCommandError, type RuleModule } from './engine'
 import { createMatch } from './match'
 import { forcedRng } from './rng'
 import type { GameState } from './state'
+import { TEST_CONFIG } from './rules/test-helpers'
 
-const { orcs, elves } = rulesV10.rosters as Record<'orcs' | 'elves', (typeof rulesV10.rosters)[string]>
+const { orcs, elves } = TEST_CONFIG.rosters as Record<'orcs' | 'elves', (typeof TEST_CONFIG.rosters)[string]>
 
 // A dummy rule module to drive the engine without real rules:
 // - Wait is legal; Activate is offered but greyed out with a reason.
@@ -48,7 +49,7 @@ const dummy: RuleModule = {
 const engine = createEngine([dummy])
 // Skip the coin toss: the dummy rules don't answer it.
 const start = (faces: number[] = [7]): GameState => ({
-  ...createMatch(rulesV10, [orcs, elves], 1),
+  ...createMatch(TEST_CONFIG, [orcs, elves], 1),
   turnOwner: 'away',
   pending: null,
   rng: forcedRng(faces),

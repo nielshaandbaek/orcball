@@ -23,14 +23,12 @@ export function momentumPerDrive(state: GameState, team: TeamId): number {
 export function momentumBlocked(state: GameState, team: TeamId): string | null {
   const t = state.teams[team]
   if (t.momentum <= 0) return 'No Momentum left this half'
-  if (t.momentumUsedThisRound && state.config.momentum.maxPerRound !== undefined) return 'Momentum already used this round'
   return null
 }
 
 function spend(ctx: RuleContext, team: TeamId, use: 'reroll' | 'double'): void {
   const t = ctx.state.teams[team]
   t.momentum--
-  t.momentumUsedThisRound = true
   ctx.emit({ type: 'momentumSpent', team, use })
 }
 

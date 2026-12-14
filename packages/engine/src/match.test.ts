@@ -1,31 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { loadRuleConfig, RuleConfigError, ruleConfigHash, rulesV10, rulesV26, traitsFor } from './config'
+import { loadRuleConfig, RuleConfigError, ruleConfigHash, rulesV31, traitsFor } from './config'
 import { legalCommands } from './index'
 import { createMatch } from './match'
 import { seededRng } from './rng'
+import { TEST_CONFIG } from './rules/test-helpers'
 
-const { orcs, elves } = rulesV10.rosters as Record<'orcs' | 'elves', (typeof rulesV10.rosters)[string]>
-const start = () => createMatch(rulesV10, [orcs, elves], 42)
+const { orcs, elves } = TEST_CONFIG.rosters as Record<'orcs' | 'elves', (typeof TEST_CONFIG.rosters)[string]>
+const start = () => createMatch(TEST_CONFIG, [orcs, elves], 42)
 
 describe('createMatch', () => {
-  it('starts in Setup with the coin toss winner choosing to kick or receive', () => {
+  it('starts in Setup with no coin toss: the away team sets up to kick off, and the home team receives (#194)', () => {
     const state = start()
-    expect(state.phase).toBe('Setup')
-    expect(state.half).toBe(1)
-    expect(state.round).toBe(0)
-    expect(state.openingKicker).toBeNull()
+    expect(state).toMatchObject({ phase: 'Setup', half: 1, round: 0, pending: null, kickingTeam: 'away', openingKicker: 'away', turnOwner: 'away', firstGo: 'home' })
     expect(state.ball).toEqual({ hex: null, carrier: null })
-    expect(state.pending).toMatchObject({ kind: 'setup.coinToss', team: state.turnOwner })
-    expect(legalCommands(state)).toEqual([
-      { type: 'decide', choice: 'kick' },
-      { type: 'decide', choice: 'receive' },
-    ])
-  })
-
-  it('tosses the coin with the seeded RNG, so seeds decide it both ways', () => {
-    const winners = new Set([1, 2, 3, 4, 5, 6, 7, 8].map((seed) => createMatch(rulesV10, [orcs, elves], seed).pending!.team))
-    expect(winners).toEqual(new Set(['home', 'away']))
-    expect(createMatch(rulesV10, [orcs, elves], 42)).toEqual(start())
+    expect(legalCommands(state).every((c) => c.type === 'place')).toBe(true)
+    expect(createMatch(TEST_CONFIG, [orcs, elves], 42)).toEqual(start())
   })
 
   it('creates every rostered player, off the pitch, with their position stats', () => {
@@ -43,7 +32,6 @@ describe('createMatch', () => {
       name: 'Orcs',
       score: 0,
       momentum: 2,
-      momentumUsedThisRound: false,
       usedThisRound: { blitz: 0, pass: 0, handOff: 0, foul: 0 },
     })
     expect(teams.away.name).toBe('Elves')
@@ -51,10 +39,10 @@ describe('createMatch', () => {
 
   it('carries the config, its id and hash, and a seeded RNG', () => {
     const state = start()
-    expect(state.config).toEqual(rulesV10)
-    expect(state.configId).toBe('rules-v10')
-    expect(state.configHash).toBe(ruleConfigHash(rulesV10))
-    // One die used for the coin toss.
+    expect(state.config).toEqual(TEST_CONFIG)
+    expect(state.configId).toBe('rules-test')
+    expect(state.configHash).toBe(ruleConfigHash(TEST_CONFIG))
+    // One die rolled as the coin toss was, so a seed's dice stay as they were.
     expect(state.rng).not.toEqual(seededRng(42))
     expect(state.rng.kind).toBe('seeded')
   })
@@ -62,8 +50,8 @@ describe('createMatch', () => {
   it('gives a team trait to every position it doesn\'t skip (#211, #231)', () => {
     // The plain form goes to everyone; the object form skips the positions it names.
     const config = loadRuleConfig({
-      ...JSON.parse(JSON.stringify(rulesV26)),
-      rosters: { ...rulesV26.rosters, orcs: { ...rulesV26.rosters.orcs!, traits: ['Thick Skull', { skill: 'Regeneration', except: ['thrower'] }] } },
+      ...JSON.parse(JSON.stringify(rulesV31)),
+      rosters: { ...rulesV31.rosters, orcs: { ...rulesV31.rosters.orcs!, traits: ['Thick Skull', { skill: 'Regeneration', except: ['thrower'] }] } },
     })
     const orcRoster = config.rosters.orcs!
     expect(traitsFor(orcRoster, 'lineman')).toEqual(['Thick Skull', 'Regeneration'])
@@ -75,13 +63,13 @@ describe('createMatch', () => {
   })
 
   it('refuses an invalid config', () => {
-    const broken = { ...rulesV10, match: { ...rulesV10.match, halves: 0 } }
+    const broken = { ...TEST_CONFIG, match: { ...TEST_CONFIG.match, halves: 0 } }
     expect(() => createMatch(broken, [orcs, elves], 1)).toThrow(RuleConfigError)
   })
 
   it('refuses a roster that cannot field a full team', () => {
     const short = { ...orcs, positions: { lineman: { ...orcs.positions.lineman!, max: 3 } } }
-    expect(() => createMatch(rulesV10, [short, elves], 1)).toThrow(/fields 3 players but a team needs 7/)
+    expect(() => createMatch(TEST_CONFIG, [short, elves], 1)).toThrow(/fields 3 players but a team needs 7/)
   })
 
   it('survives a JSON round trip unchanged', () => {

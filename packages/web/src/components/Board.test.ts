@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createMatch, engine, fromColRow, type GameState, rulesV10 } from '@orcball/engine'
+import { createMatch, engine, fromColRow, type GameState, rulesV31 } from '@orcball/engine'
 import { moverOf, shownRoute, spriteTransform } from './Board'
 
 describe('spriteTransform', () => {
@@ -15,12 +15,12 @@ describe('spriteTransform', () => {
 })
 
 describe('shownRoute (#113)', () => {
-  const { orcs, elves } = rulesV10.rosters as Record<'orcs' | 'elves', (typeof rulesV10.rosters)[string]>
+  const { orcs, elves } = rulesV31.rosters as Record<'orcs' | 'elves', (typeof rulesV31.rosters)[string]>
   const h = (col: number, row: number) => fromColRow({ col, row })
 
   /** Round 1: an Orc Blitzer at (5,5) activated to Move. */
   function moving(): GameState {
-    const state = createMatch(rulesV10, [orcs, elves], 1)
+    const state = createMatch(rulesV31, [orcs, elves], 1)
     state.players['home-blitzer-1']!.hex = h(5, 5)
     const round = { ...state, phase: 'Round' as const, round: 1, turnOwner: 'home' as const, pending: null, ball: { hex: h(2, 2), carrier: null } }
     return engine.apply(round, { type: 'activate', playerId: 'home-blitzer-1', action: 'move' }).state
@@ -41,12 +41,12 @@ describe('shownRoute (#113)', () => {
 })
 
 describe('moverOf', () => {
-  const { orcs, elves } = rulesV10.rosters as Record<'orcs' | 'elves', (typeof rulesV10.rosters)[string]>
+  const { orcs, elves } = rulesV31.rosters as Record<'orcs' | 'elves', (typeof rulesV31.rosters)[string]>
   const h = (col: number, row: number) => fromColRow({ col, row })
 
   /** Round 1, the Orcs' go: an Orc Blitzer at (5,5) and an Elf Catcher at (12,5). */
   function round(): GameState {
-    const state = createMatch(rulesV10, [orcs, elves], 1)
+    const state = createMatch(rulesV31, [orcs, elves], 1)
     state.players['home-blitzer-1']!.hex = h(5, 5)
     state.players['away-catcher-1']!.hex = h(12, 5)
     return { ...state, phase: 'Round' as const, round: 1, turnOwner: 'home' as const, pending: null, ball: { hex: h(2, 2), carrier: null } }

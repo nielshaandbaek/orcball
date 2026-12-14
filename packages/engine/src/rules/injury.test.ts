@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { rulesV26 } from '../config'
 import { createEngine } from '../engine'
 import { fromColRow, type Hex } from '../hex'
 import type { Command, GameEvent, GameState } from '../state'
@@ -279,14 +278,13 @@ describe('fouls', () => {
 })
 
 describe('Regeneration (#231): a Casualty is Out instead on a D10 6+', () => {
-  // v26's bands: Stunned 1–7, Out 8–9, Casualty 10.
+  // The bands: Stunned 1–7, Out 8–9, Casualty 10.
   const ATTACKER = 'away-lineman-1'
   const roll = (events: GameEvent[]) => events.filter((e) => e.type === 'rolled' && e.test === 'Regeneration')
 
   /** The Orc at (5,5), given Regeneration (or not), knocked down with these dice: red, white, then the Regeneration roll. */
   function regenDowned(faces: number[], { regeneration = true, crushingBlow = false } = {}) {
     const state = scene({ [ORC]: { col: 5, row: 5 }, [ATTACKER]: { col: 6, row: 5 } }, faces)
-    state.config = rulesV26
     state.players[ORC]!.skills = regeneration ? ['Regeneration'] : []
     state.players[ATTACKER]!.skills = crushingBlow ? ['Crushing Blow'] : []
     return runRule(state, (ctx) => knockDown(ctx, ORC, none, crushingBlow ? state.players[ATTACKER]! : null))
@@ -297,7 +295,6 @@ describe('Regeneration (#231): a Casualty is Out instead on a D10 6+', () => {
     expect(roll(events)).toEqual([{ type: 'rolled', test: 'Regeneration', target: 6, modifiers: [], natural: 6, success: true, playerId: ORC }])
     expect(injuries(events)).toEqual([{ type: 'injured', playerId: ORC, result: 'out', regenerated: true }])
     expect(state.players[ORC]).toMatchObject({ status: 'out', hex: null })
-    expect(state.players[ORC]!.offInRound).toBeDefined()
   })
 
   it('one that rolls 5 or less stays a Casualty', () => {
@@ -323,7 +320,6 @@ describe('Regeneration (#231): a Casualty is Out instead on a D10 6+', () => {
 
   it('pushed into the crowd: a Casualty regenerates too', () => {
     const state = scene({ [ORC]: { col: 5, row: 1 } }, [10, 8])
-    state.config = rulesV26
     state.players[ORC]!.skills = ['Regeneration']
     const { state: after, events } = runRule(state, (ctx) => pushedIntoCrowd(ctx, ORC, h(5, 1), none))
     expect(injuries(events)).toEqual([{ type: 'injured', playerId: ORC, result: 'out', regenerated: true }])
@@ -332,7 +328,6 @@ describe('Regeneration (#231): a Casualty is Out instead on a D10 6+', () => {
 
   it('on a foul too', () => {
     const state = scene({ [ATTACKER]: { col: 6, row: 5 }, [ORC]: { col: 5, row: 5, status: 'prone' } }, [9, 10, 6])
-    state.config = rulesV26
     state.players[ORC]!.skills = ['Regeneration']
     Object.assign(state, { turnOwner: 'away', firstGo: 'away' })
     const { events } = run(engine, state, { type: 'activate', playerId: ATTACKER, action: 'foul' }, { type: 'foul', targetId: ORC })
