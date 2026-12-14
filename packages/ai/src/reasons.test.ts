@@ -1,7 +1,7 @@
-import { apply, createMatch, legalCommands, rulesV12, seededRng } from '@orcball/engine'
+import { apply, createMatch, legalCommands, seededRng } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
 import { chooseCommand, generatePlans, planReason, Search, viewOf } from '.'
-import { elves, orcs, scene } from './test-helpers'
+import { elves, orcs, scene, AI_TEST_CONFIG } from './test-helpers'
 
 // The computer's reasons in plain words (#61): what it does, what for, and the
 // odds of the rolls it needs.
@@ -51,11 +51,8 @@ describe('reasons', () => {
     expect(choice.reason).toBe('Waits, keeping its players for later in the round')
   })
 
-  it('for setup and the kick-off, and a coin toss', () => {
-    let state = createMatch(rulesV12, [orcs, elves], 3)
-    const toss = chooseCommand(viewOf(state), state.pending!.team, options)
-    expect(toss.reason).toMatch(/^Chooses to (kick off|receive)$/)
-    state = apply(state, { type: 'decide', choice: 'kick' }).state
+  it('for setup and the kick-off', () => {
+    const state = createMatch(AI_TEST_CONFIG, [orcs, elves], 3)
     const kicker = state.turnOwner
     const setup = chooseCommand(viewOf(state), kicker, options)
     expect(setup.reason).toMatch(/^Sets up to kick in the \w+ formation$/)

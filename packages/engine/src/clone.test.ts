@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cloneState } from './clone'
-import { rulesV12 } from './config'
+import {rulesV31} from './config'
 import { apply, legalCommands } from './index'
 import { createMatch } from './match'
 import type { GameState } from './state'
@@ -15,7 +15,7 @@ function objects(value: unknown, path = 'state', found = new Map<object, string>
 
 /** States from a match played with seeded random legal commands. */
 function states(seed: number, count: number): GameState[] {
-  let state = createMatch(rulesV12, [rulesV12.rosters.orcs!, rulesV12.rosters.elves!], seed)
+  let state = createMatch(rulesV31, [rulesV31.rosters.orcs!, rulesV31.rosters.elves!], seed)
   let pick = seed
   const result: GameState[] = []
   for (let i = 0; i < count && state.phase !== 'FullTime'; i++) {

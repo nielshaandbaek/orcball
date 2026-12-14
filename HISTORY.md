@@ -2,7 +2,7 @@
 
 `RULES.md` has the rules as they stand today: rules v40, the default. This file has how they got there: every rules version, the rules they replaced, and the design notes from along the way.
 
-The prototype keeps every rules version from v10 on as a config in `packages/engine/rules/`, so saved matches still replay under the rules they were played with. Balance results for each change are in the GitHub issues the versions name.
+The prototype keeps rules v31 and newer as configs in `packages/engine/rules/` (#309); v10–v30 are in git history. A saved match from a removed version can't be loaded. Balance results for each change are in the GitHub issues the versions name.
 
 ---
 

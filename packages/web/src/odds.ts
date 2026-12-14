@@ -134,12 +134,12 @@ export function blockLabels(state: GameState): BlockLabel[] {
   return labels
 }
 
-/** The rolls on a route whose odds show on it, and that walking it sends with no pop-up, from v11 on: Dodges (#352) and the Pick-up (#358). */
+/** The rolls on a route whose odds show on it, and that walking it sends with no pop-up: Dodges (#352) and the Pick-up (#358). */
 const ROUTE_ROLLS = new Set(['Dodge', 'Pick-up'])
 
-/** From v11 (#352): the route's rolls go as it is walked, with no pop-up; their odds are on the route instead. */
-export function rollsUnasked(state: GameState, previews: readonly RollPreview[]): boolean {
-  return state.config.movement.tackleZones === 'dodgeOnLeaving' && previews.every((p) => ROUTE_ROLLS.has(p.test))
+/** The route's rolls go as it is walked, with no pop-up (#352); their odds are on the route instead. */
+export function rollsUnasked(previews: readonly RollPreview[]): boolean {
+  return previews.every((p) => ROUTE_ROLLS.has(p.test))
 }
 
 /** A step's chance on the hex it steps onto (#352): its Dodge, its Pick-up (#358), or both. */
@@ -155,7 +155,7 @@ export type StepOdds = { hex: Hex; chance: number }
 export function routeOdds(state: GameState, hexes: readonly Hex[], steps: readonly StepKind[]): { steps: StepOdds[]; all: number | null } {
   const a = state.activation
   const player = a ? state.players[a.playerId] : null
-  if (!rollsUnasked(state, []) || !player || state.pending) return { steps: [], all: null }
+  if (!player || state.pending) return { steps: [], all: null }
   const ball = state.ball.carrier ? null : state.ball.hex
   const odds: StepOdds[] = []
   let rolls = 0

@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
 // Helpers for driving a match through the UI. Seed 1 is fixed throughout:
-// with the coin toss answered so that the Elves kick off, a kick at the Orcs'
+// the Elves, away, kick off (no coin toss, #194), and a kick at the Orcs'
 // corner (1,1) goes out for a touchback.
 
 export const SEED = 1
@@ -9,23 +9,36 @@ export const SEED = 1
 export const hex = (page: Page, col: number, row: number) => page.locator(`[data-hex="${col},${row}"]`)
 export const token = (page: Page, playerId: string) => page.locator(`[data-player="${playerId}"]`)
 
-/** Start a match and answer the coin toss so that the Elves (away) kick off. */
-export async function startWithElvesKicking(page: Page, rules = 'rules-v10'): Promise<void> {
+/** Start a match, Orcs at home against the Elves: the Elves, away, kick off and set up first. */
+export async function startWithElvesKicking(page: Page, rules = 'rules-v31'): Promise<void> {
   await page.goto('/')
   await page.selectOption('#config', rules)
   await page.fill('#seed', String(SEED))
   await page.getByRole('button', { name: 'Start match' }).click()
-  const prompt = (await page.locator('.decision').textContent())!
-  const elvesWon = prompt.includes('Away')
-  await page.locator('.decision').getByRole('button', { name: elvesWon ? 'Kick off' : 'Receive' }).click()
   await expect(page.locator('.setup h2')).toHaveText('Elves set up (kicking)')
 }
 
-/** Place players by bench name (e.g. "Lineman 1") on hexes, then end setup. */
+/** Where the rest of a bench goes: rows 3 and 7 at the back of the team's half, clear of the wide zones and the play in the middle. */
+const SPARE: Record<'home' | 'away', [number, number][]> = {
+  home: [[1, 3], [2, 3], [3, 3], [1, 7], [2, 7], [3, 7], [4, 3]],
+  away: [[18, 3], [17, 3], [16, 3], [18, 7], [17, 7], [16, 7], [15, 3]],
+}
+
+/**
+ * Place players by bench name (e.g. "Lineman 1") on hexes, then the rest of
+ * the bench out of the way (every player must be set up, #200), then end setup.
+ */
 export async function setUp(page: Page, placements: [string, number, number][]): Promise<void> {
+  const team = (await page.locator('[data-bench]').first().getAttribute('data-bench'))!.startsWith('away-') ? 'away' : 'home'
   for (const [name, col, row] of placements) {
     await page.locator('[data-bench]', { hasText: name }).click()
     await hex(page, col, row).click()
+  }
+  const taken = new Set(placements.map(([, col, row]) => `${col},${row}`))
+  const spare = SPARE[team].filter(([col, row]) => !taken.has(`${col},${row}`))
+  for (let i = 0; (await page.locator('[data-bench]').count()) > 0; i++) {
+    await page.locator('[data-bench]').first().click()
+    await hex(page, ...spare[i]!).click()
   }
   await page.getByRole('button', { name: 'End setup' }).click()
 }
