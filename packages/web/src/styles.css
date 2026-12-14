@@ -558,3 +558,9 @@ h2 { font-size: 1.1rem; }
 
 /* A Foul's chance of the fouler being ejected (#351): red, as the attacker's chance by a block's target (#348); dark enough to read on the button. */
 .board-prompt .risk { color: #b0140e; font-weight: 800; }
+
+/* Formations at setup (#360): the list, Use, Delete and Save on one row, wrapping on a phone. */
+.formations { display: grid; gap: 0.3rem; margin-bottom: 0.6rem; }
+.formations .row, form.formations { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.formations select, .formations input { min-width: 0; flex: 1 1 9rem; font: inherit; padding: 0.55rem; border-radius: 6px; border: 1px solid var(--line); background: #0d110b; color: var(--ink); min-height: 44px; }
+.formations .hint { margin: 0; }

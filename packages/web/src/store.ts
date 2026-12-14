@@ -67,8 +67,9 @@ import { STRETCHER_MS, stretchered } from './stretcher'
 import { usePrefs } from './prefs'
 import { type EventIconAt, eventIconsOf } from './effects'
 import { askComputer } from './computer'
-import { nextStep, onlyEndLeft, type Route, routeTo, setupSelection, standsToStep, standUpOption, tapHex } from './interaction'
+import { commandKey, nextStep, onlyEndLeft, type Route, routeTo, setupSelection, standsToStep, standUpOption, tapHex } from './interaction'
 import { type Declared, type DeclaredChoice, declaredOdds, rollsUnasked } from './odds'
+import { formationCommands, type Slot } from './formations'
 import { clearMatch, loadComputer, loadMatch, saveComputer, saveMatch } from './storage'
 
 // The app's one store: the rule config, the match file (the log) and the
@@ -291,6 +292,8 @@ export type MatchStore = {
    */
   walk(path: Hex[], afterSend?: boolean): void
   select(playerId: string | null): void
+  /** Set the team on the go up in a formation (#360): how many of its slots got a player. */
+  setUpIn(slots: readonly Slot[]): { placed: number; of: number }
   setAiming(aiming: boolean): void
   /** The selected player's stats pop-up has faded out (#291). */
   infoFadedOut(): void
@@ -745,6 +748,20 @@ export const useMatch = create<MatchStore>((set, get) => ({
 
   cancel() {
     set({ confirm: null, aiming: false, leaping: false })
+  },
+
+  setUpIn(slots) {
+    const { game } = get()
+    if (!game || game.phase !== 'Setup' || game.pending) return { placed: 0, of: slots.length }
+    let placed = 0
+    // Each command only if the engine allows it by then: a hex it won't take, or no one left of a position, is skipped.
+    for (const command of formationCommands(game, game.turnOwner, slots)) {
+      if (!get().options.some((o) => o.available && commandKey(o.command) === commandKey(command))) continue
+      get().send(command)
+      if (command.type === 'place') placed++
+    }
+    set({ selected: null })
+    return { placed, of: slots.length }
   },
 
   select(playerId) {
