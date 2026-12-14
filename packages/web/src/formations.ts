@@ -1,5 +1,5 @@
 import { formations as presetFormations } from '@orcball/ai'
-import { type Command, currentPositionId, fromColRow, type GameState, rowLength, TEAM_SIDES, type TeamId, toColRow } from '@orcball/engine'
+import { type Command, fromColRow, type GameState, rowLength, TEAM_SIDES, type TeamId, toColRow } from '@orcball/engine'
 import { create } from 'zustand'
 
 // Setup formations (#360): a team's setup saved by name, and placed again in
@@ -75,7 +75,7 @@ export function slotsOf(game: GameState, team: TeamId): Slot[] {
     .filter((p) => p.team === team && p.hex !== null)
     .map((p) => {
       const { col, row } = toColRow(p.hex!)
-      return { position: currentPositionId(p.position), ...mirrored(team, col, row) }
+      return { position: p.position, ...mirrored(team, col, row) }
     })
 }
 
@@ -101,7 +101,7 @@ export function formationCommands(game: GameState, team: TeamId, slots: readonly
   const taken = new Set<string>()
   const place: Command[] = []
   for (const slot of slots) {
-    const player = players.find((p) => !taken.has(p.id) && isBench(game, p.id) && currentPositionId(p.position) === slot.position)
+    const player = players.find((p) => !taken.has(p.id) && isBench(game, p.id) && p.position === slot.position)
     if (!player) continue
     taken.add(player.id)
     const { col, row } = mirrored(team, slot.col, slot.row)

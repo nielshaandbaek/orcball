@@ -1,6 +1,5 @@
 import type { RuleContext, RuleModule } from '../engine'
-import { allPitchHexes, endZoneOf, type Hex, hexEquals, hexKey } from '../hex'
-import { type ActionType, type CommandOption, type GameState, matchRound, otherTeam, type Player, TEAM_SIDES, type TeamId } from '../state'
+import { type ActionType, type CommandOption, type GameState, otherTeam, type Player, type TeamId } from '../state'
 import { endHalf } from './drive'
 import { hasSkill } from './skills'
 
@@ -73,7 +72,7 @@ function actionOption(state: GameState, player: Player, action: ActionType): Com
   }
   // Jump Up (#236): a prone player with the skill may Block, after an Agility roll to stand.
   const jumpsUp = player.status === 'prone' && hasSkill(player, 'Jump Up')
-  if (action === 'block' && player.status !== 'standing' && !jumpsUp && state.config.blocking.blockNeedsStanding === true) {
+  if (action === 'block' && player.status !== 'standing' && !jumpsUp) {
     return { command, available: false, reason: 'Only a standing player can Block; a player who is down can Blitz instead' }
   }
   const limit = LIMITED[action]
@@ -180,7 +179,6 @@ function endRound(ctx: RuleContext): void {
   for (const player of Object.values(state.players)) player.activatedThisRound = false
   for (const team of Object.values(state.teams)) {
     team.usedThisRound = { blitz: 0, pass: 0, handOff: 0, foul: 0 }
-    team.momentumUsedThisRound = false
   }
   state.lastGoWasWait = false
 
@@ -189,76 +187,21 @@ function endRound(ctx: RuleContext): void {
   state.round++
   state.firstGo = otherTeam(state.firstGo)
   ctx.emit({ type: 'roundStarted', half: state.half, round: state.round, firstGo: state.firstGo })
-  askReturn(ctx)
-}
-
-// Out players back after a few rounds (v21, #177): at the start of the round
-// injury.outReturnsAfterRounds after the one a player went off the pitch in
-// (Out, or Stunned in the crowd), his coach places him on an empty hex of his
-// own end zone, the team with the first go first. With no empty hex there he
-// waits another round. A kick-off before then brings him back as before.
-
-/** Players due back this round, the team with the first go first. */
-function dueBack(state: GameState): Player[] {
-  const after = state.config.injury.outReturnsAfterRounds
-  if (after === undefined) return []
-  const now = matchRound(state)
-  const due = Object.values(state.players).filter((p) => p.hex === null && p.offInRound !== undefined && now - p.offInRound >= after)
-  return [...due.filter((p) => p.team === state.firstGo), ...due.filter((p) => p.team !== state.firstGo)]
-}
-
-/** The empty hexes of a team's own end zone, without the ball. */
-function returnHexes(state: GameState, team: TeamId): Hex[] {
-  const taken = Object.values(state.players).flatMap((p) => (p.hex ? [p.hex] : []))
-  return allPitchHexes().filter(
-    (h) => endZoneOf(h) === TEAM_SIDES[team] && !taken.some((t) => hexEquals(t, h)) && !(state.ball.hex && hexEquals(state.ball.hex, h)),
-  )
-}
-
-/** Ask for the next returning player's hex, or with none left, give the first go. */
-function askReturn(ctx: RuleContext): void {
-  const { state } = ctx
-  for (const player of dueBack(state)) {
-    const hexes = returnHexes(state, player.team)
-    if (hexes.length === 0) continue
-    ctx.ask({
-      kind: 'round.returnPlayer',
-      team: player.team,
-      prompt: 'Back from the reserves: tap a hex in your end zone.',
-      choices: hexes.map((h) => ({ id: hexKey(h), label: 'Here', hex: h })),
-      data: { playerId: player.id },
-    })
-    return
-  }
   giveGoTo(ctx, state.firstGo)
 }
+
 
 export const round: RuleModule = {
   name: 'round',
 
-  decisions: {
-    'round.returnPlayer'(ctx, pending, choice) {
-      const player = ctx.state.players[(pending.data as { playerId: string }).playerId]!
-      player.hex = choice.hex!
-      player.status = 'standing'
-      player.winded = false
-      delete player.offInRound
-      ctx.emit({ type: 'playerReturned', playerId: player.id, hex: choice.hex! })
-      askReturn(ctx)
-    },
-  },
-
   options(state) {
     if (state.phase === 'Activation' && state.activation && state.pending === null) {
-      const { noEmptyActivation, cancelBeforeActing } = state.config.activations
-      const empty = activationIsEmpty(state)
-      const options: CommandOption[] = []
-      if (empty && noEmptyActivation) {
-        const reason = cancelBeforeActing ? 'The player hasn’t done anything yet: act, or Cancel' : 'The player hasn’t done anything yet'
-        options.push({ command: { type: 'endActivation' }, available: false, reason })
-      } else options.push({ command: { type: 'endActivation' }, available: true })
-      if (empty && cancelBeforeActing) options.push({ command: { type: 'cancelActivation' }, available: true })
-      return options
+      // An activation can't end before the player has done something, but until then it can be cancelled (#103, #121).
+      if (!activationIsEmpty(state)) return [{ command: { type: 'endActivation' }, available: true }]
+      return [
+        { command: { type: 'endActivation' }, available: false, reason: 'The player hasn’t done anything yet: act, or Cancel' },
+        { command: { type: 'cancelActivation' }, available: true },
+      ]
     }
     if (!atStartOfGo(state)) return []
     const team = state.turnOwner
@@ -281,8 +224,8 @@ export const round: RuleModule = {
       // Winded lasts until the player's next activation (RULES.md §4).
       const windedBefore = state.players[playerId]!.winded
       state.players[playerId]!.winded = false
-      state.activation = { playerId, action, maUsed: 0, stopped: false, moved: false, freeLeave: null, blocked: false }
-      if (windedBefore && state.config.activations.cancelBeforeActing) state.activation.windedBefore = true
+      state.activation = { playerId, action, maUsed: 0, stopped: false, moved: false, blocked: false }
+      if (windedBefore) state.activation.windedBefore = true
       state.phase = 'Activation'
       ctx.emit({ type: 'phaseChanged', from: 'Round', to: 'Activation' })
       ctx.emit({ type: 'activated', playerId, action })
@@ -300,12 +243,7 @@ export const round: RuleModule = {
       const { state } = ctx
       const team = state.turnOwner
       const double = state.doubleActivation
-      if (double?.team === team && double.left < 2 && !state.config.activations.noEmptyActivation) {
-        // Stopping after the first of a double: the go ends, but it isn't a Wait.
-        forfeitDouble(ctx)
-        passGo(ctx, { waited: false })
-        return
-      }
+      // Waiting instead of the second activation of a double counts as a Wait (#103).
       if (double?.team === team) forfeitDouble(ctx)
       ctx.emit({ type: 'waited', team, forced: false })
       passGo(ctx, { waited: true })

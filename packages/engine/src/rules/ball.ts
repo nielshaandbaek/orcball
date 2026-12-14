@@ -119,10 +119,9 @@ export function catchModifiers(state: GameState, player: Player): Modifier[] {
   return [...skillModifier(player, 'Catch'), ...catchZoneModifiers(state, player)]
 }
 
-/** Whether the active team dropped the ball on the way, and it counts: in v20 not if one of them has it now. */
+/** Whether the active team dropped the ball on the way, and it counts: not if one of them has it now (#162). */
 function droppedForGood(ctx: RuleContext, chain: Chain): boolean {
   if (!chain.activeTeamDropped) return false
-  if (!ctx.state.config.ball.dropForgivenIfCaught) return true
   const carrier = ctx.state.ball.carrier
   return carrier === null || ctx.state.players[carrier]!.team !== chain.activeTeam
 }
@@ -170,9 +169,9 @@ function dropped(ctx: RuleContext, player: Player, chain: Chain): void {
   bounce(ctx, player.hex!, chain)
 }
 
-/** A loose ball comes down on a standing player: they try to catch it, or in v11 their coach may let it bounce. */
+/** A loose ball comes down on a standing player: his coach may catch it or let it bounce. An accurate pass or hand-off he tries to catch. */
 function attemptCatch(ctx: RuleContext, player: Player, chain: Chain, { accurate }: { accurate: boolean }): void {
-  if (accurate || !ctx.state.config.ball.catchIsOptional) return rollCatch(ctx, player, chain, { accurate })
+  if (accurate) return rollCatch(ctx, player, chain, { accurate })
   const chance = Math.round(successChance(player.ag, catchModifiers(ctx.state, player)) * 100)
   ctx.ask({
     kind: 'ball.catchOrLeave',
@@ -252,7 +251,7 @@ function touchback(ctx: RuleContext): void {
 
 /**
  * Kick off at a hex in the receiver's half: the ball deviates a D6 direction
- * by D6 hexes (v11: the lower of 2D6), flying over anyone on the way, then
+ * by the lower of 2D6 hexes, flying over anyone on the way, then
  * lands. Landing on a
  * halfway hex or off the pitch is a touchback straight away; anything else
  * is checked once the ball is at rest.
@@ -261,9 +260,8 @@ export function kickBall(ctx: RuleContext, target: Hex): void {
   const chain = newChain(ctx.state, { kind: 'kickOff' })
   placeBall(ctx.state, target)
   const direction = randomDirection(ctx)
-  const { scatterDistanceDice, scatterDistanceKeep } = ctx.state.config.kickOff
-  const dice = Array.from({ length: scatterDistanceDice }, () => d6(ctx))
-  const distance = scatterDistanceKeep === 'lowest' ? Math.min(...dice) : dice.reduce((a, b) => a + b, 0)
+  const dice = Array.from({ length: ctx.state.config.kickOff.scatterDistanceDice }, () => d6(ctx))
+  const distance = Math.min(...dice)
   const result = travel(ctx, target, direction, distance, 'kick')
   if (result.out || isHalfwayHex(result.at)) return touchback(ctx)
   land(ctx, result.at, chain, { accurate: false })

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { type Roster, type RuleConfig, ruleConfigHash } from './config'
+import { EARLIER_CONFIG_HASHES, type Roster, type RuleConfig, ruleConfigHash } from './config'
 import { engine } from './default-engine'
 import { canonicalJson } from './json'
 import { createMatch } from './match'
@@ -63,7 +63,7 @@ function structuredCopy<T>(value: T): T {
 
 function checkConfig(file: MatchFile, config: RuleConfig): void {
   const hash = ruleConfigHash(config)
-  if (file.configHash !== hash) {
+  if (file.configHash !== hash && !(file.configId === config.id && EARLIER_CONFIG_HASHES[config.id] === file.configHash)) {
     throw new MatchFileError(
       `This match was played with rule config ${file.configId} (hash ${file.configHash}), ` +
         `but the loaded config is ${config.id} (hash ${hash}). Load the same config to replay it.`,

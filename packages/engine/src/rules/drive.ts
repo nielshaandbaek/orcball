@@ -34,11 +34,9 @@ function clearPitch(state: GameState): void {
     player.winded = false
     player.activatedThisRound = false
     if (player.status === 'prone' || player.status === 'stunned' || player.status === 'out') player.status = 'standing'
-    delete player.offInRound
   }
   for (const team of Object.values(state.teams)) {
     team.usedThisRound = { blitz: 0, pass: 0, handOff: 0, foul: 0 }
-    team.momentumUsedThisRound = false
   }
   state.ball = { hex: null, carrier: null }
   state.activation = null
@@ -77,7 +75,7 @@ export function endHalf(ctx: RuleContext): void {
   state.half++
   state.round = 0
   for (const team of TEAMS) state.teams[team].momentum = momentumPerDrive(state, team)
-  startSetup(ctx, otherTeam(state.openingKicker ?? state.kickingTeam))
+  startSetup(ctx, otherTeam(state.openingKicker))
 }
 
 function scoreTouchdown(ctx: RuleContext, player: Player): void {
@@ -89,9 +87,8 @@ function scoreTouchdown(ctx: RuleContext, player: Player): void {
     state.players[state.activation.playerId]!.activatedThisRound = true
   }
   ctx.emit({ type: 'roundEnded', half: state.half, round: state.round })
-  // v23: each half is one drive, so a touchdown ends it (#194).
-  if (state.config.match.touchdownEndsHalf === true || state.round >= state.config.match.roundsPerHalf) return endHalf(ctx)
-  startSetup(ctx, player.team)
+  // Each half is one drive, so a touchdown ends it (#194).
+  endHalf(ctx)
 }
 
 export const drive: RuleModule = {

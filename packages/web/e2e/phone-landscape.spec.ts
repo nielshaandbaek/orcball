@@ -11,7 +11,7 @@ const BLITZER = 'home-blitzer-1'
 /** The Orcs to go in round 1, after a touchback gives their Blitzer the ball. */
 async function orcsToGo(page: Page): Promise<void> {
   await startWithElvesKicking(page)
-  await setUp(page, [['Lineman 1', 16, 9]])
+  await setUp(page, [['Thrower 1', 16, 9]])
   await setUp(page, [['Blitzer 1', 9, 5]])
   await hex(page, 1, 1).click()
   await tapPlayer(page, BLITZER) // the touchback gives him the ball
@@ -52,7 +52,7 @@ test.describe('a phone held sideways', () => {
     await tapPlayer(page, BLITZER)
     const actions = page.locator('[data-player-prompt="actions"]')
     await expect(actions.locator('.player-line')).toContainText('Blitzer 1')
-    await expect(actions.locator('.player-line')).toContainText('MA 6 · ST 3 · AG 6+ · TO 9')
+    await expect(actions.locator('.player-line')).toContainText('MA 5 · ST 3 · AG 6+ · TO 9')
     await actions.getByRole('button', { name: 'Move' }).click()
 
     // During the activation an empty hex moves him (on touch, the first tap shows the way), no commands pop-up.

@@ -11,7 +11,7 @@ const scrolled = (page: Page) => page.evaluate(() => window.scrollY)
 
 test('select a player, Move and end the activation without scrolling', async ({ page }) => {
   await startWithElvesKicking(page)
-  await setUp(page, [['Lineman 1', 16, 9]])
+  await setUp(page, [['Thrower 1', 16, 9]])
   await setUp(page, [['Blitzer 1', 9, 5]])
   await hex(page, 1, 1).click()
   await tapPlayer(page, BLITZER) // the touchback gives him the ball
@@ -52,7 +52,7 @@ test('select a player, Move and end the activation without scrolling', async ({ 
 
 test('tapping elsewhere closes the actions, and another player moves them', async ({ page }) => {
   await startWithElvesKicking(page)
-  await setUp(page, [['Lineman 1', 16, 9]])
+  await setUp(page, [['Thrower 1', 16, 9]])
   await setUp(page, [
     ['Blitzer 1', 9, 5],
     ['Lineman 1', 9, 9],
@@ -88,18 +88,18 @@ test('a second tap on the selected player closes his actions, and sends nothing 
   await expect(actions).toContainText('Blitzer 1')
   await tapPlayer(page, BLITZER)
   await expect(actions).toHaveCount(0)
-  // Nobody was activated: both his players are still to go.
-  await expect(page.locator('.team-box.on-go')).toContainText('2 activations')
+  // Nobody was activated: all 7 of his players are still to go.
+  await expect(page.locator('.team-box.on-go')).toContainText('7 activations')
 })
 
 test('a touchback asks for a tap on a player, in a small prompt that covers none of them', async ({ page }) => {
   await startWithElvesKicking(page)
-  await setUp(page, [['Lineman 1', 16, 9]])
+  await setUp(page, [['Thrower 1', 16, 9]])
   const orcs: [string, number, number][] = [
     ['Blitzer 1', 2, 1], // at the top: a tall prompt beside him went off the screen
     ['Lineman 1', 5, 3],
     ['Lineman 2', 9, 5],
-    ['Thrower 1', 7, 7],
+    ['Runner 1', 7, 7],
     ['Blitzer 2', 3, 9],
   ]
   await setUp(page, orcs)

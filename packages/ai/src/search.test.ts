@@ -1,4 +1,4 @@
-import { applyLegal, rulesV19 } from '@orcball/engine'
+import { applyLegal, rulesV31 } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
 import { evaluate } from './evaluate'
 import { Search } from './search'
@@ -10,7 +10,7 @@ describe('a foul (#174)', () => {
     // An Orc Lineman next to a prone Elf, his Foul chosen: kicking him risks a 1 in 5 ejection for little.
     const state = scene(
       { 'home-lineman-1': { col: 9, row: 5 }, 'away-lineman-1': { col: 10, row: 5, status: 'prone' }, 'away-catcher-1': { col: 15, row: 2 } },
-      { config: rulesV19 },
+      { config: rulesV31 },
     )
     state.teams.home.momentum = 0
     const view = viewOf(applyLegal(state, { type: 'activate', playerId: 'home-lineman-1', action: 'foul' }).state)
