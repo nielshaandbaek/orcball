@@ -68,7 +68,7 @@ import { usePrefs } from './prefs'
 import { type EventIconAt, eventIconsOf } from './effects'
 import { askComputer } from './computer'
 import { nextStep, onlyEndLeft, type Route, routeTo, setupSelection, standsToStep, standUpOption, tapHex } from './interaction'
-import { type Declared, type DeclaredChoice, declaredOdds, dodgesUnasked } from './odds'
+import { type Declared, type DeclaredChoice, declaredOdds, rollsUnasked } from './odds'
 import { clearMatch, loadComputer, loadMatch, saveComputer, saveMatch } from './storage'
 
 // The app's one store: the rule config, the match file (the log) and the
@@ -698,8 +698,8 @@ export const useMatch = create<MatchStore>((set, get) => ({
         return
       }
       const previews = previewRolls(game, command.command)
-      // From v11 a Dodge's odds are on the route (#352): walking it is the go-ahead. Other rolls still ask.
-      const unasked = dodgesUnasked(game) && previews.every((p) => p.test === 'Dodge')
+      // From v11 a Dodge's and a Pick-up's odds are on the route (#352, #358): walking it is the go-ahead. Other rolls still ask.
+      const unasked = rollsUnasked(game, previews)
       if (previews.length > 0 && !unasked) {
         set({ confirm: { command: command.command, previews, then: rest }, walking: false })
         return

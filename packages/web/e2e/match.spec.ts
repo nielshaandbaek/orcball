@@ -371,9 +371,9 @@ test.describe('rules v11', () => {
     await expect(path).toHaveAttribute('data-path', /^9,5 .*6,5$/)
     await expect(path.locator('.path-step').first()).toHaveClass(/\bdodge\b/)
     const first = (await path.getAttribute('data-path'))!.split(' ')[1]!
-    await expect(page.locator(`[data-dodge-odds="${first}"]`)).toHaveText(/^\d+%$/)
+    await expect(page.locator(`[data-route-odds="${first}"]`)).toHaveText(/^\d+%$/)
     // One Dodge: no chance of making them all.
-    await expect(page.locator('[data-dodge-odds-all]')).toHaveCount(0)
+    await expect(page.locator('[data-route-odds-all]')).toHaveCount(0)
     await hex(page, 6, 5).click()
     await expectLog(page, /Dodge \d+\+: rolled/)
     // No "Dodge?" pop-up came first (a failed Dodge may still offer a re-roll).
