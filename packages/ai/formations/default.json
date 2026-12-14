@@ -6,7 +6,7 @@
         "slots": [
           { "position": "brute", "col": 9, "row": 3 },
           { "position": "brute", "col": 9, "row": 7 },
-          { "position": "lineman", "col": 9, "row": 5 },
+          { "position": "lineman", "col": 7, "row": 8 },
           { "position": "lineman", "col": 7, "row": 2 },
           { "position": "blitzer", "col": 7, "row": 4 },
           { "position": "blitzer", "col": 7, "row": 6 },
@@ -32,7 +32,7 @@
         "slots": [
           { "position": "brute", "col": 9, "row": 3 },
           { "position": "brute", "col": 9, "row": 7 },
-          { "position": "lineman", "col": 8, "row": 5 },
+          { "position": "lineman", "col": 7, "row": 8 },
           { "position": "lineman", "col": 7, "row": 2 },
           { "position": "blitzer", "col": 6, "row": 4 },
           { "position": "blitzer", "col": 6, "row": 6 },
@@ -42,7 +42,7 @@
       {
         "name": "Spread",
         "slots": [
-          { "position": "brute", "col": 9, "row": 5 },
+          { "position": "brute", "col": 8, "row": 6 },
           { "position": "brute", "col": 8, "row": 4 },
           { "position": "lineman", "col": 7, "row": 2 },
           { "position": "lineman", "col": 7, "row": 8 },
@@ -61,7 +61,7 @@
           { "position": "blocker", "col": 9, "row": 3 },
           { "position": "blocker", "col": 9, "row": 7 },
           { "position": "troll-slayer", "col": 9, "row": 5 },
-          { "position": "blocker", "col": 7, "row": 2 },
+          { "position": "blocker", "col": 7, "row": 5 },
           { "position": "guard", "col": 7, "row": 4 },
           { "position": "guard", "col": 7, "row": 6 },
           { "position": "runner", "col": 5, "row": 5 }
@@ -72,8 +72,8 @@
         "slots": [
           { "position": "blocker", "col": 7, "row": 4 },
           { "position": "blocker", "col": 7, "row": 6 },
-          { "position": "troll-slayer", "col": 6, "row": 2 },
-          { "position": "blocker", "col": 6, "row": 8 },
+          { "position": "troll-slayer", "col": 7, "row": 5 },
+          { "position": "blocker", "col": 6, "row": 5 },
           { "position": "guard", "col": 5, "row": 3 },
           { "position": "guard", "col": 5, "row": 7 },
           { "position": "runner", "col": 3, "row": 5 }
@@ -87,7 +87,7 @@
           { "position": "blocker", "col": 9, "row": 3 },
           { "position": "blocker", "col": 9, "row": 7 },
           { "position": "troll-slayer", "col": 8, "row": 5 },
-          { "position": "blocker", "col": 7, "row": 2 },
+          { "position": "blocker", "col": 9, "row": 5 },
           { "position": "guard", "col": 6, "row": 4 },
           { "position": "guard", "col": 6, "row": 6 },
           { "position": "runner", "col": 4, "row": 5 }
@@ -97,8 +97,8 @@
         "name": "Spread",
         "slots": [
           { "position": "blocker", "col": 9, "row": 5 },
-          { "position": "blocker", "col": 8, "row": 4 },
-          { "position": "troll-slayer", "col": 7, "row": 2 },
+          { "position": "blocker", "col": 7, "row": 2 },
+          { "position": "troll-slayer", "col": 8, "row": 5 },
           { "position": "blocker", "col": 7, "row": 8 },
           { "position": "guard", "col": 6, "row": 3 },
           { "position": "guard", "col": 6, "row": 7 },
@@ -197,7 +197,7 @@
           { "position": "mummy", "col": 8, "row": 5 },
           { "position": "lineman", "col": 7, "row": 2 },
           { "position": "lineman", "col": 7, "row": 8 },
-          { "position": "ghoul", "col": 6, "row": 4 },
+          { "position": "ghoul", "col": 6, "row": 5 },
           { "position": "ghoul", "col": 4, "row": 5 }
         ]
       },
@@ -209,7 +209,7 @@
           { "position": "blitzer", "col": 8, "row": 6 },
           { "position": "lineman", "col": 7, "row": 2 },
           { "position": "lineman", "col": 7, "row": 8 },
-          { "position": "ghoul", "col": 5, "row": 3 },
+          { "position": "ghoul", "col": 5, "row": 5 },
           { "position": "ghoul", "col": 3, "row": 5 }
         ]
       }
@@ -222,11 +222,11 @@
         "slots": [
           { "position": "lineman", "col": 9, "row": 3 },
           { "position": "lineman", "col": 9, "row": 7 },
-          { "position": "dancer", "col": 8, "row": 5 },
+          { "position": "dancer", "col": 6, "row": 8 },
           { "position": "dancer", "col": 6, "row": 2 },
-          { "position": "catcher", "col": 6, "row": 8 },
+          { "position": "catcher", "col": 5, "row": 6 },
           { "position": "catcher", "col": 5, "row": 4 },
-          { "position": "thrower", "col": 4, "row": 6 }
+          { "position": "thrower", "col": 4, "row": 5 }
         ]
       },
       {
@@ -261,7 +261,7 @@
           { "position": "lineman", "col": 9, "row": 5 },
           { "position": "dancer", "col": 8, "row": 4 },
           { "position": "dancer", "col": 8, "row": 6 },
-          { "position": "lineman", "col": 7, "row": 2 },
+          { "position": "lineman", "col": 7, "row": 5 },
           { "position": "catcher", "col": 6, "row": 4 },
           { "position": "catcher", "col": 6, "row": 6 },
           { "position": "thrower", "col": 4, "row": 5 }
@@ -331,10 +331,10 @@
           { "position": "lineman", "col": 9, "row": 3 },
           { "position": "lineman", "col": 9, "row": 7 },
           { "position": "guard", "col": 9, "row": 5 },
-          { "position": "guard", "col": 7, "row": 4 },
+          { "position": "guard", "col": 7, "row": 5 },
           { "position": "blitzer", "col": 7, "row": 6 },
-          { "position": "blitzer", "col": 5, "row": 4 },
-          { "position": "thrower", "col": 5, "row": 6 }
+          { "position": "blitzer", "col": 7, "row": 4 },
+          { "position": "thrower", "col": 5, "row": 5 }
         ]
       },
       {
@@ -342,11 +342,11 @@
         "slots": [
           { "position": "lineman", "col": 7, "row": 4 },
           { "position": "lineman", "col": 7, "row": 6 },
-          { "position": "guard", "col": 7, "row": 5 },
+          { "position": "guard", "col": 6, "row": 8 },
           { "position": "guard", "col": 6, "row": 2 },
-          { "position": "blitzer", "col": 6, "row": 8 },
+          { "position": "blitzer", "col": 4, "row": 6 },
           { "position": "blitzer", "col": 4, "row": 4 },
-          { "position": "thrower", "col": 4, "row": 6 }
+          { "position": "thrower", "col": 3, "row": 5 }
         ]
       }
     ],
@@ -357,8 +357,8 @@
           { "position": "lineman", "col": 9, "row": 3 },
           { "position": "lineman", "col": 9, "row": 7 },
           { "position": "guard", "col": 8, "row": 5 },
-          { "position": "guard", "col": 7, "row": 2 },
-          { "position": "blitzer", "col": 7, "row": 8 },
+          { "position": "guard", "col": 9, "row": 5 },
+          { "position": "blitzer", "col": 6, "row": 6 },
           { "position": "blitzer", "col": 6, "row": 4 },
           { "position": "thrower", "col": 4, "row": 5 }
         ]
@@ -371,7 +371,7 @@
           { "position": "lineman", "col": 8, "row": 6 },
           { "position": "blitzer", "col": 7, "row": 2 },
           { "position": "blitzer", "col": 7, "row": 8 },
-          { "position": "guard", "col": 5, "row": 3 },
+          { "position": "guard", "col": 5, "row": 5 },
           { "position": "thrower", "col": 3, "row": 5 }
         ]
       }
@@ -438,11 +438,11 @@
         "slots": [
           { "position": "lineman", "col": 9, "row": 3 },
           { "position": "lineman", "col": 9, "row": 7 },
-          { "position": "blitzer", "col": 8, "row": 5 },
+          { "position": "blitzer", "col": 6, "row": 8 },
           { "position": "blitzer", "col": 6, "row": 2 },
-          { "position": "runner", "col": 6, "row": 8 },
-          { "position": "lineman", "col": 5, "row": 4 },
-          { "position": "thrower", "col": 4, "row": 6 }
+          { "position": "runner", "col": 8, "row": 5 },
+          { "position": "lineman", "col": 5, "row": 5 },
+          { "position": "thrower", "col": 4, "row": 5 }
         ]
       },
       {
@@ -452,8 +452,8 @@
           { "position": "lineman", "col": 7, "row": 6 },
           { "position": "blitzer", "col": 5, "row": 2 },
           { "position": "blitzer", "col": 5, "row": 8 },
-          { "position": "runner", "col": 4, "row": 4 },
-          { "position": "lineman", "col": 4, "row": 6 },
+          { "position": "runner", "col": 4, "row": 5 },
+          { "position": "lineman", "col": 6, "row": 5 },
           { "position": "thrower", "col": 3, "row": 5 }
         ]
       }
@@ -464,10 +464,10 @@
         "slots": [
           { "position": "lineman", "col": 9, "row": 3 },
           { "position": "lineman", "col": 9, "row": 7 },
-          { "position": "blitzer", "col": 7, "row": 4 },
-          { "position": "blitzer", "col": 7, "row": 6 },
-          { "position": "runner", "col": 5, "row": 2 },
-          { "position": "lineman", "col": 5, "row": 8 },
+          { "position": "blitzer", "col": 5, "row": 2 },
+          { "position": "blitzer", "col": 5, "row": 8 },
+          { "position": "runner", "col": 5, "row": 5 },
+          { "position": "lineman", "col": 7, "row": 5 },
           { "position": "thrower", "col": 3, "row": 5 }
         ]
       },
@@ -477,8 +477,8 @@
           { "position": "lineman", "col": 9, "row": 5 },
           { "position": "blitzer", "col": 8, "row": 4 },
           { "position": "blitzer", "col": 8, "row": 6 },
-          { "position": "lineman", "col": 7, "row": 2 },
-          { "position": "runner", "col": 6, "row": 4 },
+          { "position": "lineman", "col": 6, "row": 4 },
+          { "position": "runner", "col": 7, "row": 5 },
           { "position": "lineman", "col": 6, "row": 6 },
           { "position": "thrower", "col": 4, "row": 5 }
         ]

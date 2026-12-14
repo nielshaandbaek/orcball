@@ -122,6 +122,17 @@ describe('Novice setup', () => {
     }
   })
 
+  // #323: every set-up is symmetric top to bottom, a player at (col, row) matched by one of the same position at (col, 10 − row).
+  it('has every formation symmetric top to bottom, position for position', () => {
+    for (const [id, set] of Object.entries(formations)) {
+      for (const formation of [...set.kick, ...set.receive]) {
+        const slots = formation.slots.map((s) => `${s.position} ${s.col},${s.row}`).sort()
+        const mirrored = formation.slots.map((s) => `${s.position} ${s.col},${10 - s.row}`).sort()
+        expect(mirrored, `${id} ${formation.name}`).toEqual(slots)
+      }
+    }
+  })
+
   // #314: the Lizards line up evenly, every player on his slot. In v33 the home team receives first, so home they receive and away they kick.
   it('sets the Lizards up on their formation hexes, receiving at home and kicking away', () => {
     const rosters = rulesV33.rosters
