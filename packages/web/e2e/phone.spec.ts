@@ -88,8 +88,8 @@ test('a second tap on the selected player closes his actions, and sends nothing 
   await expect(actions).toContainText('Blitzer 1')
   await tapPlayer(page, BLITZER)
   await expect(actions).toHaveCount(0)
-  // Nobody was activated: both his players are still to go.
-  await expect(page.locator('.team-box.on-go')).toContainText('2 activations')
+  // Nobody was activated: all 7 of his players are still to go.
+  await expect(page.locator('.team-box.on-go')).toContainText('7 activations')
 })
 
 test('a touchback asks for a tap on a player, in a small prompt that covers none of them', async ({ page }) => {

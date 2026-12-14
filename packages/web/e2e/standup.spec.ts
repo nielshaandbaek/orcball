@@ -12,7 +12,8 @@ async function elfDown(page: Page): Promise<void> {
   await startWithElvesKicking(page)
   await setUp(page, [['Thrower 1', 10, 5]])
   await setUp(page, [['Brute 1', 9, 5]])
-  await hex(page, 1, 1).click()
+  // A kick at (2,1) goes out too; with the dice that follow, the Brute's Tackle lands.
+  await hex(page, 2, 1).click()
   await tapPlayer(page, BRUTE)
   await tapPlayer(page, BRUTE)
   await action(page, 'Block').click()
@@ -37,7 +38,7 @@ test('a prone player stands up and moves with one tap on a hex, no pop-up first 
   await expect(token(page, ELF)).not.toHaveClass(/\bprone\b/)
   // Half his MA (rounded up) to stand up, and one step.
   await expect(page.locator('.board-frame.walking')).toHaveCount(0)
-  await expect(page.locator('.card.active')).toContainText('MA used 5 of 7')
+  await expect(page.locator('.card.active')).toContainText('MA used 4 of 6')
 })
 
 test('tapping the prone player himself stands him up; tapping again opens End activation (#335)', async ({ page }) => {

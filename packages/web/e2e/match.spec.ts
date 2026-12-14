@@ -379,7 +379,7 @@ test.describe('Strength Disengage', () => {
     // One Dodge: no chance of making them all.
     await expect(page.locator('[data-route-odds-all]')).toHaveCount(0)
     await hex(page, 6, 5).click()
-    await expectLog(page, /Dodge \d+\+: rolled/)
+    await expectLog(page, /Dodge \d+\+( [+-]\d+)?: rolled/)
     // No "Dodge?" pop-up came first (a failed Dodge may still offer a re-roll).
     await expect(page.locator('.board-prompt[data-dodge]')).toHaveCount(0)
   })

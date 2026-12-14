@@ -93,7 +93,8 @@ test('a block plays once it is decided: nothing moves while the push and follow-
   await startWithElvesKicking(page)
   await setUp(page, [['Thrower 1', 10, 5]])
   await setUp(page, [['Brute 1', 9, 5]])
-  await hex(page, 1, 1).click()
+  // A kick at (2,1) goes out too; with the dice that follow, the Brute's Tackle lands.
+  await hex(page, 2, 1).click()
   await tapPlayer(page, BRUTE)
   await tapPlayer(page, BRUTE)
   await action(page, 'Block').click()
@@ -191,8 +192,8 @@ test('a Shove: the attacker blocks, the player shoved stumbles and stands again 
 })
 
 test('a failed Dodge: he trips forward and lies face down (#315)', async ({ page }) => {
-  // Seed 1, rules v11: the Orc Blitzer's Dodge 6+ rolls a 4; his coach turns down the re-roll.
-  await startWithElvesKicking(page, 'rules-v11')
+  // Seed 1: the Orc Blitzer's Dodge 6+ rolls a 4; his coach turns down the re-roll.
+  await startWithElvesKicking(page)
   await setUp(page, [['Lineman 1', 10, 5]])
   await setUp(page, [['Blitzer 1', 9, 5]])
   await hex(page, 1, 1).click()
@@ -203,7 +204,7 @@ test('a failed Dodge: he trips forward and lies face down (#315)', async ({ page
   await action(page, 'Move').click()
   // Two steps, so the first is a Dodge rather than a Strength Disengage.
   await hex(page, 7, 5).click()
-  // From v11 the Dodge goes with no pop-up (#352).
+  // The Dodge goes with no pop-up (#352).
   await page.locator('[data-reroll]').getByRole('button', { name: 'Cancel' }).click()
   await expectLog(page, 'Orcs Blitzer 1 is knocked down')
   const sprite = token(page, BLITZER).locator('[data-anim]')
@@ -217,23 +218,25 @@ test('a failed Dodge: he trips forward and lies face down (#315)', async ({ page
 })
 
 test('at full time the winners celebrate where they stood and the losers slump', async ({ page }) => {
-  // The replay fixture (see replay.spec.ts): the Orcs beat the Elves 2–0 after command 534.
+  // A v40 match between two Novice computers, seed 4: the Elves beat the Orcs 2–0 after command 335.
   await page.goto('/')
   await page.getByRole('button', { name: 'Start match' }).click()
-  await page.locator('#import').setInputFiles(fileURLToPath(new URL('./fixtures/rules-v23-orcs-elves.json', import.meta.url)))
-  for (let i = 0; i < 9; i++) await page.locator('#replay-next-round').click()
-  for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight')
-  await expect(page.locator('[data-replay-at]')).toHaveText('Command 533 of 534')
+  await page.locator('#import').setInputFiles(fileURLToPath(new URL('./fixtures/rules-v40-orcs-elves-seed-4.json', import.meta.url)))
+  const at = page.locator('[data-replay-at]')
+  await expect(at).toHaveText('Command 0 of 335')
+  // Round by round to the last, then a command at a time to the one before the end.
+  while (!(await page.locator('#replay-next-round').isDisabled())) await page.locator('#replay-next-round').click()
+  while ((await at.textContent()) !== 'Command 334 of 335') await page.keyboard.press('ArrowRight')
   await page.keyboard.press('ArrowRight')
   await expect(page.locator('[data-when]')).toContainText('Full time')
-  // The players are still on the pitch, the Orcs celebrating, the Elves slumped.
-  const orcs = page.locator('.token.home [data-anim]')
+  // The players are still on the pitch, the Elves celebrating, the Orcs slumped.
   const elves = page.locator('.token.away [data-anim]')
-  expect(await orcs.count()).toBeGreaterThan(0)
+  const orcs = page.locator('.token.home [data-anim]')
   expect(await elves.count()).toBeGreaterThan(0)
-  for (const anim of await orcs.evaluateAll((els) => els.map((e) => e.getAttribute('data-anim')))) expect(anim).toBe('victory')
-  for (const anim of await elves.evaluateAll((els) => els.map((e) => e.getAttribute('data-anim')))) expect(anim).toBe('disappointment')
+  expect(await orcs.count()).toBeGreaterThan(0)
+  for (const anim of await elves.evaluateAll((els) => els.map((e) => e.getAttribute('data-anim')))) expect(anim).toBe('victory')
+  for (const anim of await orcs.evaluateAll((els) => els.map((e) => e.getAttribute('data-anim')))) expect(anim).toBe('disappointment')
   // Three celebrations later the winners are idle again; the losers stay slumped.
-  await expect(orcs.first()).toHaveAttribute('data-anim', 'idle', { timeout: 5_000 })
-  await expect(elves.first()).toHaveAttribute('data-anim', 'disappointment')
+  await expect(elves.first()).toHaveAttribute('data-anim', 'idle', { timeout: 5_000 })
+  await expect(orcs.first()).toHaveAttribute('data-anim', 'disappointment')
 })

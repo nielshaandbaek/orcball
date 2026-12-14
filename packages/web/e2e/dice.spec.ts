@@ -48,18 +48,18 @@ test('the dice can be switched off in the menu (#307)', async ({ page }) => {
 
 test('a Dodge on the way: its die shows, and he stops in the hex he dodged into before walking on', async ({ page }) => {
   const BLITZER = 'home-blitzer-1'
-  await startWithElvesKicking(page, 'rules-v11')
-  await setUp(page, [['Lineman 1', 10, 5]])
+  await startWithElvesKicking(page)
+  await setUp(page, [['Thrower 1', 10, 5]])
   await setUp(page, [['Blitzer 1', 9, 5]])
   await hex(page, 1, 1).click()
   await tapPlayer(page, BLITZER)
   await expect(page.locator('[data-round-banner], [data-centre-banner]')).toHaveCount(0, { timeout: 5_000 })
-  // The Orcs Wait; the Elf Lineman, marked by the Blitzer, walks away to (13,5), dodging out of the first hex.
+  // The Orcs Wait; the Elf Thrower, marked by the Blitzer, walks away to (13,5), dodging out of the first hex.
   await page.getByRole('button', { name: 'Wait', exact: true }).click()
   await tapPlayer(page, ELF)
   await action(page, 'Move').click()
   await hex(page, 13, 5).click()
-  // From v11 the Dodge goes with no pop-up (#352).
+  // The Dodge goes with no pop-up (#352).
   // The die for his Dodge, while he is still in the hex he dodged into: 1 MA used, not the whole path.
   await expect(page.locator('[data-die="away"]').first()).toHaveAttribute('data-for', ELF)
   await expect(page.locator('.card.active')).toContainText('MA used 1 of')
@@ -70,7 +70,7 @@ test('a Dodge on the way: its die shows, and he stops in the hex he dodged into 
 test('a Dodge re-rolled with Momentum: once it succeeds he walks on along the rest of the path', async ({ page }) => {
   // Seed 1: the Orcs Blitzer's Dodge 6+ fails with a 4, and the re-roll is a 9.
   const BLITZER = 'home-blitzer-1'
-  await startWithElvesKicking(page, 'rules-v11')
+  await startWithElvesKicking(page)
   await setUp(page, [['Lineman 1', 10, 5]])
   await setUp(page, [['Blitzer 1', 9, 5]])
   await hex(page, 1, 1).click()
@@ -79,8 +79,8 @@ test('a Dodge re-rolled with Momentum: once it succeeds he walks on along the re
   await tapPlayer(page, BLITZER)
   await action(page, 'Move').click()
   await hex(page, 6, 5).click()
-  // From v11 the Dodge goes with no pop-up (#352).
+  // The Dodge goes with no pop-up (#352).
   await page.getByRole('button', { name: 'Re-roll (1 Momentum)' }).click()
-  await expectLog(page, 'Dodge 6+: rolled 9, success')
-  await expect(page.locator('.card.active')).toContainText('MA used 3 of 6')
+  await expectLog(page, 'Dodge 6+ +1: rolled 9, success')
+  await expect(page.locator('.card.active')).toContainText('MA used 3 of 5')
 })

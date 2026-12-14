@@ -45,7 +45,7 @@ test('with initials instead of sprites he just fades out, no stretcher (#317)', 
   await page.locator('#menu-button').click()
   await page.locator('#icons').click()
   for (let i = 0; i < 39; i++) await page.keyboard.press('ArrowRight')
-  await expect(page.locator('[data-replay-at]')).toHaveText('Command 39 of 534')
+  await expect(page.locator('[data-replay-at]')).toHaveText('Command 39 of 692')
   await expect(page.locator(`[data-leaving="${DANCER}"]`)).toHaveCount(1)
   await expect(page.locator(`[data-leaving="${DANCER}"]`)).toHaveCount(0, { timeout: 5_000 })
   await expect(page.locator('[data-stretcher]')).toHaveCount(0)
