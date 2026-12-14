@@ -1,10 +1,10 @@
-import { apply, type GameState, legalCommands, rulesV16, rulesV40, seededRng } from '@orcball/engine'
+import { apply, type GameState, legalCommands, rulesV40, seededRng } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
 import { actingTeam, chooseCommand, viewOf } from '.'
 import { moveKey } from './deep'
 import { generatePlans } from './plans'
 import { Search } from './search'
-import { randomPositions, scene } from './test-helpers'
+import { randomPositions, scene, AI_TEST_CONFIG } from './test-helpers'
 
 const BLITZER = 'home-blitzer-1'
 const ORC = 'home-lineman-1'
@@ -96,9 +96,9 @@ describe('Intermediate knocks Elves down (#119)', () => {
         'home-lineman-2': { col: 6, row: 3 },
         [CATCHER]: { col: 10, row: 5 },
         [ELF]: { col: 12, row: 7 },
-        'away-wardancer-1': { col: 13, row: 3 },
+        'away-dancer-1': { col: 13, row: 3 },
       },
-      { carrier: CATCHER, config: rulesV16 },
+      { carrier: CATCHER, config: AI_TEST_CONFIG },
     )
 
   it('Tackles rather than Shoves when the Tackle is likely and the knock-down is worth more: the Elf carrier', () => {

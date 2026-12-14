@@ -8,9 +8,9 @@ const THROWER = 'home-thrower-1'
 
 test('a pass flies once it leaves his hands, its shadow on the pitch; a failed one straight to where its scatters end (#171)', async ({ page }) => {
   await startWithElvesKicking(page)
-  await setUp(page, [['Lineman 1', 16, 9]])
+  await setUp(page, [['Thrower 1', 16, 9]])
   await setUp(page, [
-    ['Thrower 1', 5, 5],
+    ['Runner 1', 5, 5],
     ['Lineman 1', 8, 5],
   ])
   await hex(page, 1, 1).click()
@@ -36,7 +36,7 @@ test('a pass flies once it leaves his hands, its shadow on the pitch; a failed o
   await tapPlayer(page, 'home-lineman-1')
   await expect(page.locator('.board-prompt').getByRole('button')).toHaveText([/^Pass \(\d+%\)$/, 'Cancel'])
   // With the player and his action on top, as in his other pop-ups (#351).
-  await expect(page.locator('.board-prompt .player-line')).toHaveText('Thrower 1: Pass')
+  await expect(page.locator('.board-prompt .player-line')).toHaveText('Runner 1: Pass')
   await page.locator('.board-prompt').getByRole('button', { name: /^Pass \(/ }).click()
   // Seed 1: the pass fails and a Momentum re-roll is offered, saying what failed, not the dice (#351). The ball stays in his hands meanwhile.
   await expect(page.locator('.board-prompt')).toContainText('Pass failed!')
@@ -62,7 +62,7 @@ test('a pass flies once it leaves his hands, its shadow on the pitch; a failed o
 test('with players as initials the ball is a plain circle, with sprites the ball sprite (#337)', async ({ page }) => {
   await startWithElvesKicking(page)
   await setUp(page, [['Lineman 1', 16, 9]])
-  await setUp(page, [['Thrower 1', 5, 5]])
+  await setUp(page, [['Runner 1', 5, 5]])
   await hex(page, 1, 1).click()
   // Touchback: the Thrower gets the ball.
   await tapPlayer(page, THROWER)

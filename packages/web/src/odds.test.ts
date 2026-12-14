@@ -1,4 +1,4 @@
-import { apply, createMatch, fromColRow, type GameState, type Hex, hexEquals, neighbours, reachableHexes, rulesV10, rulesV11, rulesV21, rulesV37, rulesV40, stepKinds } from '@orcball/engine'
+import { apply, createMatch, fromColRow, type GameState, type Hex, hexEquals, neighbours, reachableHexes, rulesV37, rulesV40, stepKinds, rulesV31 } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
 import { blockLabels, declaredOdds, routeOdds } from './odds'
 
@@ -9,7 +9,7 @@ const ELF2 = 'away-lineman-2'
 
 /** Round 1 of a v21 match, Orcs to go: the Blitzer next to an Elf Lineman, an Orc Lineman next to a prone Elf. */
 function round(): GameState {
-  const state = createMatch(rulesV21, [rulesV21.rosters.orcs!, rulesV21.rosters.elves!], 1)
+  const state = createMatch(rulesV31, [rulesV31.rosters.orcs!, rulesV31.rosters.elves!], 1)
   state.players[BLITZER]!.hex = fromColRow({ col: 5, row: 5 })
   state.players[ELF]!.hex = fromColRow({ col: 6, row: 5 })
   state.players[ORC]!.hex = fromColRow({ col: 5, row: 9 })
@@ -227,8 +227,7 @@ describe('routeOdds: the Dodges and the Pick-up on a route (#352, #358)', () => 
     expect(all).toBeNull()
   })
 
-  it('from v11 on; none before, where the Dodge still asks', () => {
-    expect(odds(moving(rulesV11), at(3, 5)).steps).toHaveLength(1)
-    expect(odds(moving(rulesV10), at(4, 6)).steps).toEqual([])
+  it('show a Dodge on the route', () => {
+    expect(odds(moving(rulesV31), at(3, 5)).steps).toHaveLength(1)
   })
 })

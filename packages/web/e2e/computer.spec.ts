@@ -9,7 +9,7 @@ test('play against the computer at Novice', async ({ page }) => {
   // The computer holds a second after starting each activation, so its caption can be read (#126).
   test.setTimeout(180_000)
   await page.goto('/')
-  await page.selectOption('#config', 'rules-v12')
+  await page.selectOption('#config', 'rules-v31')
   await page.selectOption('#opponent', 'novice')
   await page.selectOption('#computer-team', 'home')
   await page.fill('#seed', '1')
@@ -73,25 +73,24 @@ test('play against the computer at Novice', async ({ page }) => {
 test('a reload during the computer’s go carries on where it was', async ({ page }) => {
   test.setTimeout(60_000)
   await page.goto('/')
-  await page.selectOption('#config', 'rules-v12')
+  await page.selectOption('#config', 'rules-v31')
   await page.selectOption('#opponent', 'novice')
-  await page.selectOption('#computer-team', 'home')
+  await page.selectOption('#computer-team', 'away')
   await page.fill('#seed', '1')
   await page.getByRole('button', { name: 'Start match' }).click()
-  // Seed 1: the Elves (the human) win the toss. Receiving, they let the computer kick, so it sets up first.
-  await page.locator('.decision').getByRole('button', { name: 'Receive' }).click()
+  // The computer plays the Elves, away: they kick off, so it sets up first (#194).
   await expect(page.locator('[data-computer-turn]')).toBeVisible()
-  // Reload once the computer has placed its first Orc, partway through its setup.
-  await expect(page.locator('[data-player^="home-"]').first()).toBeVisible()
+  // Reload once the computer has placed its first Elf, partway through its setup.
+  await expect(page.locator('[data-player^="away-"]').first()).toBeVisible()
   await page.reload()
-  await expect(page.locator('[data-player^="home-"]').first()).toBeVisible()
-  await expect(page.locator('.team-box.home')).toContainText('computer')
+  await expect(page.locator('[data-player^="away-"]').first()).toBeVisible()
+  await expect(page.locator('.team-box.away')).toContainText('computer')
   await expect(page.locator('#undo')).toHaveAttribute('aria-disabled', 'true')
   // The computer finishes its setup after the reload and the log shows it.
-  // The Elves' setup comes once the Orcs are done.
-  await expect(page.locator('.setup h2')).toHaveText('Elves set up (receiving)', { timeout: 30_000 })
+  // The Orcs' setup comes once the Elves are done.
+  await expect(page.locator('.setup h2')).toHaveText('Orcs set up (receiving)', { timeout: 30_000 })
   await inLog(page, async (lines) => {
-    await expect(lines.locator('li', { hasText: 'Orcs have set up' })).toBeVisible()
+    await expect(lines.locator('li', { hasText: 'Elves have set up' })).toBeVisible()
     await expect(lines.locator('li.reason').first()).toBeVisible()
   })
 })
@@ -99,15 +98,14 @@ test('a reload during the computer’s go carries on where it was', async ({ pag
 test('the computer waits while the match log is open (#127)', async ({ page }) => {
   test.setTimeout(60_000)
   await page.goto('/')
-  await page.selectOption('#config', 'rules-v12')
+  await page.selectOption('#config', 'rules-v31')
   await page.selectOption('#opponent', 'novice')
-  await page.selectOption('#computer-team', 'home')
+  await page.selectOption('#computer-team', 'away')
   await page.fill('#seed', '1')
   await page.getByRole('button', { name: 'Start match' }).click()
-  // Seed 1: the Elves (the human) win the toss. Receiving, they let the computer kick, so it sets up first.
-  await page.locator('.decision').getByRole('button', { name: 'Receive' }).click()
+  // The computer plays the Elves, away: they kick off, so it sets up first (#194).
   await page.locator('[data-log-ticker]').click()
-  const placed = page.locator('[data-player^="home-"]')
+  const placed = page.locator('[data-player^="away-"]')
   const before = await placed.count()
   await page.waitForTimeout(3_000)
   // Nothing more placed behind the log, at most the one it was already sending.
@@ -122,7 +120,7 @@ test('the computer waits while the match log is open (#127)', async ({ page }) =
 test('the computer’s Wait that ends a round fades before the new round’s banner shows (#305)', async ({ page }) => {
   test.setTimeout(180_000)
   await page.goto('/')
-  await page.selectOption('#config', 'rules-v12')
+  await page.selectOption('#config', 'rules-v31')
   await page.selectOption('#opponent', 'novice')
   await page.selectOption('#computer-team', 'home')
   await page.fill('#seed', '1')

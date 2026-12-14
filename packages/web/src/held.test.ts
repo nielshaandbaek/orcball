@@ -1,4 +1,4 @@
-import { apply, type Command, createMatch, fromColRow, type GameState, rulesV23 } from '@orcball/engine'
+import { apply, type Command, createMatch, fromColRow, type GameState, rulesV31 } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
 import { scoredPosition } from './held'
 
@@ -8,7 +8,7 @@ const h = (col: number, row: number) => fromColRow({ col, row })
 
 /** Round 2 of a v23 drive: the Orc Blitzer carries the ball two hexes from the Elves' end zone. */
 function nearlyThere(): GameState {
-  const state = createMatch(rulesV23, [rulesV23.rosters.orcs!, rulesV23.rosters.elves!], 1)
+  const state = createMatch(rulesV31, [rulesV31.rosters.orcs!, rulesV31.rosters.elves!], 1)
   state.players[BLITZER]!.hex = h(16, 5)
   state.players[ELF]!.hex = h(12, 9)
   for (const id of [BLITZER, ELF]) state.players[id]!.status = 'standing'
