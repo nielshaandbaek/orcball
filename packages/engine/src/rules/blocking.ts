@@ -10,31 +10,29 @@ import { maxMovement, windIfSprinted } from './movement'
 import { dumpOff, passPreview } from './passing'
 import { endActivation } from './round'
 import { hasSkill } from './skills'
-import { blockTotals, countAssists } from './zones'
+import { blockTotals } from './zones'
 
 // Blocking (RULES.md §5).
 //
 // A Block hits one adjacent standing opponent; a Blitz moves, blocks for 1 hex
 // of MA, and after a successful Shove or Tackle can keep moving. Each side
 // adds ST and assists, both totals are shown, and the attacker picks:
-// - Shove: no roll. Attacker total ≥ defender total pushes the defender 1 hex;
-//   lower, nothing happens. Off the pitch only with a margin of at least 2.
-// - Tackle: D10 6+, ±1 per point of difference. Success pushes the defender
-//   and knocks them down; failure ends the activation; a natural 1 knocks the
-//   attacker down instead. A failed Tackle can be re-rolled with Momentum.
+// - Shove: no roll, only offered when the attacker's total is at least the
+//   defender's. It pushes the defender 1 hex; off the pitch only with a margin
+//   of at least 2.
+// - Tackle: D10 6+, ±1 per point of difference (or, from v33, an opposed
+//   roll: see below). Success pushes the defender and knocks them down; a
+//   natural 1 knocks the attacker down instead. On any other miss the
+//   defending coach chooses both down (a failure for the attacker) or nothing
+//   happens. A failed Tackle can be re-rolled with Momentum.
 //
-// With blocking.shoveNeedsEqualStrength (v11), a Shove is only offered when
-// the attacker's total is at least the defender's.
-//
-// Skills (v12 rosters): Block is +1 to its side on a Tackle when that side has
-// no assists (with blocking.blockSkillWithAssists, v13: whatever the assists);
-// it does nothing for a Shove and doesn't save a natural 1. Brace:
-// a blocked defender who hasn't activated this round may Brace before the
-// attacker picks Shove or Tackle, for +1 to his total; he then counts as
-// activated. With blocking.missedTackleChoice (v12), on a missed Tackle that
-// isn't a natural 1 the defending coach chooses both down (a failure for the
-// attacker) or nothing happens. Juggernaut (#235), in a Blitz: no crowd
-// margin for his Shove, and his missed Tackle pushes the defender instead.
+// Skills: Block is +1 to the attacker on a Tackle, assisted or not (a
+// blocked defender's Block does nothing, #191); it does nothing for a Shove
+// and doesn't save a natural 1. Brace: a blocked defender who hasn't
+// activated this round may Brace before the attacker picks Shove or Tackle,
+// for +1 to his total; he then counts as activated. Juggernaut (#235), in a
+// Blitz: no crowd margin for his Shove, and his missed Tackle pushes the
+// defender instead.
 //
 // Pushes go to one of the 3 hexes on the far side of the defender, the
 // attacker's choice. Calls where RULES.md is less specific, following Blood
@@ -44,13 +42,13 @@ import { blockTotals, countAssists } from './zones'
 // the margin at the touchline, with no one to chain-push) nobody moves, and a
 // Blitz ends as after a Shove that's too weak. A
 // player pushed onto a loose ball makes it bounce. Then the attacker may follow
-// up into the vacated hex for free, ignoring tackle zones. In v11
-// (blocking.followUpBeforeBall) the follow-up is asked straight after the
-// pushes, and the knock-down, injuries and loose ball come after it.
+// up into the vacated hex for free, ignoring tackle zones. The follow-up is
+// asked straight after the pushes, and the knock-down, injuries and loose
+// ball come after it.
 //
 // A player pushed into the crowd moves to the hex just off the pitch, in the
 // push direction, until the crowd injury takes him off (with the ball, if he
-// carries it). So while the v11 follow-up question is open, he doesn't share
+// carries it). So while the follow-up question is open, he doesn't share
 // his old edge hex with a player chain-pushed into it. Off the pitch he exerts
 // no tackle zone.
 
@@ -60,9 +58,8 @@ type BlockData = {
   /** Strength totals, ST plus assists, plus Brace for the defender. These decide the Shove. */
   attack: number
   defence: number
-  /** Block skill bonuses for the Tackle: the player has Block and his side has no assists. */
+  /** The attacker has the Block skill: +1 on his Tackle. */
   attackerBlock?: boolean
-  defenderBlock?: boolean
   /** The defender Braced, so `defence` includes his +1 (for the prompt). */
   braced?: boolean
   /** Shove or Tackle, once chosen: a Frenzy's second block (#213) repeats it. */
@@ -89,7 +86,7 @@ function playerAt(state: GameState, hex: Hex): Player | null {
 }
 
 
-type BlockSkills = { attackerBlock?: boolean; defenderBlock?: boolean; braced?: boolean }
+type BlockSkills = { attackerBlock?: boolean; braced?: boolean }
 
 // ——— The opposed Tackle (v33, #297) ———
 //
@@ -253,7 +250,6 @@ function tackleModifiers(state: GameState, attack: number, defence: number, skil
   const diff = attack - defence
   if (diff !== 0) modifiers.push({ name: 'Strength difference', value: diff * state.config.blocking.tackleModifierPerStrengthPoint })
   if (skills.attackerBlock) modifiers.push({ name: 'Block', value: 1 })
-  if (skills.defenderBlock) modifiers.push({ name: "Defender's Block", value: -1 })
   return modifiers
 }
 
@@ -344,8 +340,6 @@ function shoveOdds(state: GameState, block: BlockData): ShoveOdds {
 }
 
 function shoveLabel(state: GameState, block: BlockData): string {
-  // Before v11 a Shove too weak to push is still offered, and does nothing.
-  if (block.attack < block.defence) return 'Shove (too weak: nothing happens)'
   return `Shove (${shoveOdds(state, block)})`
 }
 
@@ -421,12 +415,9 @@ function finishPush(ctx: RuleContext, job: PushJob): void {
     if (canFollow) followUp(ctx, attacker, vacated)
     return resolveAftermath(ctx, job, { kind: 'continue', rule: FRENZY, data: { block: job.block, pushedNobody: !job.tackle && job.moves.length === 0 } })
   }
-  // v11: the follow-up comes first; the knock-down, injuries and ball once it's answered.
-  if (canFollow && state.config.blocking.followUpBeforeBall) return ctx.ask(followUpDecision(attacker, vacated, job.block, job, job.tackle))
-  const then: BallFollowUp = canFollow
-    ? { kind: 'ask', decision: followUpDecision(attacker, vacated, job.block, null, job.tackle) }
-    : afterBlockFollowUp(state, job)
-  resolveAftermath(ctx, job, then)
+  // The follow-up comes first; the knock-down, injuries and ball once it's answered.
+  if (canFollow) return ctx.ask(followUpDecision(attacker, vacated, job.block, job, job.tackle))
+  resolveAftermath(ctx, job, afterBlockFollowUp(state, job))
 }
 
 /** After the block: a Block action is over, and so is a Blitz whose Shove moved nobody. */
@@ -525,7 +516,7 @@ function secondBlock(ctx: RuleContext, first: BlockData): void {
   }
   const data: BlockData = { ...blockData(state, attacker, defender), second: true }
   ctx.emit({ type: 'blockDeclared', attackerId: attacker.id, defenderId: defender.id, attack: data.attack, defence: data.defence })
-  const tooWeak = state.config.blocking.shoveNeedsEqualStrength === true && data.attack < data.defence
+  const tooWeak = data.attack < data.defence
   const tackle = first.choice === 'tackle' || tooWeak
   if (!offerDumpOff(ctx, data, tackle)) chooseBlock(ctx, data, tackle)
 }
@@ -537,8 +528,8 @@ onBallAtRest(FRENZY, (ctx, data) => {
   if (ctx.state.activation?.action === 'block' || pushedNobody) endActivation(ctx, { failed: false })
 })
 
-/** `job` is set when the aftermath still has to be resolved once the follow-up is answered (v11). */
-type FollowUpData = { block: BlockData; job: PushJob | null }
+/** `job`: the aftermath (knock-down, injuries, ball), resolved once the follow-up is answered. */
+type FollowUpData = { block: BlockData; job: PushJob }
 
 /**
  * What the block did (#351), for the push and follow-up prompts, so it's
@@ -551,7 +542,7 @@ function blockResult(block: BlockData, tackle: boolean): string {
 }
 
 /** `tackle`: the defender goes down, not just pushed; the prompt says which (#351). */
-function followUpDecision(attacker: Player, vacated: Hex, block: BlockData, job: PushJob | null, tackle: boolean): PendingDecision {
+function followUpDecision(attacker: Player, vacated: Hex, block: BlockData, job: PushJob, tackle: boolean): PendingDecision {
   return {
     kind: 'blocking.followUp',
     team: attacker.team,
@@ -564,11 +555,6 @@ function followUpDecision(attacker: Player, vacated: Hex, block: BlockData, job:
   }
 }
 
-/** After the follow-up choice: a Block action is over; a Blitz carries on. */
-function afterBlock(ctx: RuleContext): void {
-  if (ctx.state.activation?.action === 'block') endActivation(ctx, { failed: false })
-}
-
 function startPush(ctx: RuleContext, block: BlockData, tackle: boolean): void {
   const { state } = ctx
   // A successful Shove or Tackle lets a Blitzer keep moving, even from inside a tackle zone.
@@ -577,10 +563,8 @@ function startPush(ctx: RuleContext, block: BlockData, tackle: boolean): void {
 }
 
 /**
- * A natural 1 knocks the attacker down, a failure. Any other miss ends the
- * activation as a failure, unless blocking.missedTackleIsFailure is false
- * (v11): then nothing happens, the opponent gets no double activation, and a
- * Blitzer may keep moving.
+ * A natural 1 knocks the attacker down, a failure. On any other miss the
+ * defending coach chooses both down or nothing happens.
  */
 function tackleFailed(ctx: RuleContext, block: BlockData, natural: number): void {
   if (natural === 1) return knockDown(ctx, block.attackerId, { kind: 'endActivation', failed: true })
@@ -590,12 +574,9 @@ function tackleFailed(ctx: RuleContext, block: BlockData, natural: number): void
     ctx.emit({ type: 'juggernaut', playerId: block.attackerId, defenderId: block.defenderId })
     return startPush(ctx, block, false)
   }
-  const { blocking: rules } = ctx.state.config
-  if (rules.missedTackleIsFailure !== false) return endActivation(ctx, { failed: true })
   // The opposed Tackle (v33): against an attacker with Block the defender can't choose both down.
-  if (rules.opposedTackle && block.attackerBlock) return missedNothing(ctx, block)
-  if (rules.missedTackleChoice) return askMissChoice(ctx, block)
-  missedNothing(ctx, block)
+  if (ctx.state.config.blocking.opposedTackle && block.attackerBlock) return missedNothing(ctx, block)
+  askMissChoice(ctx, block)
 }
 
 /** The defending coach chooses both down or nothing happens. */
@@ -615,16 +596,8 @@ function askMissChoice(ctx: RuleContext, block: BlockData): void {
 /** The totals and Block skill bonuses of a block about to be declared. */
 function blockData(state: GameState, attacker: Player, defender: Player): BlockData {
   const { attack, defence } = blockTotals(state, attacker, defender, { block: true })
-  const withAssists = state.config.blocking.blockSkillWithAssists === true
-  return {
-    attackerId: attacker.id,
-    defenderId: defender.id,
-    attack,
-    defence,
-    attackerBlock: hasSkill(attacker, 'Block') && (withAssists || countAssists(state, attacker, defender, { block: true }) === 0),
-    defenderBlock:
-      state.config.blocking.blockSkillAttackOnly !== true && hasSkill(defender, 'Block') && (withAssists || countAssists(state, defender, attacker, { block: true }) === 0),
-  }
+  // The Block skill helps only the attacker, assisted or not (#191).
+  return { attackerId: attacker.id, defenderId: defender.id, attack, defence, attackerBlock: hasSkill(attacker, 'Block') }
 }
 
 // ——— Dump-Off (#225) ———
@@ -712,7 +685,7 @@ export function previewBlock(state: GameState, targetId: string): (BlockOdds & {
     attack: data.attack,
     defence,
     tackle: tacklePreview(state, data.attack, defence, { ...data, braced }),
-    canShove: !state.config.blocking.marginTackle && !(state.config.blocking.shoveNeedsEqualStrength === true && data.attack < defence),
+    canShove: !state.config.blocking.marginTackle && data.attack >= defence,
     shove: state.config.blocking.marginTackle ? 'N/A' : shoveOdds(state, { ...data, defence }),
   })
   return { ...odds(data.defence), braced: canBrace(defender) ? odds(data.defence + 1, true) : null }
@@ -725,8 +698,8 @@ function askShoveOrTackle(ctx: RuleContext, data: BlockData): void {
   // v37 (#325): no choice, one button that rolls; its chance is the defender knocked down.
   const margin = ctx.state.config.blocking.marginTackle === true
   const tackleChoice = { id: 'tackle', label: margin ? `Block (${chance}% down)` : `Tackle (${chance}%)` }
-  // v11: no Shove for a weaker attacker, only the Tackle.
-  const noShove = ctx.state.config.blocking.shoveNeedsEqualStrength === true && attack < defence
+  // No Shove for a weaker attacker, only the Tackle.
+  const noShove = attack < defence
   ctx.ask({
     kind: 'blocking.shoveOrTackle',
     team: ctx.state.players[data.attackerId]!.team,
@@ -738,7 +711,7 @@ function askShoveOrTackle(ctx: RuleContext, data: BlockData): void {
 }
 
 /**
- * Both down after a missed Tackle (v12): both players are Knocked Down where
+ * Both down after a missed Tackle: both players are Knocked Down where
  * they stand, and the attacker's activation ends as a failure. The player
  * with the ball, if either, falls last, so the ball's bounce ends the chain.
  */
@@ -870,8 +843,7 @@ export const blocking: RuleModule = {
     'blocking.followUp'(ctx, pending, choice) {
       const { block, job } = pending.data as FollowUpData
       if (choice.id === 'follow') followUp(ctx, ctx.state.players[block.attackerId]!, choice.hex!)
-      if (job) return resolveAftermath(ctx, job, afterBlockFollowUp(ctx.state, job))
-      afterBlock(ctx)
+      resolveAftermath(ctx, job, afterBlockFollowUp(ctx.state, job))
     },
   },
 

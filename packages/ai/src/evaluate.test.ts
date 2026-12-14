@@ -1,25 +1,10 @@
-import {
-  apply,
-  allPitchHexes,
-  createMatch,
-  distance,
-  fromColRow,
-  type GameState,
-  type Hex,
-  legalCommands,
-  neighbours,
-  otherTeam,
-  rowLength,
-  rulesV12,
-  rulesV19,
-  toColRow,
-} from '@orcball/engine'
+import { apply, allPitchHexes, createMatch, distance, fromColRow, type GameState, type Hex, legalCommands, neighbours, otherTeam, rowLength, rulesV31, toColRow } from '@orcball/engine'
 import { describe, expect, it } from 'vitest'
 import { type AiView, viewOf } from '.'
 import { defaultWeights, evaluate, FEATURES, featureDifferences, loadWeights, plainMoveKey, type Weights, WeightsError } from './evaluate'
-import { randomPositions, scene as v19Scene, type Placement } from './test-helpers'
+import { randomPositions, scene as v19Scene, type Placement, AI_TEST_CONFIG } from './test-helpers'
 
-const { orcs, elves } = rulesV12.rosters as Record<'orcs' | 'elves', (typeof rulesV12.rosters)[string]>
+const { orcs, elves } = AI_TEST_CONFIG.rosters as Record<'orcs' | 'elves', (typeof AI_TEST_CONFIG.rosters)[string]>
 const h = (col: number, row: number) => fromColRow({ col, row })
 
 const BLITZER = 'home-blitzer-1'
@@ -29,7 +14,7 @@ const ELF2 = 'away-lineman-2'
 
 /** Round 1, home to go, with only these players on the pitch. */
 function scene(placements: Record<string, { col: number; row: number }>, carrier: string | null = null): AiView {
-  const state = createMatch(rulesV12, [orcs, elves], 1)
+  const state = createMatch(AI_TEST_CONFIG, [orcs, elves], 1)
   for (const [id, { col, row }] of Object.entries(placements)) state.players[id]!.hex = h(col, row)
   Object.assign(state, { pending: null, phase: 'Round', round: 1, kickingTeam: 'away', openingKicker: 'away', firstGo: 'home', turnOwner: 'home' })
   const carried = carrier ? state.players[carrier]!.hex : null
@@ -88,7 +73,7 @@ describe('evaluate', () => {
     const { total, contributions } = evaluate(view, 'home')
     expect(Object.keys(contributions)).toEqual([...FEATURES])
     expect(total).toBeCloseTo(Object.values(contributions).reduce((a, b) => a + b, 0))
-    expect(evaluate(viewOf(createMatch(rulesV12, [orcs, orcs], 1)), 'home').total).toBe(0)
+    expect(evaluate(viewOf(createMatch(AI_TEST_CONFIG, [orcs, orcs], 1)), 'home').total).toBe(0)
   })
 })
 
@@ -141,7 +126,7 @@ describe('attacking features', () => {
     expect(reach({ [BLITZER]: { col: 9, row: 5 }, [ELF]: { col: 3, row: 1 } })).toBe(2) // 9 hexes
     expect(reach({ [BLITZER]: { col: 1, row: 5 }, [ELF]: { col: 3, row: 1 } })).toBe(1) // 17 hexes: three go's
     // Hemmed in by his own team-mates: no way through.
-    const ring = ['home-black-orc-1', 'home-black-orc-2', 'home-blitzer-2', 'home-thrower-1', ORC, 'home-lineman-2']
+    const ring = ['home-brute-1', 'home-brute-2', 'home-blitzer-2', 'home-thrower-1', ORC, 'home-lineman-2']
     const hemmed: Record<string, { col: number; row: number }> = { [BLITZER]: { col: 9, row: 5 } }
     neighbours(h(9, 5)).forEach((n, i) => (hemmed[ring[i]!] = toColRow(n)))
     expect(reach(hemmed)).toBe(0)
@@ -161,7 +146,7 @@ describe('attacking features', () => {
 })
 
 describe('Leap and Guard (v19, #165, #166)', () => {
-  const at = (placements: Record<string, Placement>, carrier?: string) => viewOf(v19Scene(placements, { config: rulesV19, ...(carrier ? { carrier } : {}) }))
+  const at = (placements: Record<string, Placement>, carrier?: string) => viewOf(v19Scene(placements, { config: rulesV31, ...(carrier ? { carrier } : {}) }))
   const DANCER = 'away-dancer-1'
   const BRUTE = 'home-brute-1'
   const RING = ['home-brute-1', 'home-brute-2', 'home-blitzer-1', 'home-blitzer-2', 'home-thrower-1', 'home-lineman-1']
@@ -191,8 +176,12 @@ describe('Leap and Guard (v19, #165, #166)', () => {
     const elf = h(10, 5)
     const [free, marked] = [neighbours(elf)[0]!, neighbours(elf)[3]!]
     const other = neighbours(marked).find((n) => distance(n, elf) === 2 && distance(n, free) > 1)!
-    const assistsWith = (helper: string) =>
-      featureDifferences(at({ [ELF]: toColRow(elf), [BLITZER]: toColRow(free), [helper]: toColRow(marked), [ELF2]: toColRow(other) }), 'home').assists
+    const assistsWith = (helper: string) => {
+      const view = at({ [ELF]: toColRow(elf), [BLITZER]: toColRow(free), [helper]: toColRow(marked), [ELF2]: toColRow(other) })
+      // The Brute with Guard, as in v19 (v22 on he has Crushing Blow).
+      const players = { ...view.players, [BRUTE]: { ...view.players[BRUTE]!, skills: ['Guard' as const] } }
+      return featureDifferences({ ...view, players }, 'home').assists
+    }
     // Home: the free Blitzer on the first Elf; with Guard, the Brute on both Elves too.
     // Away: the second Elf on the marked Orc (the first Elf is marked by the Blitzer too).
     expect(assistsWith(ORC)).toBe(1 - 1)

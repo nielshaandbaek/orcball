@@ -137,7 +137,6 @@ export function generatePlans(view: AiView, options: { towardsBall?: boolean } =
   const legal = aiLegal(state)
   const plans: Plan[] = []
   const active = view.activation
-  const noEmptyActivation = view.config.activations.noEmptyActivation === true
 
   // With options.towardsBall, a player of the team without the ball tries the hexes nearer the
   // opposing carrier or the loose ball first; the sorts after scoring are stable, so equal scores
@@ -168,8 +167,8 @@ export function generatePlans(view: AiView, options: { towardsBall?: boolean } =
     const carrying = view.ball.carrier === player.id
 
     if (action === 'move') {
-      // Staying put without standing up does nothing: from v16 an activation can't end like that (#103).
-      if (standUp || !noEmptyActivation) plans.push({ ...base, path: [], final: null, label: standUp ? `${player.id} stands up` : `${player.id} stays` })
+      // Staying put without standing up does nothing: an activation can't end like that (#103).
+      if (standUp) plans.push({ ...base, path: [], final: null, label: standUp ? `${player.id} stands up` : `${player.id} stays` })
       for (const r of towardsBall(player, reach)) {
         const verb = r.leapStep === undefined ? 'moves' : 'leaps'
         plans.push({ ...base, ...via(r), final: null, label: `${player.id} ${verb} to ${where(r.hex)}`, move: { dodges: r.dodges, sprint: r.sprint } })

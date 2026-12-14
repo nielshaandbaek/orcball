@@ -17,13 +17,23 @@ const cr = (hex: Hex | null) => (hex ? Object.values(toColRow(hex)) : null)
 const ELF = 'away-lineman-1' // AG 4+
 const ELF2 = 'away-lineman-2'
 const ORC = 'home-lineman-1' // AG 6+
-const ORC2 = 'home-lineman-2'
 
 /** Ball path as [col,row] pairs, from the ballMoved events. */
 const path = (events: GameEvent[]) =>
   events.flatMap((e) => (e.type === 'ballMoved' ? [[...cr(e.to)!, e.how]] : []))
 const rolls = (events: GameEvent[]) =>
   events.flatMap((e) => (e.type === 'rolled' ? [[e.test, e.natural, e.success]] : []))
+
+/** Each coach whose player a loose ball lands on catches it rather than letting it bounce on. */
+function catching(result: { state: GameState; events: GameEvent[] }): { state: GameState; events: GameEvent[] } {
+  let { state, events } = result
+  while (state.pending?.kind === 'ball.catchOrLeave') {
+    const step = run(engine, state, { type: 'decide', choice: 'catch' })
+    state = step.state
+    events = [...events, ...step.events]
+  }
+  return { state, events }
+}
 
 const noMomentum = (state: GameState) => {
   state.teams.home.momentum = 0
@@ -69,7 +79,7 @@ describe('bounce', () => {
   it('gives a standing player a catch roll: AG, −1 per enemy tackle zone', () => {
     // Bounce E from (9,5) onto an Elf (AG 4+) at (10,5), marked by an Orc at (11,5): needs 5.
     const marked = scene({ [ELF]: { col: 10, row: 5 }, [ORC]: { col: 11, row: 5 } }, [1, 5])
-    const { state, events } = runRule(marked, (ctx) => bounceBall(ctx, h(9, 5), { kind: 'none' }))
+    const { state, events } = catching(runRule(marked, (ctx) => bounceBall(ctx, h(9, 5), { kind: 'none' })))
     expect(events).toContainEqual({
       type: 'rolled',
       test: 'Catch',
@@ -84,9 +94,7 @@ describe('bounce', () => {
   })
 
   it('always needs the roll, even unmarked', () => {
-    const { events } = runRule(scene({ [ELF]: { col: 10, row: 5 } }, [1, 4]), (ctx) =>
-      bounceBall(ctx, h(9, 5), { kind: 'none' }),
-    )
+    const { events } = catching(runRule(scene({ [ELF]: { col: 10, row: 5 } }, [1, 4]), (ctx) => bounceBall(ctx, h(9, 5), { kind: 'none' })))
     expect(rolls(events)).toEqual([['Catch', 4, true]])
   })
 
@@ -94,7 +102,7 @@ describe('bounce', () => {
     // E onto Elf at (10,5): rolls 3, drops. Bounces SE to (10,6) onto Orc: rolls 2, drops.
     // Bounces E to (11,6): empty, settles.
     const state = noMomentum(scene({ [ELF]: { col: 10, row: 5 }, [ORC]: { col: 10, row: 6 } }, [1, 3, 2, 2, 1]))
-    const { state: after, events } = runRule(state, (ctx) => bounceBall(ctx, h(9, 5), { kind: 'none' }))
+    const { state: after, events } = catching(runRule(state, (ctx) => bounceBall(ctx, h(9, 5), { kind: 'none' })))
     expect(path(events)).toEqual([
       [10, 5, 'bounce'],
       [10, 6, 'bounce'],
@@ -131,9 +139,7 @@ describe('landing from a kick or pass', () => {
   })
 
   it('always needs a roll from a kick', () => {
-    const { events } = runRule(scene({ [ORC]: { col: 6, row: 5 } }, [6]), (ctx) =>
-      ballArrives(ctx, h(6, 5), { kind: 'none' }, { accurate: false }),
-    )
+    const { events } = catching(runRule(scene({ [ORC]: { col: 6, row: 5 } }, [6]), (ctx) => ballArrives(ctx, h(6, 5), { kind: 'none' }, { accurate: false })))
     expect(rolls(events)).toEqual([['Catch', 6, true]])
   })
 
@@ -172,7 +178,7 @@ describe('throw-in', () => {
 
   it('can be caught where it lands, always with a roll', () => {
     const state = scene({ [ELF]: { col: 3, row: 1 } }, [1, 1, 1, 4])
-    const { state: after, events } = runRule(state, (ctx) => throwIn(ctx, h(1, 1), { kind: 'none' }))
+    const { state: after, events } = catching(runRule(state, (ctx) => throwIn(ctx, h(1, 1), { kind: 'none' })))
     expect(rolls(events)).toEqual([['Catch', 4, true]])
     expect(after.ball.carrier).toBe(ELF)
   })
@@ -190,9 +196,7 @@ describe('during an activation', () => {
 
   it('ends the activation as failed when the active team drops a catch', () => {
     const state = active({ [ORC]: { col: 10, row: 5 } }, [1, 2, 1])
-    const { state: after, events } = runRule(state, (ctx) =>
-      bounceBall(ctx, h(9, 5), { kind: 'endActivationIfDropped' }),
-    )
+    const { state: after, events } = catching(runRule(state, (ctx) => bounceBall(ctx, h(9, 5), { kind: 'endActivationIfDropped' })))
     expect(events).toContainEqual({ type: 'activationEnded', playerId: 'home-blitzer-1', failed: true })
     expect(after.doubleActivation).toEqual({ team: 'away', left: 2 })
     // The ball still finished bouncing first.
@@ -201,7 +205,7 @@ describe('during an activation', () => {
 
   it("doesn't end it when the other team drops it", () => {
     const state = active({ [ELF]: { col: 10, row: 5 } }, [1, 2, 1])
-    const { state: after } = runRule(state, (ctx) => bounceBall(ctx, h(9, 5), { kind: 'endActivationIfDropped' }))
+    const { state: after } = catching(runRule(state, (ctx) => bounceBall(ctx, h(9, 5), { kind: 'endActivationIfDropped' })))
     expect(after.activation).not.toBeNull()
   })
 
@@ -215,7 +219,7 @@ describe('during an activation', () => {
     // Orc drops (2), coach re-rolls (1, drops again), ball bounces E to (11,5) and settles.
     const state = active({ [ORC]: { col: 10, row: 5 } }, [1, 2, 1, 1])
     state.teams.home.momentum = 1
-    const asked = runRule(state, (ctx) => bounceBall(ctx, h(9, 5), { kind: 'endActivationIfDropped' })).state
+    const asked = catching(runRule(state, (ctx) => bounceBall(ctx, h(9, 5), { kind: 'endActivationIfDropped' }))).state
     expect(asked.pending).toMatchObject({ kind: 'ball.catch', team: 'home' })
     const { state: after, events } = run(engine, asked, { type: 'decide', choice: 'reroll' })
     expect(rolls(events)).toEqual([['Catch', 1, false]])
@@ -226,7 +230,7 @@ describe('during an activation', () => {
   it('lets the other team re-roll its own catch too', () => {
     const state = active({ [ELF]: { col: 10, row: 5 } }, [1, 2, 6])
     state.teams.away.momentum = 1
-    const asked = runRule(state, (ctx) => bounceBall(ctx, h(9, 5), { kind: 'endActivationIfDropped' })).state
+    const asked = catching(runRule(state, (ctx) => bounceBall(ctx, h(9, 5), { kind: 'endActivationIfDropped' }))).state
     expect(asked.pending).toMatchObject({ kind: 'ball.catch', team: 'away' })
     const after = run(engine, asked, { type: 'decide', choice: 'reroll' }).state
     expect(after.ball.carrier).toBe(ELF)
