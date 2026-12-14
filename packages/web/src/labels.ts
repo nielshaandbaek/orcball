@@ -14,13 +14,33 @@ export function playerName(file: MatchFile, player: Player): string {
   return `${positionName(file, player)} ${n}`
 }
 
-/** Short label for a token: initials and number, e.g. "BO2". */
-export function tokenLabel(file: MatchFile, player: Player): string {
-  const initials = positionName(file, player)
+const initials = (name: string) =>
+  name
     .split(/\s+/)
     .map((w) => w[0]!.toUpperCase())
     .join('')
-  return `${initials}${player.id.split('-').at(-1)}`
+
+/**
+ * A position's letters on a token: its initials ("Troll Slayer": TS), or, where
+ * another position on the team has the same initials, as many of its first
+ * letters as tell them apart (#332): the Orc Blitzer BL, the Brute BR.
+ */
+export function positionLetters(names: readonly string[], name: string): string {
+  const own = initials(name)
+  const clashes = names.filter((other) => other !== name && initials(other) === own)
+  if (clashes.length === 0) return own
+  const plain = (n: string) => n.replace(/\s+/g, '').toUpperCase()
+  for (let length = 2; length < plain(name).length; length++) {
+    const prefix = plain(name).slice(0, length)
+    if (clashes.every((other) => plain(other).slice(0, length) !== prefix)) return prefix
+  }
+  return plain(name)
+}
+
+/** Short label for a token: the position's letters and his number, e.g. "TS1", "BR2" (#332). */
+export function tokenLabel(file: MatchFile, player: Player): string {
+  const names = Object.values(file.rosters[TEAM_INDEX[player.team]].positions).map((p) => p.name)
+  return `${positionLetters(names, positionName(file, player))}${player.id.split('-').at(-1)}`
 }
 
 export function teamName(state: GameState, team: TeamId): string {
