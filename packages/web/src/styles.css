@@ -120,6 +120,7 @@ h2 { font-size: 1.1rem; }
 .replay-head button { min-height: 36px; padding-block: 0.2rem; }
 /* The header's "⋯" menu (#128). */
 .match-menu { position: relative; }
+.match-menu .fullscreen-hint { z-index: 40; }
 .match-menu #menu-button { font-size: 1.3rem; line-height: 1; padding: 0.3rem 0.8rem; }
 .match-menu .menu { position: absolute; right: 0; top: calc(100% + 0.3rem); z-index: 40; display: grid; gap: 0.3rem; min-width: 12rem; padding: 0.4rem; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
 .match-menu .menu button { text-align: left; background: transparent; border-color: transparent; }
