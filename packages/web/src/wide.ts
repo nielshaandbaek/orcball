@@ -7,8 +7,8 @@ import { useEffect, useState } from 'react'
  */
 export const WIDE_QUERY = '(min-width: 901px), (orientation: landscape) and (max-height: 500px)'
 
-/** A phone, upright or in landscape (#370). Matches styles.css. */
-export const PHONE_QUERY = '(max-width: 600px), (orientation: landscape) and (max-height: 500px)'
+/** A narrow score bar, with no room for Full screen (#370): a phone either way up, or a tablet held upright. Matches styles.css. */
+export const NARROW_QUERY = '(max-width: 900px), (orientation: landscape) and (max-height: 500px)'
 
 /** Whether a media query matches, following resizes. */
 function useQuery(media: string): boolean {
@@ -26,5 +26,5 @@ function useQuery(media: string): boolean {
 /** Whether the window is wide (the board over a bar), following resizes. */
 export const useWide = (): boolean => useQuery(WIDE_QUERY)
 
-/** Whether the window is a phone's, following resizes. */
-export const usePhone = (): boolean => useQuery(PHONE_QUERY)
+/** Whether the score bar is narrow, following resizes. */
+export const useNarrow = (): boolean => useQuery(NARROW_QUERY)

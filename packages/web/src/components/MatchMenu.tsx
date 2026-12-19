@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { toggleFullscreen, useFullscreen } from '../fullscreen'
 import { usePrefs } from '../prefs'
 import { useMatch } from '../store'
-import { usePhone } from '../wide'
+import { useNarrow } from '../wide'
 import { FullscreenHint } from './FullscreenButton'
 
 /**
  * The header's "⋯" menu (#128): the rarely used tools, a new match (#253), saving the match to
- * or from a file, icons or initials, and grass or a flat pitch. On a phone, also full screen (#370),
- * which on an iPhone shows a hint in the menu's place. It closes on a choice, Escape or a tap
+ * or from a file, icons or initials, and grass or a flat pitch. On a phone or an upright tablet, also full screen
+ * (#370), which on an iPhone shows a hint in the menu's place. It closes on a choice, Escape or a tap
  * anywhere else.
  */
 export function MatchMenu() {
@@ -23,7 +23,7 @@ export function MatchMenu() {
   const toggleDice = usePrefs((s) => s.toggleDice)
   const grass = usePrefs((s) => s.grass)
   const toggleGrass = usePrefs((s) => s.toggleGrass)
-  const phone = usePhone()
+  const narrow = useNarrow()
   const { support, active } = useFullscreen()
   const [open, setOpen] = useState(false)
   const [hint, setHint] = useState(false)
@@ -104,7 +104,7 @@ export function MatchMenu() {
           <button type="button" role="menuitem" id="grass" aria-pressed={grass} onClick={choose(toggleGrass)} title="Show the pitch as grass or in flat colours">
             {grass ? 'Flat pitch' : 'Grass pitch'}
           </button>
-          {phone && support !== 'none' && (
+          {narrow && support !== 'none' && (
             <button
               type="button"
               role="menuitem"
@@ -117,7 +117,7 @@ export function MatchMenu() {
           )}
         </div>
       )}
-      {phone && hint && <FullscreenHint />}
+      {narrow && hint && <FullscreenHint />}
       <input
         ref={picker}
         id="import"

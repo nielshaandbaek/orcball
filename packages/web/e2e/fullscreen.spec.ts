@@ -37,7 +37,7 @@ test('on an iPhone the button explains Add to Home Screen instead', async ({ bro
   await context.close()
 })
 
-// In a match on a phone the score bar has no room for the button: it's in the ⋯ menu (#370).
+// In a match on a phone or an upright tablet the score bar has no room for the button: it's in the ⋯ menu (#370).
 
 /** Nothing in the score bar overlaps anything else in it, or runs off the screen. */
 async function barFits(page: Page): Promise<void> {
@@ -56,10 +56,11 @@ async function barFits(page: Page): Promise<void> {
 }
 
 for (const [name, viewport] of [
-  ['upright', { width: 390, height: 844 }],
-  ['in landscape', { width: 844, height: 390 }],
+  ['a phone upright', { width: 390, height: 844 }],
+  ['a phone in landscape', { width: 844, height: 390 }],
+  ['a tablet upright', { width: 768, height: 1024 }],
 ] as const) {
-  test.describe(`a phone ${name}`, () => {
+  test.describe(name, () => {
     test.use({ viewport, hasTouch: true })
 
     test('full screen is in the ⋯ menu, not in the score bar', async ({ page }) => {
@@ -105,7 +106,7 @@ for (const [name, viewport] of [
   })
 }
 
-test('on a tablet the button stays in the score bar', async ({ page }) => {
+test('on a tablet in landscape the button stays in the score bar', async ({ page }) => {
   await startWithElvesKicking(page)
   await expect(page.locator('.scorebar #fullscreen')).toHaveText('Full screen')
   await page.locator('#menu-button').click()
