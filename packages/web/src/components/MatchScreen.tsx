@@ -127,7 +127,7 @@ export function MatchScreen() {
           {controls && game.phase === 'KickOff' && !game.pending && (
             <section>
               <h2>{game.teams[game.kickingTeam].name} kick off</h2>
-              <p className="hint">Tap a highlighted hex in the receiving team’s half.</p>
+              <p className="hint">Tap a highlighted hex in the receiving team’s half</p>
             </section>
           )}
         </aside>

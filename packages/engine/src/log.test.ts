@@ -176,8 +176,8 @@ describe('undo', () => {
   it('is refused once the command has used the dice', () => {
     // Set up both sides and kick: the kick rolls its direction and distance.
     const log = kickOff(start())
-    expect(undoBlocked(log.file, TEST_CONFIG)).toBe("Dice have been rolled, so this can't be undone")
-    expect(() => undo(log.file, TEST_CONFIG)).toThrow("Dice have been rolled, so this can't be undone")
+    expect(undoBlocked(log.file, TEST_CONFIG)).toBe('Dice have been rolled, so this can’t be undone')
+    expect(() => undo(log.file, TEST_CONFIG)).toThrow('Dice have been rolled, so this can’t be undone')
   })
 
   it('only goes back one action', () => {
@@ -199,7 +199,7 @@ describe('undo', () => {
     expect(undoBlocked(undone.file, TEST_CONFIG)).toBe('Only the last action can be undone')
     // Not when either of them rolled dice.
     const log = kickOff(start())
-    expect(undoBlocked(log.file, TEST_CONFIG, 2)).toBe("Dice have been rolled, so this can't be undone")
+    expect(undoBlocked(log.file, TEST_CONFIG, 2)).toBe('Dice have been rolled, so this can’t be undone')
   })
 
   it('has nothing to undo at the start', () => {

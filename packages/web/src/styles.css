@@ -450,6 +450,8 @@ h2 { font-size: 1.1rem; }
   .scorebar .scoreline { grid-column: 1; grid-row: 2; justify-items: start; }
   .scorebar .bar-tools { grid-column: 2; grid-row: 2; justify-self: end; }
   .team-round { flex-wrap: wrap; }
+  /* A double activation's chip goes under the name when there's no room beside it. */
+  .team-head { flex-wrap: wrap; }
 }
 
 /* A player's stats-only pop-up (#291): readable for 2 s, then it fades away and stops catching taps. */

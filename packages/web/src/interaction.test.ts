@@ -34,7 +34,7 @@ describe('tapping during setup', () => {
   it("shows the engine's reason for an illegal hex", () => {
     const state = setupState()
     expect(tapHex(state, availableCommands(state), 'away-lineman-1', h(5, 5))).toEqual({ message: 'Set up in your own half' })
-    expect(tapHex(state, availableCommands(state), 'away-lineman-1', h(9, 4))).toEqual({ message: "Halfway hexes can't be used at setup" })
+    expect(tapHex(state, availableCommands(state), 'away-lineman-1', h(9, 4))).toEqual({ message: 'Halfway hexes can’t be used at setup' })
   })
 
   it('selects one of your players already on the pitch when tapped', () => {
@@ -91,7 +91,7 @@ describe('tapping at kick-off and on decisions', () => {
     const state: GameState = { ...roundWith({ 'away-lineman-1': [12, 5], 'home-lineman-1': [5, 5] }), phase: 'KickOff', round: 0, turnOwner: 'away' }
     const options = availableCommands(state)
     expect(tapHex(state, options, null, h(5, 3))).toEqual({ command: { type: 'kick', hex: h(5, 3) } })
-    expect(tapHex(state, options, null, h(14, 3))).toEqual({ message: "Kick into the receiving team's half" })
+    expect(tapHex(state, options, null, h(14, 3))).toEqual({ message: 'Tap a highlighted hex in the receiving team’s half' })
     expect(targetHexes(state, options, null)).toHaveLength(77)
   })
 
@@ -234,7 +234,7 @@ describe('tapping during play', () => {
     // Once he has acted, so the tap doesn't cancel (#335).
     const acted = availableCommands(state).filter((o) => o.command.type !== 'cancelActivation')
     expect(tapHex(state, acted, 'home-blitzer-1', h(16, 1))).toEqual({
-      message: "Can't reach that hex this activation",
+      message: 'Can’t reach that hex this activation',
     })
   })
 
@@ -366,7 +366,7 @@ describe('a prone player stands up from a tap on the board (#335)', () => {
 
   it('an opponent he couldn’t block once up is not a reason to stand', () => {
     const state = prone('move')
-    expect(tapHex(state, availableCommands(state), 'home-blitzer-1', h(6, 5))).toEqual({ message: 'Nothing to do with that player on this action' })
+    expect(tapHex(state, availableCommands(state), 'home-blitzer-1', h(6, 5))).toEqual({ message: 'This action can’t be used on that player' })
   })
 
   it('a hex out of his reach cancels the activation, before he has done anything', () => {
@@ -374,7 +374,7 @@ describe('a prone player stands up from a tap on the board (#335)', () => {
     expect(tapHex(state, availableCommands(state), 'home-blitzer-1', h(16, 1))).toEqual({ command: { type: 'cancelActivation' } })
     // Once he has stood up, it only says so.
     const up = engine.apply(state, { type: 'standUp' }).state
-    expect(tapHex(up, availableCommands(up), 'home-blitzer-1', h(16, 1))).toEqual({ message: "Can't reach that hex this activation" })
+    expect(tapHex(up, availableCommands(up), 'home-blitzer-1', h(16, 1))).toEqual({ message: 'Can’t reach that hex this activation' })
   })
 })
 

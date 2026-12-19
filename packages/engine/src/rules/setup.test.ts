@@ -72,7 +72,7 @@ describe('setup', () => {
     for (const row of [2, 4, 6, 8]) {
       expect(option(state, place('away-lineman-1', 9, row))).toMatchObject({
         available: false,
-        reason: "Halfway hexes can't be used at setup",
+        reason: 'Halfway hexes can’t be used at setup',
       })
     }
   })
