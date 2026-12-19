@@ -17,7 +17,7 @@ export function PlayerBox() {
   if (!player) {
     return (
       <div className="card player-box empty">
-        <span className="muted">Tap a player to see him here.</span>
+        <span className="muted">Tap a player to see their stats</span>
       </div>
     )
   }

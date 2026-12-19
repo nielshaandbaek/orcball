@@ -144,7 +144,7 @@ export function tapHex(
 
   if (state.phase === 'KickOff') {
     const option = find(options, (c) => c.type === 'kick' && hexEquals(c.hex, hex))
-    return option?.available ? { command: option.command } : { message: "Kick into the receiving team's half" }
+    return option?.available ? { command: option.command } : { message: 'Tap a highlighted hex in the receiving team’s half' }
   }
 
   if (state.phase === 'Round') {
@@ -162,7 +162,7 @@ export function tapHex(
     }
     if (mode === 'leap') {
       const option = find(options, (c) => c.type === 'leap' && hexEquals(c.to, hex))
-      return option?.available ? { command: option.command } : { message: 'He can only leap to a highlighted hex, 1 or 2 away' }
+      return option?.available ? { command: option.command } : { message: 'Leap to a highlighted hex, 1 or 2 away' }
     }
     const occupant = playerAt(state, hex)
     // Down, he stands up when tapped (#335); the store sends that.
@@ -175,7 +175,7 @@ export function tapHex(
       // Standing up with a roll (Jump Up) isn't tried on a copy, which would give its result away: any opponent will do.
       const rolls = stand?.available && previewRolls(state, stand.command).length > 0
       if (stand?.available && (rolls ? occupant.team !== state.players[activeId]!.team : targetAfter(state, stand.command, occupant.id))) return { command: stand.command, follow: 'tap' }
-      return { message: 'Nothing to do with that player on this action' }
+      return { message: 'This action can’t be used on that player' }
     }
     // Before he has done anything, a tap where he can't go cancels the activation (#335).
     const cancel = find(options, (c) => c.type === 'cancelActivation')
@@ -184,7 +184,7 @@ export function tapHex(
     if (!standing && !standsToStep(state, options)) return outOfReach ?? { message: 'This action doesn’t move the player' }
     // Down, the way there starts with standing up (#335): reachableHexes counts it in.
     const reach = reachableHexes(state, activeId).find((r) => hexEquals(r.hex, hex))
-    if (!reach) return outOfReach ?? { message: "Can't reach that hex this activation" }
+    if (!reach) return outOfReach ?? { message: 'Can’t reach that hex this activation' }
     // On touch the first tap only shows the way; the second tap on the same hex goes.
     if (pointer.touch && !(pointer.previewed && hexEquals(pointer.previewed, hex))) return { preview: hex, message: 'Tap the hex again to move there' }
     return standing ? { path: reach.path } : { command: stand!.command, then: reach.path }

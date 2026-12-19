@@ -25,7 +25,7 @@ test('select a player, Move and end the activation without scrolling', async ({ 
   expect(await actions.getByRole('button').evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label')))).toEqual(['Move', 'Block', 'Blitz', 'Pass', 'Hand-off', 'Foul'])
   await actions.getByRole('button', { name: 'Move' }).click()
   await expect(actions).toHaveCount(0)
-  await expect(page.locator('.message')).toHaveText('Tap the player again for End activation and his other options')
+  await expect(page.locator('.message')).toHaveText('Tap the player again to end the activation or see other options')
 
   // Move: the first tap on a hex only shows the way there (#113), the second goes.
   const before = await centre(page, BLITZER)
@@ -107,7 +107,7 @@ test('a touchback asks for a tap on a player, in a small prompt that covers none
   await page.evaluate(() => window.scrollTo(0, 0))
 
   const prompt = page.locator('.board-prompt')
-  await expect(prompt).toContainText('Tap one of the marked players.')
+  await expect(prompt).toContainText('Tap a marked player')
   await expect(prompt.getByRole('button')).toHaveCount(0)
   const box = (await prompt.boundingBox())!
   expect(box.x).toBeGreaterThanOrEqual(0)

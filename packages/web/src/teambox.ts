@@ -49,7 +49,7 @@ export function teamBox(game: GameState, team: TeamId): TeamBox | null {
           .map(({ label }) => label)
           .join(', ')} used`
       : null,
-    double > 0 ? `double activation${double < 2 ? ' (one more)' : ''}` : null,
+    double > 0 ? `double activation (${double} left)` : null,
   ].filter(Boolean)
   return { name, onGo, left, blitz, free, double, label: `${name}${onGo ? '’ go' : ''}: ${parts.join(', ')}` }
 }

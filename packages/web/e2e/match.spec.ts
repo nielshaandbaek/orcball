@@ -334,7 +334,7 @@ test('an Elf Lineman Braces against the Blitzer', async ({ page }) => {
   await expect(prompt.getByRole('button')).toHaveText(['Brace (60% → 50% down)', 'Cancel'])
   await prompt.getByRole('button', { name: /^Brace/ }).click()
   // 3 against 4: no Shove, so the Orcs are asked again; the Blitzer's Block cancels the −1, so the Tackle is 50%.
-  await expect(page.locator('.message')).toHaveText('He braced: too weak to Shove now')
+  await expect(page.locator('.message')).toHaveText('Too weak to Shove after the Brace')
   await expect(prompt).toContainText('Braced: ST 3 against 4')
   await expect(prompt.getByRole('button')).toHaveText(['Tackle (50%)'])
   await expectLog(page, 'Elves Lineman 1 braces')
@@ -508,7 +508,7 @@ test('layout: a bigger board, each team’s round in the score bar, three column
   await expect(page.locator('.blitz-badge')).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Momentum', exact: true }).click()
-  await expect(page.locator('.team-box.home .double')).toHaveText('double')
+  await expect(page.locator('.team-box.home .double')).toHaveText('double: 2 left')
   await expect(page.locator('.team-box.home .momentum')).toHaveAttribute('data-momentum', '1')
   await expect(page.locator('.team-box.away .momentum')).toHaveAttribute('data-momentum', '2')
 

@@ -32,7 +32,7 @@ describe('teamBox (#178, #172)', () => {
   it('shows a double activation in the box of the team that has it', () => {
     const state = round()
     state.doubleActivation = { team: 'away', left: 1 }
-    expect(teamBox(state, 'away')).toMatchObject({ double: 1, label: 'Elves: 1 player left to activate, Blitz unused, double activation (one more)' })
+    expect(teamBox(state, 'away')).toMatchObject({ double: 1, label: 'Elves: 1 player left to activate, Blitz unused, double activation (1 left)' })
     expect(teamBox(state, 'home')?.double).toBe(0)
   })
 

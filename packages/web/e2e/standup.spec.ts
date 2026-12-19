@@ -32,7 +32,7 @@ test('a prone player stands up and moves with one tap on a hex, no pop-up first 
   await action(page, 'Move').click()
   // No pop-up with Stand up: the board says what to do.
   await expect(page.locator('[data-player-prompt="activation"]')).toHaveCount(0)
-  await expect(page.locator('.message')).toContainText('Tap a hex to stand up and go there')
+  await expect(page.locator('.message')).toContainText('Tap a hex to stand up and move there')
   await hex(page, 12, 5).click()
   await expectLog(page, 'Elves Thrower 1 stands up')
   await expect(token(page, ELF)).not.toHaveClass(/\bprone\b/)

@@ -28,7 +28,7 @@ function teamPlayers(state: GameState, team: TeamId): Player[] {
 
 /** Why this player can't be set up on this hex, or null if they can. */
 export function placementBlocked(state: GameState, player: Player, hex: Hex): string | null {
-  if (isHalfwayHex(hex)) return "Halfway hexes can't be used at setup"
+  if (isHalfwayHex(hex)) return 'Halfway hexes can’t be used at setup'
   if (halfOf(hex) !== TEAM_SIDES[player.team]) return 'Set up in your own half'
   const others = teamPlayers(state, player.team).filter((p) => p.id !== player.id && p.hex !== null)
   if (Object.values(state.players).some((p) => p.id !== player.id && p.hex && hexEquals(p.hex, hex))) {

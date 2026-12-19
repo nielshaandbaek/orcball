@@ -53,7 +53,7 @@ test('play against the computer at Novice', async ({ page }) => {
         ['Lineman 1', 12, 5],
         ['Catcher 1', 14, 3],
       ])
-    } else if (await page.getByText('Tap a highlighted hex in the receiving team’s half').isVisible()) await hex(page, 5, 5).click()
+    } else if (await page.locator('.panel .hint', { hasText: 'Tap a highlighted hex in the receiving team’s half' }).isVisible()) await hex(page, 5, 5).click()
     else if (await page.getByRole('button', { name: 'Wait', exact: true }).isVisible()) await page.getByRole('button', { name: 'Wait', exact: true }).click()
     else await page.waitForTimeout(200)
   }
@@ -158,7 +158,7 @@ test('the computer’s Wait that ends a round fades before the new round’s ban
         ['Lineman 1', 12, 5],
         ['Catcher 1', 14, 3],
       ])
-    } else if (await page.getByText('Tap a highlighted hex in the receiving team’s half').isVisible()) await hex(page, 5, 5).click()
+    } else if (await page.locator('.panel .hint', { hasText: 'Tap a highlighted hex in the receiving team’s half' }).isVisible()) await hex(page, 5, 5).click()
     else if (await page.getByRole('button', { name: 'Wait', exact: true }).isVisible()) await page.getByRole('button', { name: 'Wait', exact: true }).click()
     else if (await onBoard.isVisible()) await onBoard.click()
     else if (await inPanel.isVisible()) await inPanel.click()
