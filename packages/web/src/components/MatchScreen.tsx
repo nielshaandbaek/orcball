@@ -13,7 +13,7 @@ import { PlayerBox } from './PlayerBox'
 import { ReplayHead, ReplaySteps } from './ReplayPanel'
 import { SetupPanel } from './SetupPanel'
 import { TeamBlock } from './TeamBoxes'
-import { useWide } from '../wide'
+import { useNarrow, useWide } from '../wide'
 import { usePrefs } from '../prefs'
 
 const PHASES: Record<string, string> = {
@@ -43,6 +43,7 @@ export function MatchScreen() {
   const inPlay = game.phase === 'Round' || game.phase === 'Activation'
   // On wide screens the bench lies over the board instead of under it.
   const wide = useWide()
+  const narrow = useNarrow()
   const setup = controls && game.phase === 'Setup'
 
   return (
@@ -91,7 +92,8 @@ export function MatchScreen() {
             </span>
           )}
           {replaying && <ReplayHead />}
-          <FullscreenButton />
+          {/* On a phone or an upright tablet there's no room for it: it's in the menu (#370). */}
+          {!narrow && <FullscreenButton />}
           <MatchMenu />
         </span>
       </header>
