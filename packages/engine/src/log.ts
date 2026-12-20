@@ -139,7 +139,7 @@ export function undoBlocked(file: MatchFile, config: RuleConfig, count = 1): str
   const before = replay(file, config, active.length - count)
   let after = before
   for (const entry of last) after = engine.apply(after, entry.command).state
-  if (canonicalJson(before.rng) !== canonicalJson(after.rng)) return "Dice have been rolled, so this can't be undone"
+  if (canonicalJson(before.rng) !== canonicalJson(after.rng)) return 'Dice have been rolled, so this can’t be undone'
   return null
 }
 

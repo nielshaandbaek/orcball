@@ -32,7 +32,7 @@ export function TeamBlock({ team }: { team: TeamId }) {
         </span>
         {box && box.double > 0 && (
           <span className="double" data-double={box.double}>
-            double{box.double < 2 ? ' · 1 more' : ''}
+            double: {box.double} left
           </span>
         )}
       </div>
@@ -43,7 +43,7 @@ export function TeamBlock({ team }: { team: TeamId }) {
           </span>
           <span className="round-actions">
             {ROUND_ACTIONS.map(({ key, label }) => (
-              <span key={key} className={`round-action${box.free[key] ? '' : ' used'}`} data-action={key} data-free={box.free[key]} title={`${label} ${box.free[key] ? 'free this round' : 'used this round'}`}>
+              <span key={key} className={`round-action${box.free[key] ? '' : ' used'}`} data-action={key} data-free={box.free[key]} title={`${label} ${box.free[key] ? 'not used this round' : 'used this round'}`}>
                 {label}
               </span>
             ))}

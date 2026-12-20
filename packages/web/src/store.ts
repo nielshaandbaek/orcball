@@ -331,8 +331,8 @@ function tapOn(hex: Hex | undefined): void {
 
 /** What the message line says when the coach activates a player: down, how he gets up (#335); else where his controls are. */
 function activatedHint(next: GameState, options: CommandOption[]): string {
-  if (!standUpOption(options)?.available) return 'Tap the player again for End activation and his other options'
-  return standsToStep(next, options) ? 'Tap a hex to stand up and go there, or tap him to just stand up' : 'Tap him to stand up'
+  if (!standUpOption(options)?.available) return 'Tap the player again to end the activation or see other options'
+  return standsToStep(next, options) ? 'Tap a hex to stand up and move there, or the player to just stand up' : 'Tap the player to stand up'
 }
 
 function undoReasonFor(file: MatchFile, config: RuleConfig, computer: Computer | null): string | null {
@@ -1071,7 +1071,7 @@ function sendBlockChoice(): boolean {
   useMatch.setState({ blockChoice: null })
   if (game.pending?.kind !== 'blocking.shoveOrTackle') return false
   if (!game.pending.choices.some((c) => c.id === blockChoice)) {
-    useMatch.setState({ message: 'He braced: too weak to Shove now' })
+    useMatch.setState({ message: 'Too weak to Shove after the Brace' })
     return false
   }
   send({ type: 'decide', choice: blockChoice })

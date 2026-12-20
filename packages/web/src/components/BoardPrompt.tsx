@@ -176,7 +176,7 @@ export function BoardPrompt() {
       {!SELF_EVIDENT.has(pending.kind) && <div>{pending.prompt}</div>}
       {tapOnly ? (
         <div className="hint" data-tap-only>
-          Tap one of the marked players.
+          Tap a marked player
         </div>
       ) : (
         <div className="choices">
